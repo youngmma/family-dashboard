@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오프라인 · 가족 대시보드</title>
+<style>
+  body { font-family: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; background: #f4f6fb; color: #17203a;
+         display: flex; min-height: 100vh; margin: 0; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  .card { background: #fff; border-radius: 18px; padding: 32px 26px; max-width: 420px; box-shadow: 0 4px 24px rgba(0,0,0,.08); }
+  h1 { font-size: 1.4rem; margin: 0 0 10px; }
+  p { color: #64748b; line-height: 1.55; }
+  button { background: #1d4ed8; color: #fff; border: 0; border-radius: 999px; padding: 12px 24px; font-size: 1.05rem; cursor: pointer; }
+  .foot { margin-top: 18px; font-size: .85rem; color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>📡 인터넷이 끊겼어요</h1>
+    <p>지금은 연결이 없어서 보드를 불러올 수 없어요.<br>와이파이가 돌아오면 아래 버튼을 눌러주세요.<br><br>
+    <span lang="en">You are offline. Reconnect and try again.</span></p>
+    <button onclick="location.reload()">다시 시도</button>
+    <div class="foot">© 2026 Young Ma Studio</div>
+  </div>
+</body>
+</html>

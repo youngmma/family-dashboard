@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>가족 대시보드 · Family Dashboard</title>
+<meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1 id="app-title">🏠 가족 대시보드</h1>
+    <div id="today-line" class="today-line"></div>
+  </div>
+  <div class="topbar-actions">
+    <button id="lang-toggle" class="btn btn-ghost" type="button">EN</button>
+    <button id="parent-btn" class="btn btn-ghost" type="button">🔒 <span data-i18n="parentMode">부모 모드</span></button>
+  </div>
+</header>
+
+<div id="mode-banner" class="mode-banner" hidden></div>
+
+<main class="grid">
+  <!-- 타일 1: 날씨·핵심 요약 -->
+  <section class="tile tile-weather">
+    <h2>🌤️ <span data-i18n="weatherSummary">날씨 · 오늘 핵심</span></h2>
+    <div id="weather-body" class="weather-body">…</div>
+    <ul id="summary-list" class="summary-list"></ul>
+  </section>
+
+  <!-- 타일 2: 오늘 메뉴 -->
+  <section class="tile tile-menu">
+    <h2>🍲 <span data-i18n="todayMenu">오늘 메뉴</span></h2>
+    <ul id="menu-list" class="plain-list"></ul>
+    <p id="menu-empty" class="empty" data-i18n="menuEmpty">아직 오늘 메뉴가 없어요. 아래에서 한 줄로 올려주세요.</p>
+  </section>
+
+  <!-- 타일 3: 오늘 일정 -->
+  <section class="tile tile-schedule">
+    <h2>🕒 <span data-i18n="todaySchedule">오늘 일정</span></h2>
+    <div id="schedule-body"></div>
+  </section>
+
+  <!-- 타일 4: 마감 D-day -->
+  <section class="tile tile-deadlines">
+    <h2>⏰ <span data-i18n="deadlines">마감 D-day</span></h2>
+    <ul id="deadline-list" class="plain-list"></ul>
+    <p id="deadline-empty" class="empty" data-i18n="deadlineEmpty">등록된 마감이 없어요.</p>
+    <form id="deadline-form" class="deadline-form" hidden>
+      <input id="deadline-title" type="text" data-i18n-ph="deadlineTitlePh" placeholder="마감 이름" maxlength="60">
+      <input id="deadline-date" type="date">
+      <button class="btn btn-primary" type="submit" data-i18n="add">추가</button>
+    </form>
+  </section>
+
+  <!-- 타일 5: 오늘 할 일·공부 -->
+  <section class="tile tile-tasks">
+    <h2>⭐ <span data-i18n="todayTasks">오늘 할 일 · 공부</span></h2>
+    <div class="wallets" id="wallets"></div>
+    <div class="kids" id="kids"></div>
+  </section>
+</main>
+
+<!-- 엄마 폰 한 줄 입력 -->
+<section class="quick-input" id="quick-input">
+  <h2>✏️ <span data-i18n="quickInput">한 줄 입력</span></h2>
+  <div class="chips" id="cat-chips" role="group" aria-label="category">
+    <button type="button" class="chip is-on" data-cat="menu">🍲 <span data-i18n="catMenu">오늘 메뉴</span></button>
+    <button type="button" class="chip" data-cat="yerin">👧 <span data-i18n="catYerin">예린 할 일</span></button>
+    <button type="button" class="chip" data-cat="ian">👦 <span data-i18n="catIan">예준 할 일</span></button>
+  </div>
+  <div class="chips" id="diff-chips" role="group" aria-label="difficulty" hidden>
+    <button type="button" class="chip" data-diff="1"><span data-i18n="easy">쉬움</span> 1<span data-i18n="pts">점</span></button>
+    <button type="button" class="chip is-on" data-diff="2"><span data-i18n="normal">보통</span> 2<span data-i18n="pts">점</span></button>
+    <button type="button" class="chip" data-diff="3"><span data-i18n="hard">어려움</span> 3<span data-i18n="pts">점</span></button>
+    <button type="button" class="chip" data-diff="0"><span data-i18n="checkOnly">체크만</span></button>
+  </div>
+  <form id="input-form" class="input-form">
+    <input id="input-text" type="text" autocomplete="off" maxlength="80"
+           data-i18n-ph="inputPh" placeholder="한 줄로 입력하세요">
+    <button class="btn btn-primary btn-big" type="submit" data-i18n="post">올리기</button>
+  </form>
+  <p id="input-msg" class="input-msg" role="status"></p>
+</section>
+
+<!-- 부모 모드 패널 -->
+<section class="parent-panel" id="parent-panel" hidden>
+  <h2>🔒 <span data-i18n="parentPanel">부모 모드</span></h2>
+
+  <h3>🕓 <span data-i18n="pendingTitle">승인 대기</span></h3>
+  <ul id="pending-list" class="plain-list"></ul>
+  <p id="pending-empty" class="empty" data-i18n="pendingEmpty">승인 대기가 없어요.</p>
+
+  <h3>💵 <span data-i18n="payoutTitle">금요일 정산</span> <small class="rule-note">10<span data-i18n="pts">점</span> = $1 · 100<span data-i18n="pts">점</span> = $12 (+$2 <span data-i18n="bonus">보너스</span>)</small></h3>
+  <div id="payout-body"></div>
+
+  <h3>🗂️ <span data-i18n="historyTitle">최근 지급 기록</span></h3>
+  <ul id="payout-history" class="plain-list"></ul>
+</section>
+
+<footer class="footer">© 2026 Young Ma Studio</footer>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,548 @@
+"use strict";
+/* 가족 대시보드 앱 로직
+   - Supabase가 설정돼 있으면 REST로, 아니면 localStorage 데모 모드로 동작합니다.
+   - 순수 함수(pointsToCash, parseSeedSql 등)는 Node 테스트에서도 쓸 수 있게 export 합니다. */
+
+const CFG = (typeof window !== "undefined" && window.FD_CONFIG) || {
+  SUPABASE_URL: "", SUPABASE_ANON_KEY: "", PARENT_PIN: "1234",
+  ACCESS_TOKEN: "", LAT: 38.99, LON: -77.51, TIMEZONE: "America/New_York",
+};
+
+const CHILDREN = [
+  { key: "yerin", ko: "예린", en: "Ye-rin", emoji: "👧" },
+  { key: "ian", ko: "예준", en: "Ian", emoji: "👦" },
+];
+
+const I18N = {
+  ko: {
+    parentMode: "부모 모드", weatherSummary: "날씨 · 오늘 핵심", todayMenu: "오늘 메뉴",
+    menuEmpty: "아직 오늘 메뉴가 없어요. 아래에서 한 줄로 올려주세요.",
+    todaySchedule: "오늘 일정", deadlines: "마감 D-day", deadlineEmpty: "등록된 마감이 없어요.",
+    deadlineTitlePh: "마감 이름", add: "추가", todayTasks: "오늘 할 일 · 공부",
+    quickInput: "한 줄 입력", catMenu: "오늘 메뉴", catYerin: "예린 할 일", catIan: "예준 할 일",
+    easy: "쉬움", normal: "보통", hard: "어려움", checkOnly: "체크만", pts: "점",
+    inputPh: "한 줄로 입력하세요", post: "올리기", parentPanel: "부모 모드",
+    pendingTitle: "승인 대기", pendingEmpty: "승인 대기가 없어요.",
+    payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
+    wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립",
+    approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
+    stateTodo: "", statePending: "승인 대기 중…", stateDone: "완료 ✓",
+    posted: "올렸어요!", needUnlock: "이 기기에서는 입력이 잠겨 있어요. (주소의 토큰 확인)",
+    demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
+    pinPrompt: "부모 PIN을 입력하세요", pinWrong: "PIN이 틀렸어요.",
+    summaryMenu: "오늘 메뉴 {n}개", summaryTasks: "할 일 {done}/{total} 완료",
+    summaryPending: "승인 대기 {n}건", summaryDeadline: "가장 가까운 마감: {title} {d}",
+    today: "오늘", tomorrow: "내일", daysLeft: "일 남음", daysAgo: "일 지남",
+    noSchedule: "오늘은 일과표가 없어요.", balance: "잔고",
+  },
+  en: {
+    parentMode: "Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Today's Menu",
+    menuEmpty: "No menu yet today. Add one line below.",
+    todaySchedule: "Today's Schedule", deadlines: "Deadlines D-day", deadlineEmpty: "No deadlines saved.",
+    deadlineTitlePh: "Deadline name", add: "Add", todayTasks: "Today's Tasks · Study",
+    quickInput: "One-Line Input", catMenu: "Today's Menu", catYerin: "Ye-rin's Task", catIan: "Ian's Task",
+    easy: "Easy", normal: "Normal", hard: "Hard", checkOnly: "Check only", pts: "pts",
+    inputPh: "Type one line", post: "Post", parentPanel: "Parent Mode",
+    pendingTitle: "Waiting for Approval", pendingEmpty: "Nothing waiting.",
+    payoutTitle: "Friday Payout", bonus: "bonus", historyTitle: "Recent Payouts",
+    wallet: "Wallet", cashValue: "Cash value", weekEarned: "Earned this week",
+    approve: "Approve", reject: "Reject", payDone: "Record as Paid",
+    stateTodo: "", statePending: "Waiting…", stateDone: "Done ✓",
+    posted: "Posted!", needUnlock: "Input is locked on this device. (Check the link token.)",
+    demoBanner: "Demo mode: saved on this device only. (Supabase not configured)",
+    pinPrompt: "Enter parent PIN", pinWrong: "Wrong PIN.",
+    summaryMenu: "{n} menu item(s) today", summaryTasks: "Tasks {done}/{total} done",
+    summaryPending: "{n} waiting for approval", summaryDeadline: "Next deadline: {title} {d}",
+    today: "Today", tomorrow: "Tomorrow", daysLeft: "days left", daysAgo: "days ago",
+    noSchedule: "No schedule today.", balance: "Balance",
+  },
+};
+
+/* ---------- 순수 함수 ---------- */
+
+// 10점=$1, 100점=$12 (100점마다 +$2 보너스)
+function pointsToCash(points) {
+  const p = Math.max(0, Math.floor(points || 0));
+  const hundreds = Math.floor(p / 100);
+  const rest = p % 100;
+  const base = p * 0.1;
+  const bonus = hundreds * 2;
+  return { base, bonus, total: hundreds * 12 + rest * 0.1 };
+}
+
+// seed.sql 의 weekday_schedules INSERT 튜플을 파싱 (데모 모드 시드용)
+function parseSeedSql(sql) {
+  const rows = [];
+  const re = /\('(\w+)',\s*(\d+),\s*'([^']*)',\s*'([^']*)',\s*'(\w+)',\s*(\d+),\s*(\d+)\)/g;
+  let m;
+  while ((m = re.exec(sql)) !== null) {
+    rows.push({
+      child: m[1], weekday: Number(m[2]), time_label: m[3], title: m[4],
+      category: m[5], points: Number(m[6]), sort: Number(m[7]),
+    });
+  }
+  return rows;
+}
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+function dateToStr(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+function nowInTZ(tz) {
+  try { return new Date(new Date().toLocaleString("en-US", { timeZone: tz })); }
+  catch { return new Date(); }
+}
+function weekdayMon1(d) { return ((d.getDay() + 6) % 7) + 1; } // 월=1 ... 일=7
+function mondayOfWeekStr(dateStr) {
+  const d = new Date(dateStr + "T12:00:00");
+  const shift = weekdayMon1(d) - 1;
+  d.setDate(d.getDate() - shift);
+  return dateToStr(d);
+}
+function ddayLabel(dueStr, todayStr, t) {
+  const diff = Math.round((new Date(dueStr + "T12:00:00") - new Date(todayStr + "T12:00:00")) / 86400000);
+  if (diff === 0) return { text: "D-Day", soon: true };
+  if (diff > 0) return { text: `D-${diff}`, soon: diff <= 3 };
+  return { text: `D+${-diff}`, soon: false };
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr };
+}
+
+/* ---------- 저장소: 데모(localStorage) ---------- */
+const DEMO_KEY = "family_dashboard_demo_v1";
+
+class DemoStore {
+  constructor() { this.mode = "demo"; this.data = null; }
+  async init(seedRows) {
+    let raw = null;
+    try { raw = localStorage.getItem(DEMO_KEY); } catch { raw = null; }
+    if (raw) { this.data = JSON.parse(raw); }
+    if (!this.data || !Array.isArray(this.data.schedules)) {
+      this.data = { schedules: seedRows || [], menus: [], tasks: [], ledger: [], payouts: [], deadlines: [], seq: 1 };
+      this.save();
+    }
+  }
+  save() { try { localStorage.setItem(DEMO_KEY, JSON.stringify(this.data)); } catch {} }
+  nextId() { return this.data.seq++; }
+  async getSchedules(weekday) { return this.data.schedules.filter(s => s.weekday === weekday).sort((a, b) => a.sort - b.sort); }
+  async getTasks(dateStr) { return this.data.tasks.filter(t => t.date === dateStr); }
+  async insertTasks(rows) {
+    for (const r of rows) {
+      if (!this.data.tasks.some(t => t.child === r.child && t.date === r.date && t.title === r.title)) {
+        this.data.tasks.push({ id: this.nextId(), status: "todo", source: "schedule", time_label: "", ...r });
+      }
+    }
+    this.save();
+  }
+  async addTask(row) {
+    const task = { id: this.nextId(), status: "todo", source: "input", time_label: "", ...row };
+    this.data.tasks.push(task); this.save(); return task;
+  }
+  async setTaskStatus(id, status) {
+    const t = this.data.tasks.find(x => x.id === id); if (t) { t.status = status; this.save(); }
+  }
+  async getMenus(dateStr) { return this.data.menus.filter(m => m.date === dateStr); }
+  async addMenu(dateStr, text) { this.data.menus.push({ id: this.nextId(), date: dateStr, text }); this.save(); }
+  async addLedger(child, taskId, points, dateStr) {
+    this.data.ledger.push({ id: this.nextId(), child, task_id: taskId, points, date: dateStr }); this.save();
+  }
+  async getLedger() { return this.data.ledger; }
+  async getPayouts() { return [...this.data.payouts].sort((a, b) => b.id - a.id); }
+  async addPayout(p) { this.data.payouts.push({ id: this.nextId(), ...p }); this.save(); }
+  async getDeadlines() { return [...this.data.deadlines].sort((a, b) => a.due_date.localeCompare(b.due_date)); }
+  async addDeadline(title, due_date) { this.data.deadlines.push({ id: this.nextId(), title, due_date }); this.save(); }
+  async deleteDeadline(id) { this.data.deadlines = this.data.deadlines.filter(d => d.id !== id); this.save(); }
+}
+
+/* ---------- 저장소: Supabase (PostgREST) ---------- */
+class SupaStore {
+  constructor(url, key) { this.mode = "supabase"; this.base = url.replace(/\/$/, "") + "/rest/v1/"; this.key = key; }
+  async req(path, opts = {}) {
+    const res = await fetch(this.base + path, {
+      ...opts,
+      headers: {
+        apikey: this.key, Authorization: "Bearer " + this.key,
+        "Content-Type": "application/json", ...(opts.headers || {}),
+      },
+    });
+    if (!res.ok) throw new Error("Supabase " + res.status + " " + (await res.text()));
+    const txt = await res.text();
+    return txt ? JSON.parse(txt) : null;
+  }
+  async init() {}
+  async getSchedules(weekday) {
+    return this.req(`weekday_schedules?weekday=eq.${weekday}&order=sort.asc`);
+  }
+  async getTasks(dateStr) { return this.req(`tasks?task_date=eq.${dateStr}&order=id.asc`); }
+  async insertTasks(rows) {
+    if (!rows.length) return;
+    await this.req("tasks", {
+      method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify(rows.map(r => ({
+        child: r.child, task_date: r.date, title: r.title, points: r.points,
+        status: "todo", source: r.source || "schedule", time_label: r.time_label || "",
+      }))),
+    });
+  }
+  async addTask(row) {
+    const out = await this.req("tasks", {
+      method: "POST", headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ child: row.child, task_date: row.date, title: row.title, points: row.points, status: "todo", source: "input", time_label: "" }),
+    });
+    return out && out[0];
+  }
+  async setTaskStatus(id, status) {
+    await this.req(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status }) });
+  }
+  async getMenus(dateStr) {
+    const rows = await this.req(`menus?menu_date=eq.${dateStr}&order=id.asc`);
+    return rows.map(r => ({ id: r.id, date: r.menu_date, text: r.text }));
+  }
+  async addMenu(dateStr, text) { await this.req("menus", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ menu_date: dateStr, text }) }); }
+  async addLedger(child, taskId, points) {
+    await this.req("point_ledger", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ child, task_id: taskId, points }) });
+  }
+  async getLedger() {
+    const rows = await this.req("point_ledger?order=id.asc");
+    return rows.map(r => ({ id: r.id, child: r.child, task_id: r.task_id, points: r.points, date: dateToStr(new Date(new Date(r.created_at).toLocaleString("en-US", { timeZone: CFG.TIMEZONE }))) }));
+  }
+  async getPayouts() { return this.req("payouts?order=id.desc"); }
+  async addPayout(p) {
+    await this.req("payouts", { method: "POST", headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ child: p.child, points_redeemed: p.points_redeemed, cash_amount: p.cash_amount, bonus_amount: p.bonus_amount }) });
+  }
+  async getDeadlines() { return this.req("deadlines?order=due_date.asc"); }
+  async addDeadline(title, due_date) {
+    await this.req("deadlines", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ title, due_date }) });
+  }
+  async deleteDeadline(id) { await this.req(`deadlines?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); }
+}
+
+/* ---------- 앱 ---------- */
+let store = null;
+let lang = "ko";
+try { lang = localStorage.getItem("fd_lang") || "ko"; } catch {}
+let inputCat = "menu";
+let inputDiff = 2;
+let parentUnlocked = false;
+try { parentUnlocked = sessionStorage.getItem("fd_parent") === "1"; } catch {}
+
+function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.ko[key] || key; }
+function todayInfo() {
+  const now = nowInTZ(CFG.TIMEZONE);
+  return { dateStr: dateToStr(now), weekday: weekdayMon1(now), now };
+}
+function writeAllowed() {
+  if (!CFG.ACCESS_TOKEN) return true;
+  try {
+    const url = new URL(location.href);
+    const k = url.searchParams.get("k");
+    if (k && k === CFG.ACCESS_TOKEN) { localStorage.setItem("fd_token", k); return true; }
+    return localStorage.getItem("fd_token") === CFG.ACCESS_TOKEN;
+  } catch { return false; }
+}
+
+async function ensureTodayTasks() {
+  const { dateStr, weekday } = todayInfo();
+  let tasks = await store.getTasks(dateStr);
+  if (!tasks.length && weekday <= 5) {
+    const rows = [];
+    for (const c of CHILDREN) {
+      const sched = (await store.getSchedules(weekday)).filter(s => s.child === c.key);
+      for (const s of sched) rows.push({ child: c.key, date: dateStr, title: s.title, points: s.points, time_label: s.time_label, source: "schedule" });
+    }
+    if (rows.length) { await store.insertTasks(rows); tasks = await store.getTasks(dateStr); }
+  }
+  return tasks;
+}
+
+function childName(key) { const c = CHILDREN.find(x => x.key === key); return lang === "en" ? c.en : c.ko; }
+
+async function balances() {
+  const ledger = await store.getLedger();
+  const payouts = await store.getPayouts();
+  const { dateStr } = todayInfo();
+  const monday = mondayOfWeekStr(dateStr);
+  const out = {};
+  for (const c of CHILDREN) {
+    const earned = ledger.filter(l => l.child === c.key).reduce((s, l) => s + l.points, 0);
+    const redeemed = payouts.filter(p => p.child === c.key).reduce((s, p) => s + (p.points_redeemed || 0), 0);
+    const week = ledger.filter(l => l.child === c.key && l.date >= monday && l.date <= dateStr).reduce((s, l) => s + l.points, 0);
+    out[c.key] = { earned, redeemed, balance: earned - redeemed, week };
+  }
+  return out;
+}
+
+/* ---------- 렌더 ---------- */
+const $ = sel => document.querySelector(sel);
+
+function applyI18n() {
+  document.documentElement.lang = lang === "en" ? "en" : "ko";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $("#lang-toggle").textContent = lang === "ko" ? "EN" : "한";
+}
+
+async function renderWeather() {
+  const body = $("#weather-body");
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CFG.LAT}&longitude=${CFG.LON}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=${encodeURIComponent(CFG.TIMEZONE)}`;
+    const r = await fetch(u); const j = await r.json();
+    const code = j.current.weather_code;
+    const desc = weatherText(code);
+    body.innerHTML = `${desc.emoji} ${Math.round(j.current.temperature_2m)}°C <span class="weather-sub">${desc.text} · ${Math.round(j.daily.temperature_2m_min[0])}° / ${Math.round(j.daily.temperature_2m_max[0])}°</span>`;
+  } catch { body.textContent = "🌤️ —"; }
+}
+function weatherText(code) {
+  const map = [
+    [0, "☀️", lang === "en" ? "Clear" : "맑음"], [1, "🌤️", lang === "en" ? "Mostly clear" : "대체로 맑음"],
+    [2, "⛅", lang === "en" ? "Partly cloudy" : "부분적 흐림"], [3, "☁️", lang === "en" ? "Cloudy" : "흐림"],
+    [45, "🌫️", lang === "en" ? "Fog" : "안개"], [48, "🌫️", lang === "en" ? "Fog" : "안개"],
+    [51, "🌦️", lang === "en" ? "Drizzle" : "이슬비"], [53, "🌦️", lang === "en" ? "Drizzle" : "이슬비"], [55, "🌦️", lang === "en" ? "Drizzle" : "이슬비"],
+    [61, "🌧️", lang === "en" ? "Rain" : "비"], [63, "🌧️", lang === "en" ? "Rain" : "비"], [65, "🌧️", lang === "en" ? "Heavy rain" : "강한 비"],
+    [71, "🌨️", lang === "en" ? "Snow" : "눈"], [73, "🌨️", lang === "en" ? "Snow" : "눈"], [75, "🌨️", lang === "en" ? "Heavy snow" : "폭설"],
+    [80, "🌦️", lang === "en" ? "Showers" : "소나기"], [95, "⛈️", lang === "en" ? "Thunderstorm" : "천둥번개"],
+  ];
+  const hit = map.find(([c]) => c === code);
+  return hit ? { emoji: hit[1], text: hit[2] } : { emoji: "🌤️", text: "" };
+}
+
+async function renderAll() {
+  const { dateStr, weekday, now } = todayInfo();
+  const days = lang === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["월", "화", "수", "목", "금", "토", "일"];
+  $("#today-line").textContent = `${dateStr} (${days[weekday - 1]})`;
+
+  const tasks = await ensureTodayTasks();
+  const menus = await store.getMenus(dateStr);
+  const deadlines = await store.getDeadlines();
+  const bal = await balances();
+
+  // 메뉴
+  const menuList = $("#menu-list");
+  menuList.innerHTML = menus.map(m => `<li>🍽️ ${escapeHtml(m.text)}</li>`).join("");
+  $("#menu-empty").hidden = menus.length > 0;
+
+  // 일정: 오늘 일과표 타임라인 (완료 항목은 흐리게)
+  const schedBody = $("#schedule-body");
+  if (weekday <= 5) {
+    let html = `<div class="sched-cols">`;
+    for (const c of CHILDREN) {
+      const items = tasks.filter(x => x.child === c.key && x.source === "schedule");
+      html += `<div><h3>${c.emoji} ${childName(c.key)}</h3>` +
+        items.map(x => `<div class="sched-item ${x.status === "done" ? "is-done" : ""}"><span class="t">${escapeHtml(x.time_label || "")}</span><span>${escapeHtml(x.title)}</span></div>`).join("") +
+        `</div>`;
+    }
+    schedBody.innerHTML = html + `</div>`;
+  } else {
+    schedBody.innerHTML = `<p class="empty">${t("noSchedule")}</p>`;
+  }
+
+  // 마감
+  const dl = $("#deadline-list");
+  dl.innerHTML = deadlines.map(d => {
+    const dd = ddayLabel(d.due_date, dateStr, t);
+    return `<li><span class="dday ${dd.soon ? "soon" : ""}">${dd.text}</span>${escapeHtml(d.title)} <span class="weather-sub">(${d.due_date})</span>${parentUnlocked ? ` <button class="btn btn-small" data-del-deadline="${d.id}">✕</button>` : ""}</li>`;
+  }).join("");
+  $("#deadline-empty").hidden = deadlines.length > 0;
+  $("#deadline-form").hidden = !parentUnlocked;
+
+  // 지갑
+  $("#wallets").innerHTML = CHILDREN.map(c => {
+    const b = bal[c.key]; const cash = pointsToCash(b.balance);
+    return `<div class="wallet">${c.emoji} ${childName(c.key)} ${t("wallet")}: <b>${b.balance}</b>${t("pts")}
+      <div class="cash">${t("cashValue")} $${cash.total.toFixed(2)} · ${t("weekEarned")} ${b.week}${t("pts")}</div></div>`;
+  }).join("");
+
+  // 체크리스트
+  $("#kids").innerHTML = CHILDREN.map(c => {
+    const items = tasks.filter(x => x.child === c.key);
+    const rows = items.map(x => {
+      const state = x.status === "pending" ? t("statePending") : x.status === "done" ? t("stateDone") : "";
+      return `<button type="button" class="task ${x.status === "pending" ? "is-pending" : ""} ${x.status === "done" ? "is-done" : ""}" data-task="${x.id}" ${x.status === "done" ? "disabled" : ""}>
+        <span class="time">${escapeHtml(x.time_label || "")}</span>
+        <span class="title">${escapeHtml(x.title)}</span>
+        <span class="state">${state}</span>
+        <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
+      </button>`;
+    }).join("");
+    return `<div class="kid-col"><h3>${c.emoji} ${childName(c.key)}</h3>${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
+  }).join("");
+
+  // 핵심 요약
+  const doneCount = tasks.filter(x => x.status === "done").length;
+  const pending = tasks.filter(x => x.status === "pending");
+  const sums = [];
+  sums.push(t("summaryMenu").replace("{n}", menus.length));
+  if (tasks.length) sums.push(t("summaryTasks").replace("{done}", doneCount).replace("{total}", tasks.length));
+  if (pending.length) sums.push(t("summaryPending").replace("{n}", pending.length));
+  if (deadlines.length) {
+    const d0 = deadlines[0];
+    sums.push(t("summaryDeadline").replace("{title}", d0.title).replace("{d}", ddayLabel(d0.due_date, dateStr, t).text));
+  }
+  $("#summary-list").innerHTML = sums.map(s => `<li>${escapeHtml(s)}</li>`).join("");
+
+  // 부모 패널
+  $("#pending-list").innerHTML = pending.map(x => {
+    const c = CHILDREN.find(v => v.key === x.child);
+    return `<li class="pending-row"><span>${c.emoji} ${childName(x.child)} · ${escapeHtml(x.title)} (${x.points}${t("pts")})</span><span class="spacer"></span>
+      <button class="btn btn-small btn-ok" data-approve="${x.id}">${t("approve")}</button>
+      <button class="btn btn-small" data-reject="${x.id}">${t("reject")}</button></li>`;
+  }).join("");
+  $("#pending-empty").hidden = pending.length > 0;
+
+  $("#payout-body").innerHTML = CHILDREN.map(c => {
+    const b = bal[c.key]; const cash = pointsToCash(b.balance);
+    return `<div class="payout-card">${c.emoji} ${childName(c.key)} — ${t("balance")} <b>${b.balance}</b>${t("pts")} = <b>$${cash.total.toFixed(2)}</b>
+      ${cash.bonus ? `<span class="weather-sub">(incl. $${cash.bonus.toFixed(2)} ${t("bonus")})</span>` : ""}
+      <div class="cash weather-sub">${t("weekEarned")}: ${b.week}${t("pts")}</div>
+      <button class="btn btn-primary btn-small" data-payout="${c.key}" ${parentUnlocked && b.balance > 0 ? "" : "disabled"}>${t("payDone")}</button></div>`;
+  }).join("");
+
+  const payouts = await store.getPayouts();
+  $("#payout-history").innerHTML = payouts.slice(0, 8).map(p =>
+    `<li>${childName(p.child)} · ${p.points_redeemed}${t("pts")} → $${Number(p.cash_amount).toFixed(2)}</li>`).join("");
+
+  document.querySelectorAll("[data-task]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.task))));
+  document.querySelectorAll("[data-approve]").forEach(el => el.addEventListener("click", () => onApprove(Number(el.dataset.approve))));
+  document.querySelectorAll("[data-reject]").forEach(el => el.addEventListener("click", () => onReject(Number(el.dataset.reject))));
+  document.querySelectorAll("[data-payout]").forEach(el => el.addEventListener("click", () => onPayout(el.dataset.payout)));
+  document.querySelectorAll("[data-del-deadline]").forEach(el => el.addEventListener("click", async () => { await store.deleteDeadline(Number(el.dataset.delDeadline)); renderAll(); }));
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+/* ---------- 동작 ---------- */
+async function onTaskTap(id) {
+  if (!writeAllowed()) { flash($("#input-msg"), t("needUnlock")); return; }
+  const { dateStr } = todayInfo();
+  const tasks = await store.getTasks(dateStr);
+  const task = tasks.find(x => x.id === id);
+  if (!task || task.status === "done") return;
+  if (task.status === "todo") {
+    if (task.points > 0) await store.setTaskStatus(id, "pending");   // 공부: 승인 대기
+    else await store.setTaskStatus(id, "done");                      // 루틴: 바로 완료
+  }
+  renderAll();
+}
+async function onApprove(id) {
+  if (!parentUnlocked) return;
+  const { dateStr } = todayInfo();
+  const tasks = await store.getTasks(dateStr);
+  const task = tasks.find(x => x.id === id);
+  if (!task || task.status !== "pending") return;
+  await store.setTaskStatus(id, "done");
+  if (task.points > 0) await store.addLedger(task.child, task.id, task.points, dateStr);
+  renderAll();
+}
+async function onReject(id) {
+  if (!parentUnlocked) return;
+  await store.setTaskStatus(id, "todo");
+  renderAll();
+}
+async function onPayout(child) {
+  if (!parentUnlocked) return;
+  const bal = await balances();
+  const b = bal[child];
+  if (!b || b.balance <= 0) return;
+  const cash = pointsToCash(b.balance);
+  await store.addPayout({ child, points_redeemed: b.balance, cash_amount: cash.total, bonus_amount: cash.bonus, paid_at: new Date().toISOString() });
+  renderAll();
+}
+
+function flash(el, msg) { el.textContent = msg; setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600); }
+
+function bindUI() {
+  $("#lang-toggle").addEventListener("click", () => {
+    lang = lang === "ko" ? "en" : "ko";
+    try { localStorage.setItem("fd_lang", lang); } catch {}
+    applyI18n(); renderAll();
+  });
+  $("#parent-btn").addEventListener("click", () => {
+    if (parentUnlocked) {
+      parentUnlocked = false;
+      try { sessionStorage.removeItem("fd_parent"); } catch {}
+      $("#parent-panel").hidden = true; renderAll(); return;
+    }
+    const pin = prompt(t("pinPrompt"));
+    if (pin === null) return;
+    if (pin !== String(CFG.PARENT_PIN)) { alert(t("pinWrong")); return; }
+    parentUnlocked = true;
+    try { sessionStorage.setItem("fd_parent", "1"); } catch {}
+    $("#parent-panel").hidden = false; renderAll();
+  });
+  if (parentUnlocked) $("#parent-panel").hidden = false;
+
+  document.querySelectorAll("#cat-chips .chip").forEach(ch => ch.addEventListener("click", () => {
+    document.querySelectorAll("#cat-chips .chip").forEach(x => x.classList.remove("is-on"));
+    ch.classList.add("is-on");
+    inputCat = ch.dataset.cat;
+    $("#diff-chips").hidden = inputCat === "menu";
+  }));
+  document.querySelectorAll("#diff-chips .chip").forEach(ch => ch.addEventListener("click", () => {
+    document.querySelectorAll("#diff-chips .chip").forEach(x => x.classList.remove("is-on"));
+    ch.classList.add("is-on");
+    inputDiff = Number(ch.dataset.diff);
+  }));
+
+  $("#input-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!writeAllowed()) { flash($("#input-msg"), t("needUnlock")); return; }
+    const text = $("#input-text").value.trim();
+    if (!text) return;
+    const { dateStr } = todayInfo();
+    if (inputCat === "menu") await store.addMenu(dateStr, text);
+    else await store.addTask({ child: inputCat, date: dateStr, title: text, points: inputDiff });
+    $("#input-text").value = "";
+    flash($("#input-msg"), t("posted"));
+    renderAll();
+  });
+
+  $("#deadline-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!parentUnlocked) return;
+    const title = $("#deadline-title").value.trim();
+    const due = $("#deadline-date").value;
+    if (!title || !due) return;
+    await store.addDeadline(title, due);
+    $("#deadline-title").value = ""; $("#deadline-date").value = "";
+    renderAll();
+  });
+}
+
+async function boot() {
+  applyI18n();
+  const banner = $("#mode-banner");
+  if (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY) {
+    store = new SupaStore(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+    await store.init();
+  } else {
+    store = new DemoStore();
+    let seedRows = [];
+    try {
+      const r = await fetch("supabase/seed.sql");
+      if (r.ok) seedRows = parseSeedSql(await r.text());
+    } catch {}
+    await store.init(seedRows);
+    banner.textContent = t("demoBanner");
+    banner.hidden = false;
+  }
+  bindUI();
+  await renderWeather();
+  await renderAll();
+  setInterval(() => { renderWeather(); renderAll(); }, 5 * 60 * 1000);
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  window.addEventListener("DOMContentLoaded", () => boot().catch(err => {
+    const b = $("#mode-banner"); if (b) { b.hidden = false; b.textContent = "Error: " + err.message; }
+    console.error(err);
+  }));
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports.DemoStore = DemoStore;
+  module.exports.SupaStore = SupaStore;
+}

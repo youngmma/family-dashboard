@@ -1,0 +1,85 @@
+-- 가족 대시보드 스키마 (Supabase / PostgreSQL)
+-- 사용법: Supabase 프로젝트 > SQL Editor 에 이 파일 전체를 붙여넣고 Run.
+-- 그 다음 seed.sql 을 같은 방법으로 실행하세요.
+--
+-- 접근 모델 (초안): 앱은 로그인이 없고 anon key 로 접근합니다.
+-- anon key 는 원래 공개되는 키이며, 실제 잠금은 앱의 가족 PIN + 비밀 주소(토큰)가 담당합니다.
+-- 가족 전용 소규모 앱을 전제로 한 정책이므로, 공개 서비스로 확장하지 마세요.
+
+create table if not exists public.menus (
+  id bigint generated always as identity primary key,
+  menu_date date not null,
+  text text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.weekday_schedules (
+  id bigint generated always as identity primary key,
+  child text not null check (child in ('yerin','ian')),
+  weekday int not null check (weekday between 1 and 7),  -- 1=월 ... 7=일
+  time_label text not null default '',
+  title text not null,
+  category text not null default 'routine' check (category in ('study','routine')),
+  points int not null default 0 check (points between 0 and 10),
+  sort int not null default 0
+);
+
+create table if not exists public.tasks (
+  id bigint generated always as identity primary key,
+  child text not null check (child in ('yerin','ian')),
+  task_date date not null,
+  title text not null,
+  points int not null default 0 check (points between 0 and 10),
+  status text not null default 'todo' check (status in ('todo','pending','done')),
+  source text not null default 'schedule' check (source in ('schedule','input','manual')),
+  time_label text not null default '',
+  created_at timestamptz not null default now(),
+  unique (child, task_date, title)
+);
+
+create table if not exists public.point_ledger (
+  id bigint generated always as identity primary key,
+  child text not null check (child in ('yerin','ian')),
+  task_id bigint references public.tasks(id) on delete set null,
+  points int not null check (points > 0),  -- 적립만 기록. 차감 행은 만들지 않습니다.
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.payouts (
+  id bigint generated always as identity primary key,
+  child text not null check (child in ('yerin','ian')),
+  points_redeemed int not null check (points_redeemed >= 0),
+  cash_amount numeric(10,2) not null default 0,
+  bonus_amount numeric(10,2) not null default 0,
+  paid_at timestamptz not null default now(),
+  note text not null default ''
+);
+
+create table if not exists public.deadlines (
+  id bigint generated always as identity primary key,
+  title text not null,
+  due_date date not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_tasks_date on public.tasks (task_date, child);
+create index if not exists idx_menus_date on public.menus (menu_date);
+create index if not exists idx_ledger_child on public.point_ledger (child);
+
+-- RLS: 켜되, 가족 전용 앱 전제로 anon 전체 허용 정책을 초안으로 둡니다.
+-- 앱 레벨 PIN/토큰이 실제 게이트입니다. 민감한 데이터는 이 DB에 넣지 마세요.
+alter table public.menus enable row level security;
+alter table public.weekday_schedules enable row level security;
+alter table public.tasks enable row level security;
+alter table public.point_ledger enable row level security;
+alter table public.payouts enable row level security;
+alter table public.deadlines enable row level security;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['menus','weekday_schedules','tasks','point_ledger','payouts','deadlines'] loop
+    execute format('drop policy if exists family_all on public.%I', t);
+    execute format('create policy family_all on public.%I for all to anon using (true) with check (true)', t);
+  end loop;
+end $$;
