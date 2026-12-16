@@ -221,8 +221,7 @@ class SupaStore {
 
 /* ---------- 앱 ---------- */
 let store = null;
-let lang = "ko";
-try { lang = localStorage.getItem("fd_lang") || "ko"; } catch {}
+const lang = "ko"; // 한글 전용 (토글 없음)
 let inputCat = "menu";
 let inputDiff = 2;
 let parentUnlocked = false;
@@ -281,7 +280,6 @@ function applyI18n() {
   document.documentElement.lang = lang === "en" ? "en" : "ko";
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
-  $("#lang-toggle").textContent = lang === "ko" ? "EN" : "한";
 }
 
 async function renderWeather() {
@@ -455,11 +453,6 @@ async function onPayout(child) {
 function flash(el, msg) { el.textContent = msg; setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600); }
 
 function bindUI() {
-  $("#lang-toggle").addEventListener("click", () => {
-    lang = lang === "ko" ? "en" : "ko";
-    try { localStorage.setItem("fd_lang", lang); } catch {}
-    applyI18n(); renderAll();
-  });
   $("#parent-btn").addEventListener("click", () => {
     if (parentUnlocked) {
       parentUnlocked = false;
