@@ -15,25 +15,25 @@ const CHILDREN = [
 
 const I18N = {
   ko: {
-    parentMode: "부모 모드", parentExit: "부모 모드 나가기", weatherSummary: "날씨 · 오늘 핵심", todayMenu: "오늘 메뉴",
-    menuEmpty: "아직 오늘 메뉴가 없어요. 부모 모드에서 올려주세요.",
+    parentMode: "부모 모드", parentExit: "부모 모드 나가기", weatherSummary: "날씨 · 오늘 핵심", todayMenu: "오늘 저녁 메뉴",
+    menuEmpty: "아직 오늘 저녁 메뉴가 없어요. 부모 모드에서 올려주세요.",
     todaySchedule: "오늘 일정",
     scheduleEmpty: "오늘은 일정이 없어요.",
     todayTasks: "오늘 할 일 · 공부",
-    quickInput: "한 줄 입력", catMenu: "오늘 메뉴", catYerin: "예린 할 일", catIan: "예준 할 일",
+    quickInput: "한 줄 입력", catMenu: "오늘 저녁 메뉴", catYerin: "예린 할 일", catIan: "예준 할 일",
     easy: "쉬움", normal: "보통", hard: "어려움", checkOnly: "체크만", pts: "점",
     inputPh: "한 줄로 입력하세요", post: "올리기", parentPanel: "부모 모드",
     pendingTitle: "승인 대기", pendingEmpty: "승인 대기가 없어요.",
     payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
     wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "Earned this week · 이번 주 적립",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
-    stateTodo: "To Do · 할 일", statePending: "Waiting · 승인 대기 중…", stateDone: "Done ✓ · 완료", pendingCanceled: "Canceled · 취소했어요",
-    checkAriaTodo: "다 했어요", checkAriaPending: "승인 대기 취소", checkAriaDone: "완료",
+    stateTodo: "To Do · 할 일", statePending: "Waiting for Mom & Dad · 엄마·아빠 확인 중 (누르면 승인 취소)", stateDone: "Done ✓ · 완료", pendingCanceled: "Approval canceled · 승인을 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
+    checkAriaTodo: "다 했어요", checkAriaPending: "엄마·아빠 확인 취소", checkAriaDone: "완료",
     posted: "올렸어요!", needUnlock: "이 기기에서는 입력이 잠겨 있어요. (주소의 토큰 확인)",
     demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
     pinPrompt: "부모 PIN을 입력하세요", pinWrong: "PIN이 틀렸어요.",
-    summaryMenu: "Menu today: {n} · 오늘 메뉴", summaryTasks: "Tasks {done}/{total} done · 할 일 완료",
-    summaryPending: "Waiting for approval: {n} · 승인 대기",
+    summaryMenu: "Menu today: {n} · 오늘 저녁 메뉴", summaryTasks: "Tasks {done}/{total} done · 할 일 완료",
+    summaryPending: "Waiting for Mom & Dad: {n} · 엄마·아빠 확인 중",
     today: "오늘", tomorrow: "내일", daysLeft: "일 남음", daysAgo: "일 지남",
     noSchedule: "오늘은 일과표가 없어요.", balance: "잔고",
     edit: "편집", save: "저장", cancel: "취소",
@@ -42,7 +42,7 @@ const I18N = {
     descPending: "아이가 다 했다고 누른 항목이에요. 확인하고 승인하면 포인트가 쌓여요.",
     descPayout: "모인 포인트를 현금으로 바꿔주는 곳이에요. 10점 = $1, 100점이면 $12예요. 지급하고 나면 '지급 완료로 기록'을 눌러주세요.",
     descHistory: "현금으로 바꿔준 기록이에요.",
-    descQuickInput: "오늘 메뉴나 오늘만 할 일을 한 줄로 올리는 곳이에요. 내일은 원래 일과표로 돌아가요.",
+    descQuickInput: "오늘 저녁 메뉴나 오늘만 할 일을 한 줄로 올리는 곳이에요. 내일은 원래 일과표로 돌아가요.",
     descAdj: "보너스를 주거나 잘못 쌓인 포인트를 바로잡는 곳이에요. 사유를 적으면 아이 화면에도 그대로 보여요.",
     descAdjHistory: "부모가 더하거나 뺀 내역이에요.",
     adjTitle: "부모 조정", adjHistoryTitle: "최근 조정 기록",
@@ -54,25 +54,25 @@ const I18N = {
     adjOverBalance: "잔액보다 많이 차감할 수 없어요.", adjApplied: "조정했어요!",
   },
   en: {
-    parentMode: "Parent Mode", parentExit: "Exit Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Today's Menu",
-    menuEmpty: "No menu yet today. Add it in Parent Mode.",
+    parentMode: "Parent Mode", parentExit: "Exit Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Dinner Menu",
+    menuEmpty: "No dinner menu yet today. Add it in Parent Mode.",
     todaySchedule: "Today's Schedule",
     scheduleEmpty: "No schedule today.",
     todayTasks: "Today's Tasks · Study",
-    quickInput: "One-Line Input", catMenu: "Today's Menu", catYerin: "Ye-rin's Task", catIan: "Ian's Task",
+    quickInput: "One-Line Input", catMenu: "Dinner Menu", catYerin: "Ye-rin's Task", catIan: "Ian's Task",
     easy: "Easy", normal: "Normal", hard: "Hard", checkOnly: "Check only", pts: "pts",
     inputPh: "Type one line", post: "Post", parentPanel: "Parent Mode",
     pendingTitle: "Waiting for Approval", pendingEmpty: "Nothing waiting.",
     payoutTitle: "Friday Payout", bonus: "bonus", historyTitle: "Recent Payouts",
     wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "Earned this week", weekEarnedKid: "Earned this week · 이번 주 적립",
     approve: "Approve", reject: "Reject", payDone: "Record as Paid",
-    stateTodo: "To Do · 할 일", statePending: "Waiting · 승인 대기 중…", stateDone: "Done ✓ · 완료", pendingCanceled: "Canceled · 취소했어요",
+    stateTodo: "To Do · 할 일", statePending: "Waiting for Mom & Dad · 엄마·아빠 확인 중 (누르면 승인 취소)", stateDone: "Done ✓ · 완료", pendingCanceled: "Approval canceled · 승인을 취소했어요", saveFailed: "Save failed. Please tap again.",
     checkAriaTodo: "Mark done", checkAriaPending: "Cancel waiting", checkAriaDone: "Done",
     posted: "Posted!", needUnlock: "Input is locked on this device. (Check the link token.)",
     demoBanner: "Demo mode: saved on this device only. (Supabase not configured)",
     pinPrompt: "Enter parent PIN", pinWrong: "Wrong PIN.",
-    summaryMenu: "Menu today: {n} · 오늘 메뉴", summaryTasks: "Tasks {done}/{total} done · 할 일 완료",
-    summaryPending: "Waiting for approval: {n} · 승인 대기",
+    summaryMenu: "Menu today: {n} · 오늘 저녁 메뉴", summaryTasks: "Tasks {done}/{total} done · 할 일 완료",
+    summaryPending: "Waiting for Mom & Dad: {n} · 엄마·아빠 확인 중",
     today: "Today", tomorrow: "Tomorrow", daysLeft: "days left", daysAgo: "days ago",
     noSchedule: "No schedule today.", balance: "Balance",
     edit: "Edit", save: "Save", cancel: "Cancel",
@@ -113,7 +113,7 @@ function parseSeedSql(sql) {
   let m;
   while ((m = re.exec(sql)) !== null) {
     rows.push({
-      child: m[1], weekday: Number(m[2]), time_label: m[3], title: m[4],
+      child: m[1],       child: m[1], weekday: Number(m[2]), time_label: m[3], title: m[4],
       category: m[5], points: Number(m[6]), sort: Number(m[7]),
     });
   }
@@ -427,6 +427,8 @@ function fmtAdjPoints(p) { return (p > 0 ? "+" : "") + p + t("pts"); }
 
 /* ---------- 렌더 ---------- */
 const $ = sel => document.querySelector(sel);
+// 승인 대기 체크 버튼 안의 시계 아이콘 (꽉 찬 주황 원 위에 흰 시계)
+const CLOCK_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.6" fill="none" stroke="#fff" stroke-width="2.3"/><path d="M12 7.6V12l3.2 2" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function applyI18n() {
   document.documentElement.lang = lang === "en" ? "en" : "ko";
@@ -556,6 +558,9 @@ async function renderAll() {
   const tasks = await ensureTodayTasks();
   const menus = await store.getMenus(dateStr);
   const bal = await balances();
+  // 탭 처리가 재조회 없이 참조할 오늘 상태 캐시 (정합성은 이 renderAll과 주기 갱신이 담당)
+  todayTasksCache = tasks;
+  todayMenuCount = menus.length;
 
   // 메뉴
   const menuList = $("#menu-list");
@@ -599,7 +604,7 @@ async function renderAll() {
         <span class="title">${escapeHtml(x.title)}</span>
         <span class="state">${state}</span>
         <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
-        <button type="button" class="task-check" data-check="${x.id}" aria-label="${checkAria}" ${x.status === "done" ? "disabled" : ""}>${x.status === "done" ? "✓" : ""}</button>
+        <button type="button" class="task-check${taskTapBusy.has(x.id) ? " is-busy" : ""}" data-check="${x.id}" aria-label="${checkAria}" ${x.status === "done" ? "disabled" : ""}>${x.status === "done" ? "✓" : x.status === "pending" ? CLOCK_SVG : ""}</button>
       </div>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
     }).join("");
     return `<div class="kid-col"><h3>${c.emoji} ${childName(c.key)}</h3>${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
@@ -615,13 +620,8 @@ async function renderAll() {
   }
 
   // 핵심 요약
-  const doneCount = tasks.filter(x => x.status === "done").length;
   const pending = tasks.filter(x => x.status === "pending");
-  const sums = [];
-  sums.push(t("summaryMenu").replace("{n}", menus.length));
-  if (tasks.length) sums.push(t("summaryTasks").replace("{done}", doneCount).replace("{total}", tasks.length));
-  if (pending.length) sums.push(t("summaryPending").replace("{n}", pending.length));
-  $("#summary-list").innerHTML = sums.map(s => `<li>${escapeHtml(s)}</li>`).join("");
+  renderSummary(tasks, menus.length);
 
   // 부모 패널
   $("#pending-list").innerHTML = pending.map(x => {
@@ -706,25 +706,64 @@ function escapeHtml(s) {
 }
 
 /* ---------- 동작 ---------- */
+// 탭 낙관적 업데이트용 상태: 오늘 항목 캐시와 항목별 저장 중 잠금
+const taskTapBusy = new Set();
+let todayTasksCache = [];
+let todayMenuCount = 0;
+
+// 핵심 요약 줄만 다시 그립니다 (낙관적 업데이트에서 전체 재렌더 없이 반영).
+function renderSummary(tasks, menuCount) {
+  const doneCount = tasks.filter(x => x.status === "done").length;
+  const pendingCount = tasks.filter(x => x.status === "pending").length;
+  const sums = [];
+  sums.push(t("summaryMenu").replace("{n}", menuCount));
+  if (tasks.length) sums.push(t("summaryTasks").replace("{done}", doneCount).replace("{total}", tasks.length));
+  if (pendingCount) sums.push(t("summaryPending").replace("{n}", pendingCount));
+  $("#summary-list").innerHTML = sums.map(s => `<li>${escapeHtml(s)}</li>`).join("");
+}
+
+// 한 항목의 행만 현재 캐시 상태대로 다시 칠합니다 (낙관적 업데이트·실패 복구 공용).
+function paintTaskRow(task, busy) {
+  const btn = document.querySelector(`[data-check="${task.id}"]`);
+  if (!btn) return;
+  const row = btn.closest(".task");
+  if (!row) return;
+  row.classList.toggle("is-pending", task.status === "pending");
+  row.classList.toggle("is-done", task.status === "done");
+  const st = row.querySelector(".state");
+  if (st) st.textContent = task.status === "pending" ? t("statePending") : task.status === "done" ? t("stateDone") : t("stateTodo");
+  btn.innerHTML = task.status === "done" ? "✓" : task.status === "pending" ? CLOCK_SVG : "";
+  btn.setAttribute("aria-label", task.status === "pending" ? t("checkAriaPending") : task.status === "done" ? t("checkAriaDone") : t("checkAriaTodo"));
+  btn.disabled = task.status === "done";
+  btn.classList.toggle("is-busy", !!busy);
+}
+
 async function onTaskTap(id) {
   if (!writeAllowed()) { flash($("#input-msg"), t("needUnlock")); return; }
-  const { dateStr } = todayInfo();
-  const tasks = await store.getTasks(dateStr);
-  const task = tasks.find(x => x.id === id);
+  if (taskTapBusy.has(id)) return; // 이 항목 저장 중: 연속 탭 무시 (토글 되돌아감 방지)
+  const task = todayTasksCache.find(x => x.id === id); // 매 탭마다 getTasks 재조회하지 않고 캐시로 판단
   if (!task || task.status === "done") return;
-  if (task.status === "pending") {
-    // 승인 대기 취소: 포인트는 승인(onApprove) 때만 원장에 적립되므로, 취소 시 지갑/원장은 건드리지 않습니다.
-    await store.setTaskStatus(id, "todo");
-    await renderAll();
+  const prev = task.status;
+  // 공부: todo → 승인 대기 / 루틴: todo → 완료 / 승인 대기 → 취소(todo). 포인트는 승인 때만 적립되므로 취소는 상태만 되돌립니다.
+  const next = prev === "pending" ? "todo" : task.points > 0 ? "pending" : "done";
+  taskTapBusy.add(id);
+  task.status = next;         // 로컬 상태 먼저 반영
+  paintTaskRow(task, true);   // 화면(버튼·문구) 즉시 반영 + 처리 중 표시
+  renderSummary(todayTasksCache, todayMenuCount);
+  try {
+    await store.setTaskStatus(id, next); // 저장은 뒤에서
+    taskTapBusy.delete(id);
+    if (prev === "pending" && next === "todo") { const tm = $("#task-msg"); if (tm) flash(tm, t("pendingCanceled")); }
+    renderAll(); // 정합성 재동기화
+  } catch (e) {
+    const cur = todayTasksCache.find(x => x.id === id) || task;
+    cur.status = prev; // 저장 실패: 원래 상태로 되돌리고 안내
+    taskTapBusy.delete(id);
+    paintTaskRow(cur, false);
+    renderSummary(todayTasksCache, todayMenuCount);
     const tm = $("#task-msg");
-    if (tm) flash(tm, t("pendingCanceled"));
-    return;
+    if (tm) flash(tm, t("saveFailed"));
   }
-  if (task.status === "todo") {
-    if (task.points > 0) await store.setTaskStatus(id, "pending");   // 공부: 승인 대기
-    else await store.setTaskStatus(id, "done");                      // 루틴: 바로 완료
-  }
-  renderAll();
 }
 async function onApprove(id) {
   if (!parentUnlocked) return;

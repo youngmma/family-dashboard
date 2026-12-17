@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>가족 대시보드 · Family Dashboard</title>
+<title>예린 & 예준이네 가족 Dashboard</title>
 <meta name="theme-color" content="#aedcff">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
 <header class="topbar">
   <div>
-    <h1 id="app-title">🏠 가족 대시보드</h1>
+    <h1 id="app-title">🏠 예린 & 예준이네 가족 Dashboard</h1>
     <div id="today-line" class="today-line"></div>
   </div>
   <div class="topbar-actions">
@@ -31,12 +31,12 @@
     <div id="weather-forecast" class="weather-forecast"></div>
   </section>
 
-  <!-- 타일 2: 오늘 메뉴 -->
+  <!-- 타일 2: 오늘 저녁 메뉴 -->
   <section class="tile tile-menu">
-    <h2>🍲 <span data-i18n="todayMenu">오늘 메뉴</span></h2>
+    <h2>🍲 <span data-i18n="todayMenu">오늘 저녁 메뉴</span></h2>
     <ul id="menu-list" class="plain-list"></ul>
     <ul id="summary-list" class="summary-list"></ul>
-    <p id="menu-empty" class="empty" data-i18n="menuEmpty">아직 오늘 메뉴가 없어요. 부모 모드에서 올려주세요.</p>
+    <p id="menu-empty" class="empty" data-i18n="menuEmpty">아직 오늘 저녁 메뉴가 없어요. 부모 모드에서 올려주세요.</p>
   </section>
 
   <!-- 타일 3: 오늘 할 일·공부 -->
@@ -69,9 +69,9 @@
   <!-- 한 줄 입력 (부모 모드 전용) -->
   <div class="quick-input" id="quick-input">
     <h3>✏️ <span data-i18n="quickInput">한 줄 입력</span></h3>
-    <p class="section-desc" data-i18n="descQuickInput">오늘 메뉴나 오늘만 할 일을 한 줄로 올리는 곳이에요. 내일은 원래 일과표로 돌아가요.</p>
+    <p class="section-desc" data-i18n="descQuickInput">오늘 저녁 메뉴나 오늘만 할 일을 한 줄로 올리는 곳이에요. 내일은 원래 일과표로 돌아가요.</p>
     <div class="chips" id="cat-chips" role="group" aria-label="category">
-      <button type="button" class="chip is-on" data-cat="menu">🍲 <span data-i18n="catMenu">오늘 메뉴</span></button>
+      <button type="button" class="chip is-on" data-cat="menu">🍲 <span data-i18n="catMenu">오늘 저녁 메뉴</span></button>
       <button type="button" class="chip" data-cat="yerin">👧 <span data-i18n="catYerin">예린 할 일</span></button>
       <button type="button" class="chip" data-cat="ian">👦 <span data-i18n="catIan">예준 할 일</span></button>
     </div>
@@ -144,8 +144,8 @@
 
 <footer class="footer">© 2026 Young Ma Studio</footer>
 
-<script src="js/config.js?v=17"></script>
-<script src="js/app.js?v=17"></script>
+<script src="js/config.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

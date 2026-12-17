@@ -104,10 +104,12 @@ body {
   transition: transform .08s ease, background .15s ease, border-color .15s ease;
 }
 .task-check:active { transform: scale(.9); }
+.task-check.is-busy { opacity: .45; pointer-events: none; }
 .task.is-pending .task-check {
   border-color: var(--accent2);
-  background: linear-gradient(90deg, var(--accent2) 50%, #fff 50%);
+  background: var(--accent2);
 }
+.task-check svg { width: 62%; height: 62%; display: block; }
 .task.is-done .task-check { background: var(--ok); border-color: var(--ok); }
 .task-check:disabled { cursor: default; }
 .task .time { color: var(--muted); font-size: 0.7126rem; font-weight: 600; min-width: 70px; }
@@ -295,7 +297,10 @@ body {
   .btn-small { min-height: 44px; padding: 8px 14px; }
   .task-actions .btn { min-width: 44px; min-height: 44px; }
   .task-check { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
-  .task .time { min-width: 56px; }
+  .task { gap: 6px; padding: 10px; }
+  .task .time { min-width: 44px; }
+  .task .title { min-width: 0; }
+  .task .pts-badge { padding: 4px 8px; }
   /* 5일 예보 칸 축소 (깨짐 방지) */
   .weather-forecast { gap: 4px; }
   .fc-cell { padding: 6px 0; border-radius: 12px; }
