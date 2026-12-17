@@ -384,6 +384,9 @@ const I18N = {
     descDayEventMgmt: "오늘 일정을 직접 넣는 곳이에요. 넣으면 보드의 오늘 일정에 바로 보여요. 잘못 넣은 일정은 아래에서 지울 수 있어요.",
     dayEventTitlePh: "일정 제목 (예: KidStrong 메이크업)", dayEventTimePh: "시간 (예: 6:15-7:15 PM)",
     dayEventEmpty: "오늘 등록된 일정이 없어요.", dayEventAdded: "일정을 넣었어요!", dayEventNeedTitle: "일정 제목을 입력하세요.",
+    todayMgmtTitle: "오늘 할 일 관리",
+    descTodayMgmt: "오늘 할 일을 여기서 바로 고치고 지우는 곳이에요. 폰에서도 패널 안에서 수정·삭제가 돼요. 다 한(완료) 항목은 보호하려고 버튼이 없어요.",
+    todayMgmtEmpty: "오늘 할 일이 없어요.",
     editMinLabel: "타이머(분)", timerUnit: "분",
     timerDone: "⏰ {title} 시간이 다 됐어요! 다 했으면 체크를 눌러주세요.",
     timerFinished: "시간 끝!", timerStop: "Stop", timerStartLabel: "타이머 시작", timerRunningLabel: "타이머 진행 중",
@@ -460,6 +463,9 @@ const I18N = {
     descDayEventMgmt: "Add today's schedule items directly here. They show on the board right away. Delete mistakes below.",
     dayEventTitlePh: "Event title (e.g. KidStrong makeup)", dayEventTimePh: "Time (e.g. 6:15-7:15 PM)",
     dayEventEmpty: "No schedule items for today.", dayEventAdded: "Schedule added!", dayEventNeedTitle: "Please enter a title.",
+    todayMgmtTitle: "Today's Tasks",
+    descTodayMgmt: "Edit or delete today's tasks right here. On a phone this works inside the panel too. Finished (done) items have no buttons, to protect them.",
+    todayMgmtEmpty: "No tasks today.",
     editMinLabel: "Timer (min)", timerUnit: " min",
     timerDone: "⏰ Time's up for {title}! Tap the check when you're done.",
     timerFinished: "Time's up!", timerStop: "Stop", timerStartLabel: "Start timer", timerRunningLabel: "Timer running",
@@ -1398,6 +1404,64 @@ function renderDayEventMgmt(events) {
   }));
 }
 
+/* 부모 패널의 오늘 할 일 관리: 오늘 tasks를 아이별로 보여주고 패널 안에서 바로 수정·삭제합니다.
+   폰(759px 이하)에서는 부모 패널이 화면 전체를 덮어 보드의 ✎·✕에 닿을 수 없어서,
+   같은 편집 폼(data-edit-form → onEditSave)과 같은 삭제 흐름(onDeleteTask → askDeleteConfirm)을
+   패널 안에서도 쓸 수 있게 한 섹션입니다. 보드 쪽 버튼 동작은 건드리지 않습니다.
+   보호 규칙도 보드와 동일: 아직 안 한(todo) 항목만 ✎·✕가 있고, 승인 대기·완료 항목은 버튼이 없습니다. */
+function renderTodayMgmt(tasks) {
+  const list = $("#today-mgmt-list");
+  if (!list) return;
+  if (!parentUnlocked) { list.innerHTML = ""; return; }
+  const stateOf = x => x.status === "pending"
+    ? { cls: "is-pending", label: t("pendingTitle") }
+    : x.status === "done"
+      ? { cls: "is-done", label: t("stateDone") }
+      : { cls: "is-todo", label: t("stateTodo") };
+  let html = "";
+  for (const c of CHILDREN) {
+    const items = (tasks || []).filter(x => x.child === c.key);
+    if (!items.length) continue;
+    html += `<div class="today-mgmt-child">${childName(c.key)}</div>`;
+    html += items.map(x => {
+      if (editingTaskId === x.id && x.status === "todo") {
+        // 보드와 완전히 같은 편집 폼: 제출·취소는 renderAll 끝의 공통 바인딩(data-edit-form/data-edit-cancel)이 처리합니다.
+        return `<form class="edit-form" data-edit-form="${x.id}">
+          <input name="ef-title" type="text" value="${escapeHtml(x.title)}" placeholder="${t("editTitlePh")}" maxlength="80" autocomplete="off">
+          <input name="ef-time" type="text" value="${escapeHtml(x.time_label || "")}" placeholder="${t("editTimePh")}" maxlength="20" autocomplete="off">
+          <label class="edit-pts">${t("editPtsLabel")} <input type="number" name="ef-points" min="0" max="20" step="1" value="${x.points}"></label>
+          <label class="edit-pts">${t("editMinLabel")} <input type="number" name="ef-minutes" min="0" max="600" step="1" value="${x.minutes || 0}"></label>
+          <label class="edit-pts edit-timereq"><input type="checkbox" name="ef-timereq" ${x.time_required ? "checked" : ""}> ${t("editTimerReqLabel")}</label>
+          <span class="edit-actions">
+            <button class="btn btn-small btn-ok" type="submit">${t("save")}</button>
+            <button class="btn btn-small" type="button" data-edit-cancel="1">${t("cancel")}</button>
+          </span>
+        </form>`;
+      }
+      const st = stateOf(x);
+      const editable = x.status === "todo";
+      return `<div class="today-mgmt-row">
+        <span class="time">${escapeHtml(x.time_label || "")}</span>
+        <span class="title">${escapeHtml(x.title)}</span>
+        <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
+        <span class="today-state ${st.cls}">${st.label}</span>${editable ? `
+        <span class="task-actions"><button type="button" class="btn btn-small" data-today-edit="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-today-del="${x.id}" title="삭제">✕</button></span>` : ""}
+      </div>`;
+    }).join("");
+  }
+  list.innerHTML = html || `<p class="empty">${t("todayMgmtEmpty")}</p>`;
+  list.querySelectorAll("[data-today-edit]").forEach(el => el.addEventListener("click", () => {
+    editingTaskId = Number(el.dataset.todayEdit);
+    renderAll().then(() => {
+      const inp = list.querySelector(".edit-form input[name='ef-title']");
+      if (inp) { inp.focus(); inp.select(); }
+    });
+  }));
+  list.querySelectorAll("[data-today-del]").forEach(el => el.addEventListener("click", async () => {
+    await onDeleteTask(Number(el.dataset.todayDel)); // 오늘 항목 삭제 공통 흐름 (확인 창 포함)
+  }));
+}
+
 /* 오늘 일정 → 할 일 추천 (부모 모드 전용, 균형 카드 아래):
    학원·레슨·활동으로 보이는 일정만 골라, 아이별로 골라 오늘 목록에 넣을 수 있게 합니다. */
 const ACTIVITY_KEYWORDS = ["학원", "레슨", "수업", "클래스", "수영", "피아노", "바이올린", "태권도", "발레", "축구", "야구", "농구", "코딩", "미술", "댄스", "체스",
@@ -1597,6 +1661,9 @@ async function renderAll() {
       <button class="btn btn-small" data-reject="${x.id}">${t("reject")}</button></li>`;
   }).join("");
   $("#pending-empty").hidden = pending.length > 0;
+
+  // 부모 패널의 오늘 할 일 관리 (폰에서도 패널 안에서 수정·삭제 가능하게)
+  renderTodayMgmt(tasks);
 
   $("#payout-body").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
@@ -2002,7 +2069,10 @@ async function onEditSave(id, form) {
   try { propagated = await store.updateScheduleByTitle(task.child, task.title, { points, minutes, time_required }); } catch { propagated = 0; }
   editingTaskId = null;
   await renderAll();
-  if (propagated > 0) { const tm = $("#task-msg"); if (tm) flash(tm, t("propagatedDays")); }
+  if (propagated > 0) { // 보드 아래 문구와 패널 안 문구 양쪽에 표시 (폰에서는 패널 쪽만 보입니다)
+    const tm = $("#task-msg"); if (tm) flash(tm, t("propagatedDays"));
+    const pm = $("#today-mgmt-msg"); if (pm) flash(pm, t("propagatedDays"));
+  }
 }
 async function onPayout(child) {
   if (!parentUnlocked) return;

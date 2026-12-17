@@ -391,14 +391,24 @@ body {
 .sched-mgmt-row .time { color: var(--muted); font-weight: 600; min-width: 70px; }
 .sched-mgmt-row .title { flex: 1; font-weight: 600; }
 .sched-mgmt-row .task-actions { flex-direction: row; }
-.sched-mgmt-row .pts-badge {
+.sched-mgmt-row .pts-badge, .today-mgmt-row .pts-badge {
   background: linear-gradient(135deg, #fde047, #fbbf24); color: #713f12; border-radius: 999px;
   padding: 4px 12px; font-weight: 800; font-size: 0.7126rem; white-space: nowrap;
   box-shadow: 0 2px 6px rgba(245, 158, 11, .45);
 }
-.sched-mgmt-row .pts-badge::before { content: "★ "; }
-.sched-mgmt-row .pts-badge.zero { background: #cbd5e1; color: #475569; box-shadow: none; }
-.sched-mgmt-row .pts-badge.zero::before { content: ""; }
+.sched-mgmt-row .pts-badge::before, .today-mgmt-row .pts-badge::before { content: "★ "; }
+.sched-mgmt-row .pts-badge.zero, .today-mgmt-row .pts-badge.zero { background: #cbd5e1; color: #475569; box-shadow: none; }
+.sched-mgmt-row .pts-badge.zero::before, .today-mgmt-row .pts-badge.zero::before { content: ""; }
+
+/* 오늘 할 일 관리 (부모 패널): 폰에서 패널이 보드를 덮어도 여기서 수정·삭제할 수 있게 한 목록 */
+.today-mgmt-child { font-weight: 800; margin: 12px 0 2px; }
+.today-mgmt-row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px dashed var(--line); font-size: 0.81rem; }
+.today-mgmt-row .time { color: var(--muted); font-weight: 600; min-width: 70px; flex: none; font-variant-numeric: tabular-nums; }
+.today-mgmt-row .title { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: break-word; }
+.today-mgmt-row .task-actions { flex-direction: row; flex: none; }
+.today-state { flex: none; font-size: 0.7rem; font-weight: 800; color: var(--muted); background: #eef2f7; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.today-state.is-pending { background: #fef3c7; color: #92400e; }
+.today-state.is-done { background: #dcfce7; color: #166534; }
 .sched-add-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .sched-add-form input {
   flex: 1 1 130px; padding: 10px; font-size: 0.7874rem; border: 2px solid var(--line);
@@ -580,7 +590,9 @@ body {
   .event-rec-card .balance-rec-row .btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
   .adj-controls input[name="adj-points"] { width: 80px; }
   .menu-photo { width: 48px; height: 48px; }
-  .sched-mgmt-row .time { min-width: 56px; }
+  .sched-mgmt-row .time, .today-mgmt-row .time { min-width: 56px; }
+  .today-mgmt-row { gap: 6px; }
+  .today-state { padding: 4px 7px; }
   .sched-add-form input { flex-basis: 110px; }
   /* 폰: 지갑과 일정을 아이별로 붙입니다.
      지갑 컨테이너(#wallets)와 일정 컨테이너(#kids)를 display:contents로 풀고
@@ -610,6 +622,7 @@ body {
 .parent-panel .section-desc,
 .parent-panel .payout-card,
 .parent-panel .sched-mgmt-row,
+.parent-panel .today-mgmt-row,
 .parent-panel .rule-note,
 .parent-panel .edit-note,
 .parent-panel .input-msg,
@@ -783,7 +796,11 @@ html.evening .task { background: #22314e; border-color: #35496e; }
 html.evening .task-check { background: #22314e; border-color: #5a739e; }
 html.evening .task.is-pending .state { color: #fbbf24; }
 html.evening .task .pts-badge.zero,
-html.evening .sched-mgmt-row .pts-badge.zero { background: #3c4c6a; color: #c3d2e8; }
+html.evening .sched-mgmt-row .pts-badge.zero,
+html.evening .today-mgmt-row .pts-badge.zero { background: #3c4c6a; color: #c3d2e8; }
+html.evening .today-state { background: #35496e; color: #c3d2e8; }
+html.evening .today-state.is-pending { background: #4a3a12; color: #fcd34d; }
+html.evening .today-state.is-done { background: #14532d; color: #bbf7d0; }
 /* 안내 배너·메모: 어두운 앰버 */
 html.evening .mode-banner { background: #4a3a12; color: #fcd34d; }
 html.evening .edit-note { background: #4a3a12; color: #fcd34d; }
