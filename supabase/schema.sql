@@ -20,7 +20,7 @@ create table if not exists public.weekday_schedules (
   time_label text not null default '',
   title text not null,
   category text not null default 'routine' check (category in ('study','routine')),
-  points int not null default 0 check (points between 0 and 10),
+  points int not null default 0 check (points between 0 and 20),
   sort int not null default 0
 );
 
@@ -29,7 +29,7 @@ create table if not exists public.tasks (
   child text not null check (child in ('yerin','ian')),
   task_date date not null,
   title text not null,
-  points int not null default 0 check (points between 0 and 10),
+  points int not null default 0 check (points between 0 and 20),
   status text not null default 'todo' check (status in ('todo','pending','done')),
   source text not null default 'schedule' check (source in ('schedule','input','manual')),
   time_label text not null default '',
@@ -72,10 +72,31 @@ create table if not exists public.deadlines (
   created_at timestamptz not null default now()
 );
 
+-- 부모님 말씀: 부모 모드에서 아빠/엄마가 쓰는 한 줄 코멘트. 보드에는 작성자별 최신 1개씩만 표시.
+create table if not exists public.parent_notes (
+  id bigint generated always as identity primary key,
+  author text not null check (author in ('dad','mom')),
+  body text not null,
+  created_at timestamptz not null default now()
+);
+
+-- 오늘 일정: 날씨 타일 오른쪽 절반에 표시. 데이터는 별도 동기화가 채웁니다.
+create table if not exists public.day_events (
+  id bigint generated always as identity primary key,
+  event_date date not null,
+  title text not null,
+  start_label text not null default '',
+  all_day boolean not null default false,
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+
 create index if not exists idx_tasks_date on public.tasks (task_date, child);
 create index if not exists idx_menus_date on public.menus (menu_date);
 create index if not exists idx_ledger_child on public.point_ledger (child);
 create index if not exists idx_adjustments_child on public.adjustments (child);
+create index if not exists idx_parent_notes_created on public.parent_notes (created_at desc);
+create index if not exists idx_day_events_date on public.day_events (event_date, sort);
 
 -- RLS: 켜되, 가족 전용 앱 전제로 anon 전체 허용 정책을 초안으로 둡니다.
 -- 앱 레벨 PIN/토큰이 실제 게이트입니다. 민감한 데이터는 이 DB에 넣지 마세요.
@@ -86,11 +107,13 @@ alter table public.point_ledger enable row level security;
 alter table public.payouts enable row level security;
 alter table public.adjustments enable row level security;
 alter table public.deadlines enable row level security;
+alter table public.parent_notes enable row level security;
+alter table public.day_events enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['menus','weekday_schedules','tasks','point_ledger','payouts','adjustments','deadlines'] loop
+  foreach t in array array['menus','weekday_schedules','tasks','point_ledger','payouts','adjustments','deadlines','parent_notes','day_events'] loop
     execute format('drop policy if exists family_all on public.%I', t);
     execute format('create policy family_all on public.%I for all to anon using (true) with check (true)', t);
   end loop;
@@ -98,5 +121,5 @@ end $$;
 
 -- 테이블 권한: RLS 정책과 별개로 anon 롤에 GRANT 가 필요합니다 (없으면 401).
 grant usage on schema public to anon;
-grant select, insert, update, delete on public.menus, public.weekday_schedules, public.tasks, public.point_ledger, public.payouts, public.adjustments, public.deadlines to anon;
+grant select, insert, update, delete on public.menus, public.weekday_schedules, public.tasks, public.point_ledger, public.payouts, public.adjustments, public.deadlines, public.parent_notes, public.day_events to anon;
 grant usage, select on all sequences in schema public to anon;

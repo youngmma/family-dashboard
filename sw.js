@@ -1,12 +1,13 @@
 /* 가족 대시보드 서비스워커: 앱 셸 캐시 + 오프라인 페이지
    데이터(Supabase REST, 날씨 API)는 캐시하지 않고 네트워크 우선입니다. */
-const CACHE = "family-dashboard-v24";
+const CACHE = "family-dashboard-v27";
 const SHELL = [
   "./",
   "./index.html",
   "./offline.html",
   "./css/style.css",
   "./js/config.js",
+  "./js/photos.js",
   "./js/app.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",

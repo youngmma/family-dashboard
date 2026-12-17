@@ -6,22 +6,37 @@
   --radius: 26px;
   --shadow: 0 6px 18px rgba(80, 100, 160, .12);
   --shadow-sm: 0 3px 8px rgba(80, 100, 160, .10);
+  /* 배경 그라데이션 색: 요일 팔레트(html.day-N)가 덮어씁니다 */
+  --bg1: #aedcff; --bg2: #d8efff; --bg3: #fdf3d8;
 }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; color: var(--ink); font-size: 12px; /* 상속 글자도 75% 기준 (한 단계 확대) */
-  background: linear-gradient(180deg, #aedcff 0%, #d8efff 28%, #fdf3d8 68%, #fff7e6 100%) fixed, var(--bg);
+  background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 28%, var(--bg3) 68%, #fff7e6 100%) fixed, var(--bg);
   font-family: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   line-height: 1.4;
   padding: 16px; max-width: 1200px; margin-inline: auto;
   /* 한국어 단어가 글자 단위로 끊기지 않게: 줄바꿈은 단어 사이에서만 */
   word-break: keep-all;
 }
-.topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.topbar > div:first-child { min-width: 0; } /* 제목이 버튼을 밀지 않게 */
-.topbar h1 { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -.01em; }
-.today-line { color: #51617d; font-size: 0.8626rem; font-weight: 600; margin-top: 3px; }
-.topbar-actions { display: flex; gap: 8px; flex: none; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.topbar h1 { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -.01em; flex: none; }
+/* 헤더 오른쪽: 말씀 구절(부모 버튼 왼쪽) + 부모 모드 버튼. 헤더는 한 줄 높이로 유지 */
+.topbar-right { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+.verse-box { flex: 0 1 auto; min-width: 0; text-align: right; }
+.verse-en {
+  font-size: 0.66rem; font-weight: 700; color: #35507a; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.verse-ko {
+  font-size: 0.7rem; font-weight: 600; color: #51617d; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.verse-ref { color: var(--muted); font-weight: 500; font-size: 0.62rem; }
+/* 부모 모드 버튼은 작게 (헤더 한 줄 높이에 맞춤) */
+#parent-btn { min-height: 38px; padding: 5px 12px; font-size: 0.7rem; flex: none; }
+/* 날짜는 날씨 타일 제목 옆으로 이동 */
+.today-line { color: var(--muted); font-size: 0.78rem; font-weight: 600; margin-left: 8px; white-space: nowrap; }
 .btn {
   border: 2px solid var(--line); background: var(--card); color: var(--ink);
   border-radius: 999px; padding: 9px 16px; font-size: 0.7874rem; font-weight: 700; cursor: pointer; min-height: 48px;
@@ -50,12 +65,36 @@ body {
 .tile-weather   { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
 .tile-menu      { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
 .tile-tasks     { --tile-bg: #ecfdf1; --tile-accent: #4ade80; }
+/* 부모님 말씀: 날씨·메뉴 줄과 할 일 타일 사이의 얇은 전폭 섹션 (코멘트 없으면 숨김) */
+.tile.tile-parents {
+  --tile-bg: #fdf2f8; --tile-accent: #f472b6;
+  display: flex; flex-direction: row; align-items: center; gap: 8px 16px;
+  padding: 10px 18px;
+}
+.tile-parents[hidden] { display: none; }
+.tile-parents h2 { margin: 0; flex: none; font-size: 1rem; }
+.parents-lines { display: flex; flex-wrap: wrap; gap: 2px 22px; min-width: 0; }
+.parent-line { margin: 0; font-size: 0.9rem; font-weight: 600; min-width: 0; }
+.parent-who { color: #db2777; font-weight: 800; margin-right: 6px; }
+/* 부모 패널의 현재 코멘트 목록 */
+.note-current-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 0.84rem; }
+.note-current-row .note-current-body { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; font-weight: 600; }
+.note-current-row .btn { flex: none; }
 .tile h2 { margin: 0 0 12px; font-size: 1.0874rem; font-weight: 800; }
 .plain-list { list-style: none; margin: 0; padding: 0; }
 .plain-list li { padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 0.84rem; }
-/* 메뉴 행: 이름 왼쪽, 사진 오른쪽 끝. 모든 행이 같은 높이로 가지런히 */
-#menu-list li.menu-row { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
-.menu-name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: break-word; }
+/* 메뉴: 가로 한 줄 스트립. 각 메뉴는 사진+이름 한 덩어리로 왼쪽에서 오른쪽으로 나란히 놓입니다 (세로 목록·내부 스크롤 없음) */
+#menu-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+#menu-list li.menu-row {
+  display: flex; align-items: center; gap: 8px; padding: 0; border-bottom: 0;
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
+}
+.menu-name { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 메뉴가 많을수록 간격·글자를 먼저 조여 한 줄에 다 들어가게 합니다 (말줄임은 최후 수단) */
+#menu-list[data-count="4"] { gap: 6px 10px; }
+#menu-list[data-count="4"] .menu-name { font-size: 0.78rem; }
+#menu-list[data-count="5"] { gap: 6px 8px; }
+#menu-list[data-count="5"] .menu-name { font-size: 0.72rem; }
 #menu-list .btn-small { flex: none; min-height: 34px; padding: 4px 10px; }
 .menu-photo {
   flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
@@ -69,6 +108,13 @@ body {
 .section-desc { color: var(--muted); font-size: 0.7126rem; font-weight: 400; line-height: 1.45; margin: 2px 0 10px; }
 .weather-body { font-size: 1.2rem; font-weight: 800; }
 .weather-sub { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+/* 날씨 준비물 알림: 오늘 예보에 비·눈·한파가 있을 때만 한 줄로 뜹니다 */
+.weather-alert {
+  margin-top: 6px; display: inline-block; font-size: 0.84rem; font-weight: 800;
+  background: #fff7d6; border: 2px solid var(--accent2); color: #92400e;
+  border-radius: 999px; padding: 5px 14px;
+}
+.weather-alert[hidden] { display: none; }
 /* 현재 날씨 히어로: 큰 온도 숫자가 첫 시선 */
 .wx-now { display: flex; align-items: center; gap: 14px; }
 .wx-emoji { font-size: 2.4rem; line-height: 1; }
@@ -80,6 +126,14 @@ body {
 /* 5일 예보 레일: 균등 5칸, 오늘 칸만 타일 액센트로 강조 */
 .weather-forecast { display: flex; gap: 8px; margin-top: 14px; }
 .fc-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255, 255, 255, .65); border: 2px solid transparent; border-radius: 16px; padding: 10px 2px; }
+/* 날씨 타일 좌우 분리: 왼쪽 절반 날씨, 오른쪽 절반 오늘 일정 (day_events) */
+.wx-split { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.wx-left, .wx-right { min-width: 0; }
+.wx-right { border-top: 1px dashed var(--line); padding-top: 10px; }
+.day-events-list { list-style: none; margin: 0; padding: 0; }
+.day-events-list li { display: flex; gap: 8px; padding: 3px 0; font-size: 0.84rem; font-weight: 600; min-width: 0; }
+.day-events-list .ev-time { color: var(--muted); font-weight: 700; min-width: 62px; flex: none; font-variant-numeric: tabular-nums; }
+.day-events-list .ev-title { min-width: 0; overflow-wrap: break-word; }
 .fc-today { background: rgba(56, 189, 248, .16); border-color: var(--tile-accent, #38bdf8); }
 .fc-label { font-size: 0.735rem; font-weight: 800; white-space: nowrap; }
 .fc-date { font-size: 0.585rem; color: var(--muted); font-weight: 500; }
@@ -109,8 +163,23 @@ body {
   color: #fff; text-shadow: 0 1px 4px rgba(120, 72, 0, .5);
 }
 .wallet-lines { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+/* 지갑 바 오른쪽 끝 아이 사진: 6시간마다 교체. 바 테두리색 링 + 흰 안쪽 링 */
+.wallet-photo {
+  flex: none; align-self: center; width: 58px; height: 58px; border-radius: 50%; overflow: hidden;
+  background: #ffe3c2; border: 3px solid #fff;
+  box-shadow: 0 0 0 3px #d97706, var(--shadow-sm);
+}
+.wallet-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wallet b { font-size: 1.275rem; font-weight: 800; }
 .wallet .cash { color: #92600f; font-size: 0.75rem; font-weight: 600; }
+/* 예준 지갑은 민트·틸로 구분합니다 (예린=골드). 요일 팔레트가 바뀌어도 이 구분은 유지됩니다 */
+.wallet-ian {
+  border-color: #0d9488; color: #134e4a;
+  background: linear-gradient(135deg, #ccfbf1 0%, #99f6e4 55%, #5eead4 100%);
+}
+.wallet-ian .cash { color: #0f766e; }
+.wallet-ian .adj-note { color: #0f766e; }
+.wallet-ian .wallet-photo { box-shadow: 0 0 0 3px #0d9488, var(--shadow-sm); }
 .kids { display: grid; gap: 14px; grid-template-columns: 1fr; }
 @media (min-width: 760px) { .kids { grid-template-columns: 1fr 1fr; } }
 .task {
@@ -178,6 +247,19 @@ body {
   padding: 9px; font-size: 0.75rem; border: 2px solid var(--line); border-radius: 12px;
   background: var(--card); color: var(--ink);
 }
+/* 점수 숫자 입력 (0~20점 자유 입력) */
+.edit-form input[type="number"] {
+  width: 78px; padding: 9px; font-size: 0.7874rem; border: 2px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink);
+}
+.sched-add-form input[name="sf-points"] { flex: 0 0 84px; }
+/* 일정 → 할 일 추천 (부모 모드, 균형 카드 아래) */
+.event-rec-card { background: color-mix(in srgb, var(--accent) 5%, var(--card)); }
+.ev-rec-pts { display: flex; align-items: center; gap: 5px; font-size: 0.75rem; font-weight: 700; color: var(--muted); flex: none; }
+.ev-rec-pts input[type="number"] {
+  width: 62px; padding: 7px; font-size: 0.7874rem; border: 2px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--ink);
+}
 .edit-form .edit-actions { display: flex; gap: 6px; margin-left: auto; }
 
 .quick-input {
@@ -216,6 +298,33 @@ body {
 .menu-mgmt-row .btn { flex: none; }
 .payout-card { border: 2px solid var(--line); border-radius: 18px; padding: 12px 14px; margin: 8px 0; font-size: 0.81rem; background: color-mix(in srgb, var(--accent2) 6%, var(--card)); }
 .payout-card b { font-size: 0.975rem; }
+/* 금요일 정산 강조 카드 (부모 패널 맨 위, 금요일에만 표시) */
+.friday-payout-card {
+  border: 3px solid var(--accent2); border-radius: 18px; padding: 14px 16px; margin: 10px 0 4px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); color: #713f12;
+  font-size: 0.9rem; box-shadow: var(--shadow-sm);
+}
+.friday-payout-card .fp-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; }
+.friday-payout-card .fp-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; flex-wrap: wrap; }
+.friday-payout-card .fp-row b { font-size: 1.1rem; }
+.friday-payout-card .fp-row .btn { margin-left: auto; }
+
+/* 오늘 점수 균형 (부모 모드 전용) */
+.balance-card { border: 2px solid var(--line); border-radius: 18px; padding: 12px 14px; margin: 8px 0; font-size: 0.84rem; background: color-mix(in srgb, var(--ok) 5%, var(--card)); }
+.balance-main b { font-size: 0.975rem; }
+.balance-rec-title { font-weight: 800; margin: 10px 0 2px; }
+.balance-rec-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.balance-rec-row .time { color: var(--muted); font-weight: 600; min-width: 62px; flex: none; }
+.balance-rec-name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: break-word; }
+.balance-rec-row .pts-badge {
+  background: linear-gradient(135deg, #fde047, #fbbf24); color: #713f12; border-radius: 999px;
+  padding: 4px 12px; font-weight: 800; font-size: 0.7126rem; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, .45);
+}
+.balance-rec-row .pts-badge::before { content: "★ "; }
+.balance-rec-row .btn { flex: none; }
+.balance-all-row { margin-top: 8px; text-align: right; }
+.balance-week { margin-top: 10px; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
 
 /* 부모 조정 */
 .wallet .adj-note { color: #b45309; font-weight: 700; }
@@ -229,7 +338,11 @@ body {
 .adj-controls input[name="adj-points"] { width: 92px; padding: 10px; font-size: 0.7874rem; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
 .adj-controls input[name="adj-reason"] { flex: 1 1 180px; padding: 10px; font-size: 0.7874rem; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
 .adjust-card .input-msg { margin-top: 6px; }
-.footer { text-align: center; color: #7c8aa5; padding: 22px 0 8px; font-size: 0.675rem; }
+.footer { display: flex; align-items: center; gap: 10px; color: #7c8aa5; padding: 22px 0 8px; font-size: 0.675rem; }
+/* 푸터 왼쪽 라이브 시계. 푸터 줄 안에서만 처리해 아래 섹션 높이에 영향이 없습니다 */
+.board-clock { flex: 1; text-align: left; font-size: 0.84rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #51617d; }
+.footer-brand { flex: none; }
+.footer-spacer { flex: 1; }
 
 .parent-exit { width: 100%; margin-top: 20px; font-size: 0.8626rem; }
 /* 패널 상단 고정 헤더: 스크롤 없이 바로 나갈 수 있게 */
@@ -282,23 +395,40 @@ body {
 @media (min-width: 760px) {
   body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding: 6px 10px; }
   .topbar, .mode-banner { flex: none; }
-  .today-line { margin-top: 2px; }
   .mode-banner { margin-top: 6px; }
   .grid {
     flex: 1 1 auto; min-height: 0; gap: 6px; margin-top: 6px;
     /* 날씨·메뉴 행은 내용만큼만 얇게, 할 일 타일이 나머지 높이를 전부 차지 */
     grid-template-rows: auto minmax(0, 1fr);
   }
+  /* 부모님 말씀이 있을 때만 가운데 auto 행이 생깁니다 (없으면 할 일 타일이 그 높이를 그대로 차지) */
+  .grid.has-notes { grid-template-rows: auto auto minmax(0, 1fr); }
+  .tile-parents { grid-column: 1 / -1; }
+  .tile.tile-parents { flex-direction: row; }
   .footer { flex: none; padding: 4px 0 0; }
   .tile { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .tile > h2 { flex: none; }
-  /* 넘치는 타일은 타일 안에서만 스크롤 */
-  .tile-weather { overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
-  .tile-weather > * { flex: none; }
+  /* 날씨 타일: 타일 전체는 스크롤하지 않고, 오른쪽 일정 절반 안에서만 세로 스크롤 */
+  .tile-weather { overflow: hidden; }
+  .wx-split { flex: 1 1 auto; min-height: 0; flex-direction: row; width: 100%; }
+  /* 정확히 반반: 간격 12px의 절반씩 빼고 고정합니다 (내용 최소 폭에 끌려 비율이 틀어지지 않게) */
+  .wx-left, .wx-right { flex: 0 0 calc(50% - 6px); min-width: 0; min-height: 0; }
+  .wx-left { overflow: hidden; }
+  .wx-right {
+    border-top: none; border-left: 1px dashed var(--line); padding-top: 0; padding-left: 14px;
+    overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+  }
+  /* 왼쪽 절반 폭에 맞춘 예보: 5칸을 한 줄에 유지하되 칩 안 글자를 조여 전부 보이게 */
+  .tile-weather .weather-forecast { flex-wrap: nowrap; gap: 4px; }
+  .tile-weather .fc-cell { flex: 1 1 0; min-width: 0; padding: 3px 1px; gap: 1px; }
+  .tile-weather .fc-label { font-size: 0.64rem; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .tile-weather .fc-date { font-size: 0.56rem; }
+  .tile-weather .fc-emoji { font-size: 1.1rem; line-height: 1.15; }
+  .tile-weather .fc-temps { font-size: 0.7rem; }
   /* 첫 행 타일은 화면 높이의 27%를 넘지 않게 (기기 글자 확대에도 할 일 타일 보호) */
   .tile-weather, .tile-menu { max-height: 27dvh; }
   .tile-menu .summary-list, .tile-menu .empty { flex: none; }
-  #menu-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  #menu-list { flex: none; overflow: visible; flex-wrap: nowrap; }
   .wallets { flex: none; }
   .kids { flex: 1 1 auto; min-height: 0; }
   .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
@@ -318,6 +448,10 @@ body {
   .summary-list li { padding: 4px 0; }
   .wallets { gap: 10px; margin-bottom: 5px; }
   .wallet { padding: 5px 14px; }
+  .wallet-photo { width: 54px; height: 54px; }
+  /* 부모님 말씀 줄은 한 줄 높이를 유지: 긴 코멘트는 말줄임 (폰에서는 줄바꿈 허용) */
+  .parent-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .day-events-list li { padding: 2px 0; }
   .wallet-name { font-size: 1.4rem; }
   .kids { gap: 10px; }
 }
@@ -325,8 +459,14 @@ body {
 /* ---------- 모바일 (아이폰 세로): 1열, 가로 스크롤 없음, 터치 영역 확보. 페이지 스크롤은 허용 ---------- */
 @media (max-width: 759px) {
   body { padding: 10px; overflow-x: hidden; }
-  .topbar h1 { font-size: 1.1626rem; }
-  .today-line { font-size: 0.75rem; }
+  .topbar { flex-wrap: wrap; }
+  .topbar h1 { font-size: 1.1626rem; flex: 1 1 auto; min-width: 0; }
+  /* 폰에서는 말씀만 둘째 줄 전체 폭으로 내려갑니다 (제목·버튼과 겹치지 않게) */
+  .topbar-right { display: contents; }
+  #parent-btn { min-height: 44px; order: 2; }
+  .verse-box { order: 3; flex: 1 1 100%; text-align: left; margin-top: 2px; }
+  .wallet-photo { width: 50px; height: 50px; }
+  .today-line { font-size: 0.72rem; }
   .tile { padding: 14px; min-width: 0; }
   .btn-small { min-height: 44px; padding: 8px 14px; }
   .task-actions .btn { min-width: 44px; min-height: 44px; }
@@ -352,7 +492,8 @@ body {
   .parent-panel input, .parent-panel select { font-size: 16px; }
   #pin-input { font-size: 16px; }
   .chip { min-height: 48px; padding: 10px 14px; }
-  .edit-form input[type="text"], .edit-form select { font-size: 16px; }
+  .edit-form input[type="text"], .edit-form input[type="number"], .edit-form select { font-size: 16px; }
+  .ev-rec-pts input[type="number"] { font-size: 16px; }
   .adj-controls input[name="adj-points"] { width: 80px; }
   .menu-photo { width: 48px; height: 48px; }
   .sched-mgmt-row .time { min-width: 56px; }
@@ -374,6 +515,55 @@ body {
 
 @media (min-width: 1280px) { body { max-width: none; padding-left: 12px; padding-right: 12px; } }
 
+/* ---------- 요일별 색상 회전 (html.day-1=월 … day-7=일) ----------
+   레이아웃·글자·위치는 그대로, 배경 그라데이션과 타일 색만 요일마다 바뀝니다.
+   모든 팔레트는 밝은 파스텔 바탕 + 진한 남색 글자라 가독성이 유지됩니다.
+   저녁 모드(html.evening) 규칙이 이 파일 뒤쪽에 있어 밤에는 저녁 팔레트가 우선합니다. */
+html.day-1 { --bg1: #aedcff; --bg2: #d8efff; --bg3: #fdf3d8; }
+html.day-1 .tile-weather { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
+html.day-1 .tile-menu    { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
+html.day-1 .tile-tasks   { --tile-bg: #ecfdf1; --tile-accent: #4ade80; }
+html.day-1 .tile-parents { --tile-bg: #fdf2f8; --tile-accent: #f472b6; }
+html.day-2 { --bg1: #ffd9c0; --bg2: #ffe9d6; --bg3: #fff3d6; }
+html.day-2 .tile-weather { --tile-bg: #fff1e2; --tile-accent: #f97316; }
+html.day-2 .tile-menu    { --tile-bg: #ffe9ec; --tile-accent: #f43f5e; }
+html.day-2 .tile-tasks   { --tile-bg: #f2fbe9; --tile-accent: #84cc16; }
+html.day-2 .tile-parents { --tile-bg: #f5eafd; --tile-accent: #a855f7; }
+html.day-3 { --bg1: #b8ecdf; --bg2: #d9f7ee; --bg3: #fdf6d8; }
+html.day-3 .tile-weather { --tile-bg: #e0f7f4; --tile-accent: #14b8a6; }
+html.day-3 .tile-menu    { --tile-bg: #fff6da; --tile-accent: #eab308; }
+html.day-3 .tile-tasks   { --tile-bg: #e9fbe7; --tile-accent: #22c55e; }
+html.day-3 .tile-parents { --tile-bg: #e3f0ff; --tile-accent: #3b82f6; }
+html.day-4 { --bg1: #d9ccff; --bg2: #eae4ff; --bg3: #fdeeda; }
+html.day-4 .tile-weather { --tile-bg: #efe9ff; --tile-accent: #8b5cf6; }
+html.day-4 .tile-menu    { --tile-bg: #fff1de; --tile-accent: #f59e0b; }
+html.day-4 .tile-tasks   { --tile-bg: #e2f5f0; --tile-accent: #10b981; }
+html.day-4 .tile-parents { --tile-bg: #ffe4ef; --tile-accent: #ec4899; }
+html.day-5 { --bg1: #fde68a; --bg2: #fef3c7; --bg3: #ffeec2; }
+html.day-5 .tile-weather { --tile-bg: #e8f6ff; --tile-accent: #0ea5e9; }
+html.day-5 .tile-menu    { --tile-bg: #ffedd5; --tile-accent: #ea580c; }
+html.day-5 .tile-tasks   { --tile-bg: #ecfccb; --tile-accent: #65a30d; }
+html.day-5 .tile-parents { --tile-bg: #fae8ff; --tile-accent: #c026d3; }
+html.day-6 { --bg1: #bfdbfe; --bg2: #dbeafe; --bg3: #ffe4e6; }
+html.day-6 .tile-weather { --tile-bg: #e0f2fe; --tile-accent: #0284c7; }
+html.day-6 .tile-menu    { --tile-bg: #fef3c7; --tile-accent: #d97706; }
+html.day-6 .tile-tasks   { --tile-bg: #dcfce7; --tile-accent: #16a34a; }
+html.day-6 .tile-parents { --tile-bg: #ffe0f0; --tile-accent: #db2777; }
+html.day-7 { --bg1: #e9d5ff; --bg2: #f3e8ff; --bg3: #ffedd5; }
+html.day-7 .tile-weather { --tile-bg: #f0eaff; --tile-accent: #7c3aed; }
+html.day-7 .tile-menu    { --tile-bg: #ffe8d6; --tile-accent: #f97316; }
+html.day-7 .tile-tasks   { --tile-bg: #e6fcf5; --tile-accent: #0d9488; }
+html.day-7 .tile-parents { --tile-bg: #ffe3ec; --tile-accent: #e11d48; }
+
+/* ---------- 사진 모드 (유휴 시 전체화면 슬라이드쇼) ---------- */
+.slideshow { position: fixed; inset: 0; z-index: 100; background: #000; }
+.slideshow[hidden] { display: none; }
+.ss-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; opacity: 0; transition: opacity 1.4s ease;
+}
+.ss-img.is-on { opacity: 1; }
+
 /* ---------- 저녁 모드 (18:00~07:00, html.evening) ----------
    레이아웃·위치·크기는 낮과 완전히 같고 색만 바뀝니다.
    color-scheme은 only light 잠금을 유지합니다 (기기 강제 반전 차단용이고,
@@ -394,8 +584,13 @@ html.evening body {
 html.evening .tile-weather { --tile-bg: #16324f; --tile-accent: #38bdf8; }
 html.evening .tile-menu    { --tile-bg: #3d2c1c; --tile-accent: #fb923c; }
 html.evening .tile-tasks   { --tile-bg: #173527; --tile-accent: #4ade80; }
-html.evening .today-line { color: #a9bcd8; }
+html.evening .tile-parents { --tile-bg: #3a2233; --tile-accent: #f472b6; }
+html.evening .parent-who { color: #f9a8d4; }
+html.evening .verse-en { color: #cfe0ff; }
+html.evening .verse-ko { color: #a9bcd8; }
+html.evening .wallet-photo { box-shadow: 0 0 0 3px #b45309, var(--shadow-sm); background: #57402a; }
 html.evening .footer { color: #8498b5; }
+html.evening .board-clock { color: #cfe0ff; }
 /* 예보 칸: 낮의 반투명 흰 배경은 밤에는 은은한 흰 틴트로 */
 html.evening .fc-cell { background: rgba(255, 255, 255, .08); }
 html.evening .fc-today { background: rgba(56, 189, 248, .22); }
@@ -408,6 +603,19 @@ html.evening .wallet {
 }
 html.evening .wallet .cash { color: #e8c88f; }
 html.evening .wallet .adj-note { color: #fcd34d; }
+/* 예준 지갑: 저녁에도 틸 구분 유지 (어두운 틸) */
+html.evening .wallet-ian {
+  border-color: #2dd4bf; color: #d7f5ef;
+  background: linear-gradient(135deg, #123a36 0%, #17453f 55%, #1b554b 100%);
+}
+html.evening .wallet-ian .cash { color: #8fe3d4; }
+html.evening .wallet-ian .adj-note { color: #5eead4; }
+html.evening .wallet-ian .wallet-photo { box-shadow: 0 0 0 3px #2dd4bf, var(--shadow-sm); }
+/* 준비물 알림·금요일 정산 카드: 저녁에는 어두운 앰버/골드 */
+html.evening .weather-alert { background: #4a3a12; color: #fcd34d; }
+html.evening .friday-payout-card {
+  background: linear-gradient(135deg, #4a3517 0%, #6e4f1e 100%); color: #fde9c8;
+}
 /* 할 일 행: 딥 네이비 표면. 대기·완료 배경은 --card 기반 color-mix라 자동으로 어두워집니다 */
 html.evening .task { background: #22314e; border-color: #35496e; }
 html.evening .task-check { background: #22314e; border-color: #5a739e; }

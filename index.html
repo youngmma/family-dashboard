@@ -8,20 +8,26 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=24">
+<link rel="stylesheet" href="css/style.css?v=27">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
+   요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
    이후 경계 전환·화면 복귀 시 갱신은 js/app.js가 맡습니다. */
-(function () { var h = new Date().getHours(); if (h >= 18 || h < 7) document.documentElement.classList.add("evening"); })();
+(function () {
+  var d = new Date(), h = d.getHours();
+  if (h >= 18 || h < 7) document.documentElement.classList.add("evening");
+  document.documentElement.classList.add("day-" + (((d.getDay() + 6) % 7) + 1));
+})();
 </script>
 </head>
 <body>
 <header class="topbar">
-  <div>
-    <h1 id="app-title">🏠 예린 & 예준이네 가족 Dashboard</h1>
-    <div id="today-line" class="today-line"></div>
-  </div>
-  <div class="topbar-actions">
+  <h1 id="app-title">🏠 예린 & 예준이네 가족 Dashboard</h1>
+  <div class="topbar-right">
+    <div id="verse-box" class="verse-box" aria-label="오늘의 말씀">
+      <div id="verse-en" class="verse-en"></div>
+      <div id="verse-ko" class="verse-ko"></div>
+    </div>
     <button id="parent-btn" class="btn btn-ghost" type="button">🔒 <span data-i18n="parentMode">부모 모드</span></button>
   </div>
 </header>
@@ -31,9 +37,19 @@
 <main class="grid">
   <!-- 타일 1: 날씨·핵심 요약 -->
   <section class="tile tile-weather">
-    <h2>🌤️ <span data-i18n="weatherSummary">날씨 · 오늘 핵심</span></h2>
-    <div id="weather-body" class="weather-body">…</div>
-    <div id="weather-forecast" class="weather-forecast"></div>
+    <div class="wx-split">
+      <div class="wx-left">
+        <h2>🌤️ <span data-i18n="weatherSummary">날씨 · 오늘 핵심</span></h2>
+        <div id="weather-body" class="weather-body">…</div>
+        <div id="weather-alert" class="weather-alert" hidden></div>
+        <div id="weather-forecast" class="weather-forecast"></div>
+      </div>
+      <div class="wx-right">
+        <h2>📅 <span data-i18n="todaySchedule">오늘 일정</span><span id="today-line" class="today-line"></span></h2>
+        <ul id="day-events-list" class="day-events-list"></ul>
+        <p id="day-events-empty" class="empty" data-i18n="scheduleEmpty">오늘은 일정이 없어요.</p>
+      </div>
+    </div>
   </section>
 
   <!-- 타일 2: 오늘 저녁 메뉴 -->
@@ -42,6 +58,12 @@
     <ul id="menu-list" class="plain-list"></ul>
     <ul id="summary-list" class="summary-list"></ul>
     <p id="menu-empty" class="empty" data-i18n="menuEmpty">아직 오늘 저녁 메뉴가 없어요. 부모 모드에서 올려주세요.</p>
+  </section>
+
+  <!-- 부모님 말씀: 부모 모드에서 아빠·엄마가 쓴 코멘트 (없으면 섹션 자체를 숨김) -->
+  <section class="tile tile-parents" id="parents-tile" hidden>
+    <h2>💌 <span data-i18n="parentsNoteTitle">부모님 말씀</span></h2>
+    <div id="parents-lines" class="parents-lines"></div>
   </section>
 
   <!-- 타일 3: 오늘 할 일·공부 -->
@@ -71,6 +93,9 @@
   </div>
   <p id="edit-anytime-note" class="edit-note" hidden></p>
 
+  <!-- 금요일 정산 강조 카드: 금요일에만 패널 맨 위에 자동으로 뜹니다 -->
+  <div id="friday-payout" hidden></div>
+
   <!-- 한 줄 입력 (부모 모드 전용) -->
   <div class="quick-input" id="quick-input">
     <h3>✏️ <span data-i18n="quickInput">한 줄 입력</span></h3>
@@ -94,6 +119,20 @@
     <p id="input-msg" class="input-msg" role="status"></p>
   </div>
 
+  <h3>💌 <span data-i18n="parentsNoteTitle">부모님 말씀</span></h3>
+  <p class="section-desc" data-i18n="descParentsNote">아이들 화면 위쪽에 뜨는 한마디예요. 아빠·엄마 각각 가장 최근에 쓴 것만 보여요.</p>
+  <div class="chips" id="note-author-chips" role="group" aria-label="author">
+    <button type="button" class="chip is-on" data-nauthor="dad"><span data-i18n="noteDad">아빠</span></button>
+    <button type="button" class="chip" data-nauthor="mom"><span data-i18n="noteMom">엄마</span></button>
+  </div>
+  <form id="note-form" class="input-form">
+    <input id="note-text" type="text" autocomplete="off" maxlength="120"
+           data-i18n-ph="notePh" placeholder="아이들에게 전할 한마디를 적어주세요">
+    <button class="btn btn-primary" type="submit" data-i18n="noteSave">저장</button>
+  </form>
+  <p id="note-msg" class="input-msg" role="status"></p>
+  <div id="note-current"></div>
+
   <h3>🍚 <span data-i18n="menuMgmtTitle">오늘 저녁 메뉴 관리</span></h3>
   <p class="section-desc" data-i18n="descMenuMgmt">오늘 올린 메뉴를 지우는 곳이에요. 메뉴를 바꾸려면 여기서 지운 뒤, 위 한 줄 입력에서 새 메뉴를 올리세요.</p>
   <ul id="menu-mgmt-list" class="plain-list"></ul>
@@ -103,6 +142,11 @@
   <p class="section-desc" data-i18n="descPending">아이가 다 했다고 누른 항목이에요. 확인하고 승인하면 포인트가 쌓여요.</p>
   <ul id="pending-list" class="plain-list"></ul>
   <p id="pending-empty" class="empty" data-i18n="pendingEmpty">승인 대기가 없어요.</p>
+
+  <h3>⚖️ <span data-i18n="balanceTitle">오늘 점수 균형</span></h3>
+  <p class="section-desc" data-i18n="descBalance">오늘 할 일을 전부 했을 때 받는 점수를 비교해요. 부족한 아이에게는 그 아이 일과표에서 오늘 빠진 공부·연습을 골라 추천해요.</p>
+  <div id="balance-body"></div>
+  <div id="event-rec-body"></div>
 
   <h3>💵 <span data-i18n="payoutTitle">금요일 정산</span> <small class="rule-note">10<span data-i18n="pts">점</span> = $1 · 100<span data-i18n="pts">점</span> = $12 (+$2 <span data-i18n="bonus">보너스</span>)</small></h3>
   <p class="section-desc" data-i18n="descPayout">모인 포인트를 현금으로 바꿔주는 곳이에요. 10점 = $1, 100점이면 $12예요. 지급하고 나면 '지급 완료로 기록'을 눌러주세요.</p>
@@ -140,22 +184,24 @@
   <form id="sched-add-form" class="sched-add-form">
     <input name="sf-title" type="text" placeholder="제목" maxlength="80" autocomplete="off">
     <input name="sf-time" type="text" placeholder="시간 (예: 3:30)" maxlength="20" autocomplete="off">
-    <select name="sf-points" aria-label="점수">
-      <option value="0">0점 (체크만)</option>
-      <option value="1">1점</option>
-      <option value="2" selected>2점</option>
-      <option value="3">3점</option>
-    </select>
+    <input name="sf-points" type="number" min="0" max="20" step="1" value="2" aria-label="점수 (0~20)">
     <button class="btn btn-primary" type="submit">추가</button>
   </form>
 
   <button id="parent-exit-btn" class="btn parent-exit parent-exit-btn" type="button">🔓 <span data-i18n="parentExit">부모 모드 나가기</span></button>
 </section>
 
-<footer class="footer">© 2026 Young Ma Studio</footer>
+<footer class="footer"><span id="board-clock" class="board-clock" aria-label="현재 시간"></span><span class="footer-brand">© 2026 Young Ma Studio</span><span class="footer-spacer" aria-hidden="true"></span></footer>
 
-<script src="js/config.js?v=24"></script>
-<script src="js/app.js?v=24"></script>
+<!-- 사진 모드: 5분간 아무 조작이 없으면 전체화면 슬라이드쇼로 전환, 건드리면 즉시 복귀 -->
+<div id="slideshow" class="slideshow" hidden aria-hidden="true">
+  <img id="ss-img-a" class="ss-img is-on" alt="">
+  <img id="ss-img-b" class="ss-img" alt="">
+</div>
+
+<script src="js/config.js?v=27"></script>
+<script src="js/photos.js?v=27"></script>
+<script src="js/app.js?v=27"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
