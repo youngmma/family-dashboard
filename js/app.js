@@ -75,12 +75,10 @@ function verseRefs(v) { const p = v.ref.split(" · "); return { en: p[0], ko: p[
 
 function renderVerse() {
   const en = document.querySelector("#verse-en");
-  const ko = document.querySelector("#verse-ko");
-  if (!en || !ko) return;
+  if (!en) return;
   const v = todaysVerse();
   const refs = verseRefs(v);
   en.innerHTML = `${escapeHtml(v.en)} <span class="verse-ref">(${escapeHtml(refs.en)})</span>`;
-  ko.innerHTML = `${escapeHtml(v.ko)} <span class="verse-ref">(${escapeHtml(refs.ko)})</span>`;
 }
 
 /* ---------- 기념일 카운터 (푸터 오른쪽 얇은 한 줄) ----------
@@ -272,7 +270,7 @@ function renderSsCaption() {
     : `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}`;
   const v = todaysVerse();
   const refs = verseRefs(v);
-  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${escapeHtml(v.en)} <span class="ss-ref">(${escapeHtml(refs.en)})</span> · ${escapeHtml(v.ko)} <span class="ss-ref">(${escapeHtml(refs.ko)})</span></div>`;
+  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${escapeHtml(v.en)} <span class="ss-ref">(${escapeHtml(refs.en)})</span></div>`;
 }
 
 function enterSlideshow() {
@@ -329,6 +327,7 @@ const I18N = {
     menuEmpty: "아직 오늘 저녁 메뉴가 없어요. 부모 모드에서 올려주세요.",
     todaySchedule: "오늘 일정",
     scheduleEmpty: "오늘은 일정이 없어요.",
+    upcomingTitle: "다가오는 일정",
     todayTasks: "오늘 할 일 · 공부",
     quickInput: "한 줄 입력", catMenu: "오늘 저녁 메뉴", catYerin: "예린 할 일", catIan: "예준 할 일",
     easy: "쉬움", normal: "보통", hard: "어려움", checkOnly: "체크만", pts: "점",
@@ -365,12 +364,12 @@ const I18N = {
     adjApply: "적용", adjEmpty: "조정 기록이 없어요.", adjLabel: "부모 조정",
     adjNeedReason: "사유를 입력하세요.", adjNeedPoints: "점수를 입력하세요.",
     adjOverBalance: "잔액보다 많이 차감할 수 없어요.", adjApplied: "조정했어요!",
-    parentsNoteTitle: "부모님 말씀",
-    descParentsNote: "아이들 화면 위쪽에 뜨는 한마디예요. 아빠·엄마 각각 가장 최근에 쓴 것만 보여요.",
+    parentsNoteTitle: "가족 대화창",
+    descParentsNote: "아이들 화면 위쪽에 뜨는 가족 대화창이에요. 아빠·엄마 각각 가장 최근에 쓴 것만 보여요.",
     noteDad: "아빠", noteMom: "엄마",
     notePh: "아이들에게 전할 한마디를 적어주세요", noteSave: "저장", noteSaved: "저장했어요!",
     noteDelete: "지우기", noteEmpty: "아직 쓴 코멘트가 없어요.", noteNeedText: "내용을 입력하세요.",
-    noteLoadFail: "부모님 말씀을 불러오지 못했어요. (테이블 준비 중)",
+    noteLoadFail: "가족 대화창을 불러오지 못했어요. (테이블 준비 중)",
     listTitle: "장보기 · 준비물", listShopping: "장보기", listPrep: "준비물",
     listEmpty: "비어 있어요", listLoadFail: "리스트를 불러오지 못했어요. (테이블 준비 중)",
     listMgmtTitle: "장보기·준비물 리스트 관리",
@@ -421,6 +420,7 @@ const I18N = {
     menuEmpty: "No dinner menu yet today. Add it in Parent Mode.",
     todaySchedule: "Today's Schedule",
     scheduleEmpty: "No schedule today.",
+    upcomingTitle: "Coming Up",
     todayTasks: "Today's Tasks · Study",
     quickInput: "One-Line Input", catMenu: "Dinner Menu", catYerin: "Ye-rin's Task", catIan: "Ian's Task",
     easy: "Easy", normal: "Normal", hard: "Hard", checkOnly: "Check only", pts: "pts",
@@ -457,8 +457,8 @@ const I18N = {
     adjApply: "Apply", adjEmpty: "No adjustments yet.", adjLabel: "Parent adjustment · 부모 조정",
     adjNeedReason: "Please enter a reason.", adjNeedPoints: "Please enter points.",
     adjOverBalance: "Cannot deduct more than the balance.", adjApplied: "Adjusted!",
-    parentsNoteTitle: "Parents' Note",
-    descParentsNote: "A note shown at the top of the kids' screen. Only the latest note from each parent is shown.",
+    parentsNoteTitle: "Family Chat",
+    descParentsNote: "The family chat shown at the top of the kids' screen. Only the latest note from each parent is shown.",
     noteDad: "Dad", noteMom: "Mom",
     notePh: "Write a note for the kids", noteSave: "Save", noteSaved: "Saved!",
     noteDelete: "Delete", noteEmpty: "No notes yet.", noteNeedText: "Please write something first.",
@@ -761,6 +761,8 @@ class DemoStore {
   // 아이들 한마디 (데모): 최신순(id 내림차순)으로 반환
   async getKidMessages() { return [...this.data.kidMessages].sort((a, b) => b.id - a.id); }
   async addKidMessage(author, text) {
+    // 아이별로 한 개만 유지: 새로 쓰면 그 아이의 기존 말을 교체합니다.
+    this.data.kidMessages = this.data.kidMessages.filter(m => m.author !== author);
     const msg = { id: this.nextId(), author, text, created_at: new Date().toISOString() };
     this.data.kidMessages.push(msg);
     this.save();
@@ -772,6 +774,12 @@ class DemoStore {
     return this.data.dayEvents.filter(e => e.event_date === dateStr)
       .sort((a, b) => (a.sort - b.sort) || (a.id - b.id))
       .map(e => ({ id: e.id, title: e.title, start_label: e.start_label || "", all_day: !!e.all_day, sort: e.sort || 0 }));
+  }
+  // 다가오는 일정 (데모): 오늘 다음날부터 endStr까지, 날짜순
+  async getUpcomingEvents(dateStr, endStr) {
+    return this.data.dayEvents.filter(e => e.event_date > dateStr && e.event_date <= endStr)
+      .sort((a, b) => (a.event_date < b.event_date ? -1 : a.event_date > b.event_date ? 1 : (a.sort - b.sort) || (a.id - b.id)))
+      .map(e => ({ id: e.id, event_date: e.event_date, title: e.title, start_label: e.start_label || "", all_day: !!e.all_day, sort: e.sort || 0 }));
   }
   // 오늘 일정 직접 추가 (부모 모드): 그날 목록 맨 뒤 순서로 붙입니다.
   async addDayEvent(dateStr, title, startLabel) {
@@ -992,6 +1000,8 @@ class SupaStore {
     return rows.map(r => ({ id: r.id, author: r.author, text: r.text, created_at: r.created_at }));
   }
   async addKidMessage(author, text) {
+    // 아이별로 한 개만 유지: 새로 쓰면 그 아이의 기존 말을 먼저 지우고 교체합니다.
+    await this.req(`kid_messages?author=eq.${author}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
     const out = await this.req("kid_messages", { method: "POST", headers: { Prefer: "return=representation" },
       body: JSON.stringify({ author, text }) });
     return out && out[0];
@@ -1001,6 +1011,11 @@ class SupaStore {
   async getDayEvents(dateStr) {
     const rows = await this.req(`day_events?event_date=eq.${dateStr}&order=sort.asc,id.asc`);
     return rows.map(r => ({ id: r.id, title: r.title, start_label: r.start_label || "", all_day: !!r.all_day, sort: r.sort || 0 }));
+  }
+  // 다가오는 일정: 오늘 다음날부터 endStr까지, 날짜순
+  async getUpcomingEvents(dateStr, endStr) {
+    const rows = await this.req(`day_events?event_date=gt.${dateStr}&event_date=lte.${endStr}&order=event_date.asc,sort.asc,id.asc`);
+    return rows.map(r => ({ id: r.id, event_date: r.event_date, title: r.title, start_label: r.start_label || "", all_day: !!r.all_day, sort: r.sort || 0 }));
   }
   // 오늘 일정 직접 추가 (부모 모드): 그날 목록 맨 뒤 순서로 붙입니다.
   async addDayEvent(dateStr, title, startLabel) {
@@ -1542,19 +1557,40 @@ function renderDayEvents(events) {
   if (empty) { empty.textContent = t("scheduleEmpty"); empty.hidden = normal.length > 0 || !!arrival; }
 }
 
+/* 다가오는 일정 날짜 라벨: "12/19 (토)" (영어 모드는 "12/19 (Sat)") */
+function upcomingDateLabel(dateStr) {
+  const [y, m, d] = String(dateStr).split("-").map(Number);
+  const wd = new Date(y, (m || 1) - 1, d || 1).getDay();
+  const names = lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"];
+  return `${m}/${d} (${names[wd]})`;
+}
+
+/* 다가오는 일정 블록: 내일부터 7일 안의 일정 (아빠 도착 행 제외). 없으면 블록 자체를 숨깁니다. */
+function renderUpcoming(events) {
+  const box = $("#day-upcoming");
+  const list = $("#day-upcoming-list");
+  if (!box || !list) return;
+  const rows = (Array.isArray(events) ? events : []).filter(e => e.title !== ARRIVAL_TITLE).slice(0, 5);
+  box.hidden = rows.length === 0;
+  list.innerHTML = rows.map(ev => `<li><span class="up-date">${escapeHtml(upcomingDateLabel(ev.event_date))}</span>${ev.all_day ? "" : `<span class="ev-time">${escapeHtml(ev.start_label || "")}</span>`}<span class="ev-title">${escapeHtml(ev.title)}</span></li>`).join("");
+}
+
 /* 부모 패널의 오늘 일정 관리 목록: 오늘 일정을 그대로 보여주고 항목별 삭제 버튼을 답니다.
    아빠 도착 행은 전용 입력 줄에서 따로 관리하므로 이 목록에서는 제외합니다.
    events가 null(조회 실패)이면 빈 상태로만 표시합니다. */
-function renderDayEventMgmt(events) {
+function renderDayEventMgmt(events, upcoming) {
   const list = $("#dayevent-mgmt-list");
   const empty = $("#dayevent-mgmt-empty");
   if (!list) return;
   const rows = (Array.isArray(events) ? events : []).filter(e => e.title !== ARRIVAL_TITLE);
-  list.innerHTML = rows.map(ev => `<li class="menu-mgmt-row"><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="menu-mgmt-name">${escapeHtml(ev.title)}</span><button class="btn btn-small" type="button" data-del-dayevent="${ev.id}">${t("delMenu")}</button></li>`).join("");
-  if (empty) empty.hidden = rows.length > 0;
+  const upRows = (Array.isArray(upcoming) ? upcoming : []).filter(e => e.title !== ARRIVAL_TITLE);
+  list.innerHTML = rows.map(ev => `<li class="menu-mgmt-row"><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="menu-mgmt-name">${escapeHtml(ev.title)}</span><button class="btn btn-small" type="button" data-del-dayevent="${ev.id}">${t("delMenu")}</button></li>`).join("")
+    + upRows.map(ev => `<li class="menu-mgmt-row"><span class="ev-time">${escapeHtml(upcomingDateLabel(ev.event_date))}${ev.all_day ? "" : " " + escapeHtml(ev.start_label || "")}</span><span class="menu-mgmt-name">${escapeHtml(ev.title)}</span><button class="btn btn-small" type="button" data-del-dayevent="${ev.id}">${t("delMenu")}</button></li>`).join("");
+  const allRows = [...rows, ...upRows];
+  if (empty) empty.hidden = allRows.length > 0;
   list.querySelectorAll("[data-del-dayevent]").forEach(el => el.addEventListener("click", async () => {
     if (!parentUnlocked) return;
-    const ev = rows.find(e => e.id === Number(el.dataset.delDayevent));
+    const ev = allRows.find(e => e.id === Number(el.dataset.delDayevent));
     if (!(await askDeleteConfirm(ev ? ev.title : ""))) return; // 확인 창에서 Yes를 눌렀을 때만 삭제
     try { await store.deleteDayEvent(Number(el.dataset.delDayevent)); } catch { /* 실패해도 아래 재렌더로 상태 확인 */ }
     renderAll();
@@ -1775,13 +1811,15 @@ function renderListMgmt(items) {
    부모님 말씀 타일 아래에 항상 표시 (부모 말 유무 무관, 최신순 최대 4개).
    쓰기·지우기 모두 보드에서 PIN 없이 합니다. 지우기는 기존 삭제 확인 창을 거칩니다.
    msgs가 null이면 조회 실패(테이블 없음 등) → 보드에는 아무것도 그리지 않고 패널에만 안내를 남깁니다. */
-const KID_MSG_MAX = 50;
+const KID_MSG_MAX = 25;
 const KID_MSG_SHOW = 4;
 
 function renderKidMessages(msgs) {
   const lines = $("#kid-lines");
   if (lines) {
-    const shown = Array.isArray(msgs) ? msgs.slice(0, KID_MSG_SHOW) : [];
+    // 아이별로 한 개씩만 있으므로, 표시는 예린 → 예준 고정 순서로 정렬합니다.
+    const order = Object.fromEntries(CHILDREN.map((c, i) => [c.key, i]));
+    const shown = Array.isArray(msgs) ? [...msgs].sort((a, b) => (order[a.author] ?? 9) - (order[b.author] ?? 9)).slice(0, KID_MSG_SHOW) : [];
     lines.innerHTML = msgs === null ? "" : shown.map(m => `<p class="kid-line"><span class="kid-who kid-who-${m.author}">${escapeHtml(childName(m.author))}</span><span class="kid-text">${escapeHtml(m.text)}</span><button type="button" class="kid-del" data-del-kidmsg="${m.id}" title="삭제" aria-label="삭제">✕</button></p>`).join("");
     lines.querySelectorAll("[data-del-kidmsg]").forEach(el => el.addEventListener("click", async () => {
       if (!writeAllowed()) { flash($("#task-msg"), t("needUnlock")); return; }
@@ -1848,7 +1886,14 @@ async function renderAll() {
   let dayEvents = null;
   try { dayEvents = await store.getDayEvents(dateStr); } catch { dayEvents = null; }
   renderDayEvents(dayEvents);
-  renderDayEventMgmt(dayEvents);
+  // 다가오는 일정: 내일부터 7일 안에 있는 일정을 함께 조회해 타일 아래와 부모 패널 관리 목록에 보여줍니다.
+  let upcomingEvents = null;
+  try {
+    const end = new Date(); end.setDate(end.getDate() + 7);
+    upcomingEvents = await store.getUpcomingEvents(dateStr, dateToStr(end));
+  } catch { upcomingEvents = null; }
+  renderUpcoming(upcomingEvents);
+  renderDayEventMgmt(dayEvents, upcomingEvents);
   renderArrivalForm(dayEvents);
   let parentNotes = null;
   try { parentNotes = await store.getParentNotes(); } catch { parentNotes = null; }
@@ -2585,7 +2630,7 @@ function bindUI() {
     e.preventDefault();
     if (!writeAllowed()) { flash($("#kidmsg-msg"), t("needUnlock")); return; }
     const input = $("#kidmsg-text");
-    const text = input.value.trim().slice(0, KID_MSG_MAX); // maxlength와 별개로 저장 단계에서도 50자 강제
+    const text = input.value.trim().slice(0, KID_MSG_MAX); // maxlength와 별개로 저장 단계에서도 25자 강제
     if (!text) { flash($("#kidmsg-msg"), t("kidMsgNeedText")); return; }
     try { await store.addKidMessage(kidMsgAuthor, text); }
     catch { flash($("#kidmsg-msg"), t("saveFailed")); return; }

@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=43">
+<link rel="stylesheet" href="css/style.css?v=45">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -26,7 +26,6 @@
   <div class="topbar-right">
     <div id="verse-box" class="verse-box" aria-label="오늘의 말씀">
       <div id="verse-en" class="verse-en"></div>
-      <div id="verse-ko" class="verse-ko"></div>
     </div>
     <button id="parent-btn" class="btn btn-ghost" type="button">🔒 <span data-i18n="parentMode">부모 모드</span></button>
   </div>
@@ -47,6 +46,11 @@
     <h2>📅 <span data-i18n="todaySchedule">오늘 일정</span><span id="today-line" class="today-line"></span></h2>
     <ul id="day-events-list" class="day-events-list"></ul>
     <p id="day-events-empty" class="empty" data-i18n="scheduleEmpty">오늘은 일정이 없어요.</p>
+    <!-- 다가오는 일정: 내일부터 7일 안에 있는 일정을 타일 아래쪽에 고정 표시 (아빠 도착 행 제외) -->
+    <div id="day-upcoming" class="day-upcoming" hidden>
+      <div class="upcoming-title">🗓️ <span data-i18n="upcomingTitle">다가오는 일정</span></div>
+      <ul id="day-upcoming-list" class="day-upcoming-list"></ul>
+    </div>
     <!-- 아빠 도착: 그날 도착 행(day_events의 "아빠 도착")이 있을 때만, 목록 스크롤 영역 밖 타일 맨 아래에 고정 표시 -->
     <div id="day-arrival" class="day-arrival" hidden>
       <span class="arrival-label">🚗 <span data-i18n="dadArrival">아빠 도착</span></span>
@@ -72,12 +76,10 @@
   <!-- 부모님 말씀 + 아이들 한마디: 부모 코멘트(작성자별 최신 1개) 아래에 아이 말이 항상 함께 뜹니다.
        아이는 보드에서 PIN 없이 직접 쓰고 지울 수 있어 타일(쓰기 버튼)은 항상 보입니다 -->
   <section class="tile tile-parents" id="parents-tile">
-    <h2>💌 <span data-i18n="parentsNoteTitle">부모님 말씀</span></h2>
+    <h2>💌 <span data-i18n="parentsNoteTitle">가족 대화창</span></h2>
     <div id="parents-lines" class="parents-lines"></div>
+    <button class="btn btn-small kid-write-btn" type="button" id="kidmsg-open">✏️ <span data-i18n="kidMsgWrite">한마디 쓰기</span></button>
     <div id="kid-lines" class="kid-lines"></div>
-    <div class="kid-write-row">
-      <button class="btn btn-small" type="button" id="kidmsg-open">✏️ <span data-i18n="kidMsgWrite">한마디 쓰기</span></button>
-    </div>
   </section>
 
   <!-- 타일 4: 오늘 할 일·공부 -->
@@ -121,7 +123,7 @@
       <button type="button" class="chip" data-kauthor="ian">예준</button>
     </div>
     <form id="kidmsg-form" class="kidmsg-form">
-      <input id="kidmsg-text" type="text" autocomplete="off" maxlength="50"
+      <input id="kidmsg-text" type="text" autocomplete="off" maxlength="25"
              data-i18n-ph="kidMsgPh" placeholder="부모님께 하고 싶은 말을 적어주세요">
       <div class="kidmsg-meta"><span id="kidmsg-count" class="kidmsg-count"></span></div>
       <div class="confirm-btns">
@@ -167,7 +169,7 @@
     <p id="input-msg" class="input-msg" role="status"></p>
   </div>
 
-  <h3>💌 <span data-i18n="parentsNoteTitle">부모님 말씀</span></h3>
+  <h3>💌 <span data-i18n="parentsNoteTitle">가족 대화창</span></h3>
   <p class="section-desc" data-i18n="descParentsNote">아이들 화면 위쪽에 뜨는 한마디예요. 아빠·엄마 각각 가장 최근에 쓴 것만 보여요.</p>
   <div class="chips" id="note-author-chips" role="group" aria-label="author">
     <button type="button" class="chip is-on" data-nauthor="dad"><span data-i18n="noteDad">아빠</span></button>
@@ -293,9 +295,9 @@
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=43"></script>
-<script src="js/photos.js?v=43"></script>
-<script src="js/app.js?v=43"></script>
+<script src="js/config.js?v=45"></script>
+<script src="js/photos.js?v=45"></script>
+<script src="js/app.js?v=45"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
