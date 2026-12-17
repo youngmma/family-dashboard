@@ -6,7 +6,7 @@ window.FD_CONFIG = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6bnVhcHZpdnBjbXRsbGZncGZzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NjExMzIsImV4cCI6MjExMzAzNzEzMn0.qng3wPWvrQAjmjF82JJIYf2pDbTo5hoTWoYaIBbAH8g",
 
   // 부모 모드 PIN (승인·정산·마감 추가에 필요). 배포 전에 꼭 바꾸세요.
-  PARENT_PIN: "1201",
+  PARENT_PIN: "1926",
 
   // 접근 토큰: 값을 넣으면 처음 방문 때 주소 뒤에 ?k=토큰 이 있어야 입력이 열립니다.
   // 한 번 열린 기기는 기억합니다. 비워두면 토큰 검사를 하지 않습니다.
