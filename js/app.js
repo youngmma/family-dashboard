@@ -357,13 +357,44 @@ function applyI18n() {
 
 async function renderWeather() {
   const body = $("#weather-body");
+  const fc = $("#weather-forecast");
   try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CFG.LAT}&longitude=${CFG.LON}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=${encodeURIComponent(CFG.TIMEZONE)}`;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CFG.LAT}&longitude=${CFG.LON}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=${encodeURIComponent(CFG.TIMEZONE)}&temperature_unit=fahrenheit&forecast_days=5`;
     const r = await fetch(u); const j = await r.json();
     const code = j.current.weather_code;
     const desc = weatherText(code);
-    body.innerHTML = `${desc.emoji} ${Math.round(j.current.temperature_2m)}°C <span class="weather-sub">${desc.text} · ${Math.round(j.daily.temperature_2m_min[0])}° / ${Math.round(j.daily.temperature_2m_max[0])}°</span>`;
-  } catch { body.textContent = "🌤️ —"; }
+    body.innerHTML = `
+      <div class="wx-now">
+        <span class="wx-emoji">${desc.emoji}</span>
+        <span class="wx-temp">${Math.round(j.current.temperature_2m)}<span class="wx-unit">°F</span></span>
+        <span class="wx-meta"><span class="wx-desc">${desc.text}</span><br><span class="wx-hilo">최고 ${Math.round(j.daily.temperature_2m_max[0])}° · 최저 ${Math.round(j.daily.temperature_2m_min[0])}°</span></span>
+      </div>`;
+    if (fc) {
+      fc.innerHTML = forecastDays(j).map((d, i) => `
+        <div class="fc-cell${i === 0 ? " fc-today" : ""}">
+          <div class="fc-label">${d.label} <span class="fc-date">${d.dateLabel}</span></div>
+          <div class="fc-emoji">${d.emoji}</div>
+          <div class="fc-temps">${d.max}°<span class="fc-lo">/${d.min}°</span></div>
+        </div>`).join("");
+    }
+  } catch { body.textContent = "🌤️ —"; if (fc) fc.innerHTML = ""; }
+}
+/* 앞으로 5일 예보 셀 데이터 (순수 함수: API 응답 → 표시용 배열) */
+function forecastDays(j) {
+  const days = lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"];
+  const d = (j && j.daily) || {};
+  const times = d.time || [];
+  return times.slice(0, 5).map((timeStr, i) => {
+    const [y, m, dd] = String(timeStr).split("-").map(Number);
+    const dow = new Date(y, (m || 1) - 1, dd || 1).getDay();
+    return {
+      label: i === 0 ? (lang === "en" ? "Today" : "오늘") : days[dow],
+      dateLabel: m && dd ? `${m}/${dd}` : "",
+      emoji: weatherText((d.weather_code || [])[i]).emoji,
+      max: Math.round((d.temperature_2m_max || [])[i]),
+      min: Math.round((d.temperature_2m_min || [])[i]),
+    };
+  });
 }
 function weatherText(code) {
   const map = [
@@ -742,4 +773,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports.DemoStore = DemoStore;
   module.exports.SupaStore = SupaStore;
+  module.exports.forecastDays = forecastDays;
+  module.exports.weatherText = weatherText;
 }

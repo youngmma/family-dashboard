@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <header class="topbar">
@@ -28,6 +28,7 @@
   <section class="tile tile-weather">
     <h2>🌤️ <span data-i18n="weatherSummary">날씨 · 오늘 핵심</span></h2>
     <div id="weather-body" class="weather-body">…</div>
+    <div id="weather-forecast" class="weather-forecast"></div>
     <ul id="summary-list" class="summary-list"></ul>
   </section>
 
@@ -130,8 +131,8 @@
 
 <footer class="footer">© 2026 Young Ma Studio</footer>
 
-<script src="js/config.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/config.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

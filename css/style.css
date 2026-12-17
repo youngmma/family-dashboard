@@ -54,6 +54,23 @@ body {
 .section-desc { color: var(--muted); font-size: .95rem; font-weight: 400; line-height: 1.45; margin: 2px 0 10px; }
 .weather-body { font-size: 1.6rem; font-weight: 800; }
 .weather-sub { font-size: 1rem; color: var(--muted); font-weight: 400; }
+/* 현재 날씨 히어로: 큰 온도 숫자가 첫 시선 */
+.wx-now { display: flex; align-items: center; gap: 14px; }
+.wx-emoji { font-size: 3.2rem; line-height: 1; }
+.wx-temp { font-size: 3.4rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.wx-unit { font-size: 1.7rem; font-weight: 800; color: var(--muted); margin-left: 2px; }
+.wx-meta { line-height: 1.45; }
+.wx-desc { font-size: 1.18rem; font-weight: 700; }
+.wx-hilo { font-size: 1rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* 5일 예보 레일: 균등 5칸, 오늘 칸만 타일 액센트로 강조 */
+.weather-forecast { display: flex; gap: 8px; margin-top: 14px; }
+.fc-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255, 255, 255, .65); border: 2px solid transparent; border-radius: 16px; padding: 10px 2px; }
+.fc-today { background: rgba(56, 189, 248, .16); border-color: var(--tile-accent, #38bdf8); }
+.fc-label { font-size: .98rem; font-weight: 800; white-space: nowrap; }
+.fc-date { font-size: .78rem; color: var(--muted); font-weight: 500; }
+.fc-emoji { font-size: 2rem; line-height: 1.25; }
+.fc-temps { font-size: 1.05rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fc-lo { color: var(--muted); font-weight: 500; }
 .summary-list { margin: 10px 0 0; padding-left: 20px; font-size: 1.08rem; font-weight: 600; }
 .summary-list li { padding: 2px 0; }
 
