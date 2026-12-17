@@ -498,6 +498,22 @@ body {
   .menu-photo { width: 48px; height: 48px; }
   .sched-mgmt-row .time { min-width: 56px; }
   .sched-add-form input { flex-basis: 110px; }
+  /* 폰: 지갑과 일정을 아이별로 붙입니다.
+     지갑 컨테이너(#wallets)와 일정 컨테이너(#kids)를 display:contents로 풀고
+     할 일 타일을 flex 열로 만들어, 각 아이의 지갑 바로 아래에 그 아이 일정이 오게 순서를 강제합니다.
+     (기본 DOM 순서는 지갑 2개 → 일정 2개라, 폰 1열에서는 예준 지갑 아래에 예린 일정이 붙어 보였습니다) */
+  .tile-tasks { display: flex; flex-direction: column; }
+  #wallets, #kids { display: contents; }
+  .tile-tasks .wallet { flex: none; width: 100%; margin: 0; }
+  .tile-tasks .wallet-yerin { order: 1; }
+  .tile-tasks #kids .kid-col:nth-child(1) { order: 2; }
+  .tile-tasks .wallet-ian { order: 3; }
+  .tile-tasks #kids .kid-col:nth-child(2) { order: 4; }
+  .tile-tasks #task-msg { order: 5; }
+  /* 아이 블록 구분: 일정 목록을 그 아이 지갑 색의 은은한 패널로 감싸 지갑과 한 덩어리로 읽히게 합니다 */
+  .tile-tasks .kid-col { border-radius: 20px; padding: 2px 8px 8px; margin: 6px 0 20px; }
+  .tile-tasks #kids .kid-col:nth-child(1) { background: rgba(245, 158, 11, .10); box-shadow: inset 0 0 0 2px rgba(217, 119, 6, .35); }
+  .tile-tasks #kids .kid-col:nth-child(2) { background: rgba(13, 148, 136, .10); box-shadow: inset 0 0 0 2px rgba(13, 148, 136, .35); margin-bottom: 0; }
 }
 
 /* ---------- 축소 후 가독성 하한 ---------- */
