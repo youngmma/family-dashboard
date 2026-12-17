@@ -55,6 +55,16 @@ create table if not exists public.payouts (
   note text not null default ''
 );
 
+-- 부모 조정: point_ledger 는 적립 전용(points > 0)이라 차감을 넣을 수 없어 별도 테이블로 분리.
+-- points 양수=보너스, 음수=차감. 0은 불가. reason 은 부모가 UI에서 필수로 입력합니다.
+create table if not exists public.adjustments (
+  id bigint generated always as identity primary key,
+  child text not null check (child in ('yerin','ian')),
+  points int not null check (points <> 0),
+  reason text not null,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.deadlines (
   id bigint generated always as identity primary key,
   title text not null,
@@ -65,6 +75,7 @@ create table if not exists public.deadlines (
 create index if not exists idx_tasks_date on public.tasks (task_date, child);
 create index if not exists idx_menus_date on public.menus (menu_date);
 create index if not exists idx_ledger_child on public.point_ledger (child);
+create index if not exists idx_adjustments_child on public.adjustments (child);
 
 -- RLS: 켜되, 가족 전용 앱 전제로 anon 전체 허용 정책을 초안으로 둡니다.
 -- 앱 레벨 PIN/토큰이 실제 게이트입니다. 민감한 데이터는 이 DB에 넣지 마세요.
@@ -73,12 +84,13 @@ alter table public.weekday_schedules enable row level security;
 alter table public.tasks enable row level security;
 alter table public.point_ledger enable row level security;
 alter table public.payouts enable row level security;
+alter table public.adjustments enable row level security;
 alter table public.deadlines enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['menus','weekday_schedules','tasks','point_ledger','payouts','deadlines'] loop
+  foreach t in array array['menus','weekday_schedules','tasks','point_ledger','payouts','adjustments','deadlines'] loop
     execute format('drop policy if exists family_all on public.%I', t);
     execute format('create policy family_all on public.%I for all to anon using (true) with check (true)', t);
   end loop;
@@ -86,5 +98,5 @@ end $$;
 
 -- 테이블 권한: RLS 정책과 별개로 anon 롤에 GRANT 가 필요합니다 (없으면 401).
 grant usage on schema public to anon;
-grant select, insert, update, delete on public.menus, public.weekday_schedules, public.tasks, public.point_ledger, public.payouts, public.deadlines to anon;
+grant select, insert, update, delete on public.menus, public.weekday_schedules, public.tasks, public.point_ledger, public.payouts, public.adjustments, public.deadlines to anon;
 grant usage, select on all sequences in schema public to anon;

@@ -16,7 +16,7 @@ const CHILDREN = [
 const I18N = {
   ko: {
     parentMode: "부모 모드", weatherSummary: "날씨 · 오늘 핵심", todayMenu: "오늘 메뉴",
-    menuEmpty: "아직 오늘 메뉴가 없어요. 아래에서 한 줄로 올려주세요.",
+    menuEmpty: "아직 오늘 메뉴가 없어요. 부모 모드에서 올려주세요.",
     todaySchedule: "오늘 일정", deadlines: "마감 D-day", deadlineEmpty: "등록된 마감이 없어요.",
     deadlineTitlePh: "마감 이름", add: "추가", todayTasks: "오늘 할 일 · 공부",
     quickInput: "한 줄 입력", catMenu: "오늘 메뉴", catYerin: "예린 할 일", catIan: "예준 할 일",
@@ -36,12 +36,17 @@ const I18N = {
     noSchedule: "오늘은 일과표가 없어요.", balance: "잔고",
     edit: "편집", save: "저장", cancel: "취소",
     editTitlePh: "제목", editTimePh: "시간 (예: 3:30)", editPtsLabel: "점수",
-    editOpen: "오늘 일정 변경 마감 {time} (첫 일정 30분 전)",
-    editClosed: "오늘 일정 변경 마감 (첫 일정 30분 전)",
+    editAnytime: "오늘 일정은 언제든 바꿀 수 있어요.",
+    deadlineAddTitle: "마감 추가",
+    adjTitle: "부모 조정", adjHistoryTitle: "최근 조정 기록",
+    adjPlus: "보너스 +", adjMinus: "차감 −", adjReasonPh: "사유를 꼭 적어주세요",
+    adjApply: "적용", adjEmpty: "조정 기록이 없어요.", adjLabel: "부모 조정",
+    adjNeedReason: "사유를 입력하세요.", adjNeedPoints: "점수를 입력하세요.",
+    adjOverBalance: "잔액보다 많이 차감할 수 없어요.", adjApplied: "조정했어요!",
   },
   en: {
     parentMode: "Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Today's Menu",
-    menuEmpty: "No menu yet today. Add one line below.",
+    menuEmpty: "No menu yet today. Add it in Parent Mode.",
     todaySchedule: "Today's Schedule", deadlines: "Deadlines D-day", deadlineEmpty: "No deadlines saved.",
     deadlineTitlePh: "Deadline name", add: "Add", todayTasks: "Today's Tasks · Study",
     quickInput: "One-Line Input", catMenu: "Today's Menu", catYerin: "Ye-rin's Task", catIan: "Ian's Task",
@@ -61,8 +66,13 @@ const I18N = {
     noSchedule: "No schedule today.", balance: "Balance",
     edit: "Edit", save: "Save", cancel: "Cancel",
     editTitlePh: "Title", editTimePh: "Time (e.g. 3:30)", editPtsLabel: "Points",
-    editOpen: "Today's schedule edits close at {time} (30 min before the first item)",
-    editClosed: "Today's schedule edits are closed (30 min before the first item)",
+    editAnytime: "Today's schedule can be changed anytime.",
+    deadlineAddTitle: "Add a Deadline",
+    adjTitle: "Parent Adjustment", adjHistoryTitle: "Recent Adjustments",
+    adjPlus: "Bonus +", adjMinus: "Deduct −", adjReasonPh: "Reason (required)",
+    adjApply: "Apply", adjEmpty: "No adjustments yet.", adjLabel: "Parent adjustment",
+    adjNeedReason: "Please enter a reason.", adjNeedPoints: "Please enter points.",
+    adjOverBalance: "Cannot deduct more than the balance.", adjApplied: "Adjusted!",
   },
 };
 
@@ -105,45 +115,6 @@ function mondayOfWeekStr(dateStr) {
   d.setDate(d.getDate() - shift);
   return dateToStr(d);
 }
-// time_label 의 시작 시각을 자정 기준 분으로 변환. 못 읽으면 null.
-// 일과표 라벨은 '3:30', '6:20-6:50' 같은 12시간 표기 (오후 기준) 입니다.
-// '오후 3:30' / '3:30 PM' 표기가 있으면 그 표기를 우선합니다.
-function parseTimeLabelStart(label) {
-  if (!label) return null;
-  const s = String(label).trim();
-  const m = s.match(/(\d{1,2})(?::(\d{2}))?/);
-  if (!m) return null;
-  let h = Number(m[1]);
-  const min = m[2] ? Number(m[2]) : 0;
-  if (h > 24 || min > 59) return null;
-  const isAM = /오전|AM/i.test(s), isPM = /오후|PM/i.test(s);
-  if (isAM) { if (h === 12) h = 0; }
-  else if (isPM) { if (h < 12) h += 12; }
-  else if (h >= 1 && h <= 11) h += 12; // 표기 없으면 오후로 간주 ('3:30' → 15:30)
-  return h * 60 + min;
-}
-
-// 분(자정 기준)을 '오후 2:30' 형식으로
-function formatTimeKo(minutes) {
-  const h24 = Math.floor(minutes / 60), min = minutes % 60;
-  const ap = h24 < 12 ? "오전" : "오후";
-  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-  return `${ap} ${h12}:${pad2(min)}`;
-}
-
-// 오늘 일정 변경 마감 계산: 일정 항목(source='schedule') 중 가장 이른 시작 시각 - 30분.
-// 일정 항목이 없으면 hasSchedule=false (마감 없음). now는 todayInfo()의 now(Date) 기준.
-function editCutoff(tasks, now) {
-  const starts = (tasks || [])
-    .filter(x => x.source === "schedule")
-    .map(x => parseTimeLabelStart(x.time_label))
-    .filter(v => v !== null);
-  if (!starts.length) return { hasSchedule: false, locked: false, cutoffMinutes: null };
-  const cutoffMinutes = Math.min(...starts) - 30;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  return { hasSchedule: true, locked: nowMinutes >= cutoffMinutes, cutoffMinutes };
-}
-
 function ddayLabel(dueStr, todayStr, t) {
   const diff = Math.round((new Date(dueStr + "T12:00:00") - new Date(todayStr + "T12:00:00")) / 86400000);
   if (diff === 0) return { text: "D-Day", soon: true };
@@ -152,7 +123,7 @@ function ddayLabel(dueStr, todayStr, t) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr, parseTimeLabelStart, formatTimeKo, editCutoff };
+  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr };
 }
 
 /* ---------- 저장소: 데모(localStorage) ---------- */
@@ -165,9 +136,10 @@ class DemoStore {
     try { raw = localStorage.getItem(DEMO_KEY); } catch { raw = null; }
     if (raw) { this.data = JSON.parse(raw); }
     if (!this.data || !Array.isArray(this.data.schedules)) {
-      this.data = { schedules: seedRows || [], menus: [], tasks: [], ledger: [], payouts: [], deadlines: [], seq: 1 };
+      this.data = { schedules: seedRows || [], menus: [], tasks: [], ledger: [], payouts: [], deadlines: [], adjustments: [], seq: 1 };
       this.save();
     }
+    if (!Array.isArray(this.data.adjustments)) { this.data.adjustments = []; this.save(); }
   }
   save() { try { localStorage.setItem(DEMO_KEY, JSON.stringify(this.data)); } catch {} }
   nextId() { return this.data.seq++; }
@@ -202,6 +174,11 @@ class DemoStore {
   async getLedger() { return this.data.ledger; }
   async getPayouts() { return [...this.data.payouts].sort((a, b) => b.id - a.id); }
   async addPayout(p) { this.data.payouts.push({ id: this.nextId(), ...p }); this.save(); }
+  async getAdjustments() { return [...this.data.adjustments].sort((a, b) => a.id - b.id); }
+  async addAdjustment(child, points, reason) {
+    this.data.adjustments.push({ id: this.nextId(), child, points, reason, created_at: new Date().toISOString() });
+    this.save();
+  }
   async getDeadlines() { return [...this.data.deadlines].sort((a, b) => a.due_date.localeCompare(b.due_date)); }
   async addDeadline(title, due_date) { this.data.deadlines.push({ id: this.nextId(), title, due_date }); this.save(); }
   async deleteDeadline(id) { this.data.deadlines = this.data.deadlines.filter(d => d.id !== id); this.save(); }
@@ -271,6 +248,14 @@ class SupaStore {
     await this.req("payouts", { method: "POST", headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ child: p.child, points_redeemed: p.points_redeemed, cash_amount: p.cash_amount, bonus_amount: p.bonus_amount }) });
   }
+  async getAdjustments() {
+    const rows = await this.req("adjustments?order=id.asc");
+    return rows.map(r => ({ id: r.id, child: r.child, points: r.points, reason: r.reason, created_at: r.created_at }));
+  }
+  async addAdjustment(child, points, reason) {
+    await this.req("adjustments", { method: "POST", headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ child, points, reason }) });
+  }
   async getDeadlines() { return this.req("deadlines?order=due_date.asc"); }
   async addDeadline(title, due_date) {
     await this.req("deadlines", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ title, due_date }) });
@@ -284,6 +269,7 @@ const lang = "ko"; // 한글 전용 (토글 없음)
 let inputCat = "menu";
 let inputDiff = 2;
 let editingTaskId = null; // 부모 모드에서 인라인 편집 중인 오늘 항목 id
+let adjSign = { yerin: 1, ian: 1 }; // 부모 조정 폼의 +/- 토글 상태 (아이별)
 let parentUnlocked = false;
 try { parentUnlocked = sessionStorage.getItem("fd_parent") === "1"; } catch {}
 
@@ -321,17 +307,30 @@ function childName(key) { const c = CHILDREN.find(x => x.key === key); return la
 async function balances() {
   const ledger = await store.getLedger();
   const payouts = await store.getPayouts();
+  const adjustments = await store.getAdjustments();
   const { dateStr } = todayInfo();
   const monday = mondayOfWeekStr(dateStr);
   const out = {};
   for (const c of CHILDREN) {
     const earned = ledger.filter(l => l.child === c.key).reduce((s, l) => s + l.points, 0);
     const redeemed = payouts.filter(p => p.child === c.key).reduce((s, p) => s + (p.points_redeemed || 0), 0);
+    // 부모 조정(보너스/차감)은 잔액에만 반영. 주간 적립 합계에는 넣지 않습니다.
+    const mine = adjustments.filter(a => a.child === c.key);
+    const adjusted = mine.reduce((s, a) => s + a.points, 0);
+    const lastAdj = mine.length ? mine[mine.length - 1] : null;
     const week = ledger.filter(l => l.child === c.key && l.date >= monday && l.date <= dateStr).reduce((s, l) => s + l.points, 0);
-    out[c.key] = { earned, redeemed, balance: earned - redeemed, week };
+    out[c.key] = { earned, redeemed, adjusted, lastAdj, balance: earned - redeemed + adjusted, week };
   }
   return out;
 }
+
+// 조정 시각(ISO)을 앱 시간대 기준 날짜 문자열로
+function adjDateStr(a) {
+  if (!a || !a.created_at) return "";
+  try { return dateToStr(new Date(new Date(a.created_at).toLocaleString("en-US", { timeZone: CFG.TIMEZONE }))); }
+  catch { return ""; }
+}
+function fmtAdjPoints(p) { return (p > 0 ? "+" : "") + p + t("pts"); }
 
 /* ---------- 렌더 ---------- */
 const $ = sel => document.querySelector(sel);
@@ -367,7 +366,7 @@ function weatherText(code) {
 }
 
 async function renderAll() {
-  const { dateStr, weekday, now } = todayInfo();
+  const { dateStr, weekday } = todayInfo();
   const days = lang === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["월", "화", "수", "목", "금", "토", "일"];
   $("#today-line").textContent = `${dateStr} (${days[weekday - 1]})`;
 
@@ -403,24 +402,24 @@ async function renderAll() {
     return `<li><span class="dday ${dd.soon ? "soon" : ""}">${dd.text}</span>${escapeHtml(d.title)} <span class="weather-sub">(${d.due_date})</span>${parentUnlocked ? ` <button class="btn btn-small" data-del-deadline="${d.id}">✕</button>` : ""}</li>`;
   }).join("");
   $("#deadline-empty").hidden = deadlines.length > 0;
-  $("#deadline-form").hidden = !parentUnlocked;
+  // 마감 추가 폼은 부모 패널 안에 있어 부모 모드에서만 보입니다.
 
-  // 지갑
+  // 지갑 (최근 부모 조정이 있으면 아이 화면에도 표시: 몰래 조정 방지)
   $("#wallets").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
     return `<div class="wallet">${c.emoji} ${childName(c.key)} ${t("wallet")}: <b>${b.balance}</b>${t("pts")}
-      <div class="cash">${t("cashValue")} $${cash.total.toFixed(2)} · ${t("weekEarned")} ${b.week}${t("pts")}</div></div>`;
+      <div class="cash">${t("cashValue")} $${cash.total.toFixed(2)} · ${t("weekEarned")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
+      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div>`;
   }).join("");
 
-  // 오늘 일정 변경 마감 (첫 일정 30분 전). 일정 항목이 없는 날은 마감 없음.
-  const cutoff = editCutoff(tasks, now);
-  const canEditToday = parentUnlocked && !cutoff.locked;
+  // 오늘 항목 편집·삭제는 부모 모드에서 시각과 무관하게 언제든 가능합니다.
+  const canEditToday = parentUnlocked;
 
   // 체크리스트
   $("#kids").innerHTML = CHILDREN.map(c => {
     const items = tasks.filter(x => x.child === c.key);
     const rows = items.map(x => {
-      // 편집·삭제: 부모 모드 + 마감 전 + 아직 시작 안 한(todo) 항목만. 일정·입력 항목 모두 오늘분만 대상.
+      // 편집·삭제: 부모 모드 + 아직 시작 안 한(todo) 항목만. 일정·입력 항목 모두 오늘분만 대상.
       const editable = canEditToday && x.status === "todo";
       if (editingTaskId === x.id && editable) {
         const opts = [0, 1, 2, 3].map(p => `<option value="${p}" ${p === x.points ? "selected" : ""}>${p}${t("pts")}</option>`).join("");
@@ -445,20 +444,11 @@ async function renderAll() {
     return `<div class="kid-col"><h3>${c.emoji} ${childName(c.key)}</h3>${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
 
-  // 일정 변경 마감 안내: 타일(잠긴 뒤) + 부모 패널(마감 시각/마감 안내)
-  const tileNote = $("#edit-note");
-  if (tileNote) {
-    tileNote.hidden = !(cutoff.hasSchedule && cutoff.locked);
-    if (cutoff.hasSchedule && cutoff.locked) tileNote.textContent = "🔒 " + t("editClosed");
-  }
-  const panelNote = $("#edit-cutoff-note");
-  if (panelNote) {
-    panelNote.hidden = !(parentUnlocked && cutoff.hasSchedule);
-    if (parentUnlocked && cutoff.hasSchedule) {
-      panelNote.textContent = cutoff.locked
-        ? "🔒 " + t("editClosed")
-        : "🕒 " + t("editOpen").replace("{time}", formatTimeKo(cutoff.cutoffMinutes));
-    }
+  // 부모 패널의 일정 변경 안내 (마감 없음: 언제든 변경 가능)
+  const anytimeNote = $("#edit-anytime-note");
+  if (anytimeNote) {
+    anytimeNote.hidden = !parentUnlocked;
+    if (parentUnlocked) anytimeNote.textContent = "✏️ " + t("editAnytime");
   }
 
   // 핵심 요약
@@ -495,6 +485,30 @@ async function renderAll() {
   $("#payout-history").innerHTML = payouts.slice(0, 8).map(p =>
     `<li>${childName(p.child)} · ${p.points_redeemed}${t("pts")} → $${Number(p.cash_amount).toFixed(2)}</li>`).join("");
 
+  // 부모 조정: 아이별 폼 (+/- 토글, 점수, 사유 필수)
+  $("#adjust-body").innerHTML = CHILDREN.map(c => {
+    const sign = adjSign[c.key] || 1;
+    return `<form class="adjust-card" data-adj-form="${c.key}">
+      <div class="adj-head">${c.emoji} ${childName(c.key)} · ${t("balance")} <b>${bal[c.key].balance}</b>${t("pts")}</div>
+      <div class="adj-controls">
+        <span class="adj-signs">
+          <button type="button" class="btn btn-small ${sign > 0 ? "is-on-plus" : ""}" data-adj-sign="1" data-adj-child="${c.key}">${t("adjPlus")}</button>
+          <button type="button" class="btn btn-small ${sign < 0 ? "is-on-minus" : ""}" data-adj-sign="-1" data-adj-child="${c.key}">${t("adjMinus")}</button>
+        </span>
+        <input name="adj-points" type="number" min="1" step="1" inputmode="numeric" placeholder="${t("pts")}">
+        <input name="adj-reason" type="text" maxlength="80" autocomplete="off" placeholder="${t("adjReasonPh")}">
+        <button class="btn btn-primary btn-small" type="submit">${t("adjApply")}</button>
+      </div>
+      <p class="input-msg" data-adj-msg="${c.key}" role="status"></p>
+    </form>`;
+  }).join("");
+
+  const adjustments = await store.getAdjustments();
+  const adjDesc = [...adjustments].sort((a, b) => b.id - a.id);
+  $("#adjust-history").innerHTML = adjDesc.slice(0, 8).map(a =>
+    `<li>${childName(a.child)} · <b>${fmtAdjPoints(a.points)}</b> · ${escapeHtml(a.reason)} <span class="weather-sub">(${adjDateStr(a)})</span></li>`).join("");
+  $("#adjust-empty").hidden = adjDesc.length > 0;
+
   document.querySelectorAll("[data-task]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.task))));
   document.querySelectorAll("[data-approve]").forEach(el => el.addEventListener("click", () => onApprove(Number(el.dataset.approve))));
   document.querySelectorAll("[data-reject]").forEach(el => el.addEventListener("click", () => onReject(Number(el.dataset.reject))));
@@ -510,6 +524,20 @@ async function renderAll() {
   document.querySelectorAll("[data-edit-form]").forEach(f => f.addEventListener("submit", async e => {
     e.preventDefault();
     await onEditSave(Number(f.dataset.editForm), f);
+  }));
+  document.querySelectorAll("[data-adj-sign]").forEach(el => el.addEventListener("click", () => {
+    const child = el.dataset.adjChild;
+    adjSign[child] = Number(el.dataset.adjSign);
+    // 입력 중인 값을 지우지 않도록 전체 재렌더 없이 토글 표시만 갱신합니다.
+    document.querySelectorAll(`[data-adj-sign][data-adj-child="${child}"]`).forEach(b => {
+      const on = Number(b.dataset.adjSign) === adjSign[child];
+      b.classList.toggle("is-on-plus", on && adjSign[child] > 0);
+      b.classList.toggle("is-on-minus", on && adjSign[child] < 0);
+    });
+  }));
+  document.querySelectorAll("[data-adj-form]").forEach(f => f.addEventListener("submit", async e => {
+    e.preventDefault();
+    await onAdjust(f.dataset.adjForm, f);
   }));
 }
 
@@ -545,14 +573,13 @@ async function onReject(id) {
   await store.setTaskStatus(id, "todo");
   renderAll();
 }
-// 오늘 항목 편집 가능 여부 재확인 (렌더 시점과 실제 조작 시점 사이에 마감/상태가 바뀔 수 있어 조작 직전에도 검사)
+// 오늘 항목 편집 가능 여부 재확인 (렌더 시점과 실제 조작 시점 사이에 상태가 바뀔 수 있어 조작 직전에도 검사)
 async function todayEditGuard(id) {
   if (!parentUnlocked) return null;
-  const { dateStr, now } = todayInfo();
+  const { dateStr } = todayInfo();
   const tasks = await store.getTasks(dateStr);
   const task = tasks.find(x => x.id === id);
   if (!task || task.status !== "todo") return null;
-  if (editCutoff(tasks, now).locked) return null;
   return task;
 }
 async function onDeleteTask(id) {
@@ -583,6 +610,24 @@ async function onPayout(child) {
   const cash = pointsToCash(b.balance);
   await store.addPayout({ child, points_redeemed: b.balance, cash_amount: cash.total, bonus_amount: cash.bonus, paid_at: new Date().toISOString() });
   renderAll();
+}
+// 부모 조정 저장: 사유 필수, 차감은 현재 잔액을 넘을 수 없음 (잔액 음수 방지)
+async function onAdjust(child, form) {
+  if (!parentUnlocked) return;
+  const msg = form.querySelector("[data-adj-msg]");
+  const amount = Math.abs(Math.round(Number(form.querySelector("[name='adj-points']").value)));
+  if (!Number.isFinite(amount) || amount <= 0) { if (msg) flash(msg, t("adjNeedPoints")); return; }
+  const reason = form.querySelector("[name='adj-reason']").value.trim();
+  if (!reason) { if (msg) flash(msg, t("adjNeedReason")); return; }
+  const signed = (adjSign[child] || 1) * amount;
+  if (signed < 0) {
+    const bal = await balances();
+    if (!bal[child] || amount > bal[child].balance) { if (msg) flash(msg, t("adjOverBalance")); return; }
+  }
+  await store.addAdjustment(child, signed, reason);
+  await renderAll();
+  const m2 = document.querySelector(`[data-adj-msg="${child}"]`);
+  if (m2) flash(m2, t("adjApplied"));
 }
 
 function flash(el, msg) { el.textContent = msg; setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600); }
@@ -683,7 +728,4 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports.DemoStore = DemoStore;
   module.exports.SupaStore = SupaStore;
-  module.exports.parseTimeLabelStart = parseTimeLabelStart;
-  module.exports.formatTimeKo = formatTimeKo;
-  module.exports.editCutoff = editCutoff;
 }
