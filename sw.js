@@ -1,6 +1,6 @@
 /* 가족 대시보드 서비스워커: 앱 셸 캐시 + 오프라인 페이지
    데이터(Supabase REST, 날씨 API)는 캐시하지 않고 네트워크 우선입니다. */
-const CACHE = "family-dashboard-v1";
+const CACHE = "family-dashboard-v2";
 const SHELL = [
   "./",
   "./index.html",
@@ -37,9 +37,10 @@ self.addEventListener("fetch", e => {
     );
     return;
   }
+  // 정적 파일도 네트워크 우선: 새 배포가 옛 캐시에 막히지 않게 합니다.
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    fetch(e.request).then(res => {
       const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res;
-    }).catch(() => caches.match("./offline.html")))
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match("./offline.html")))
   );
 });

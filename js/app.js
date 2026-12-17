@@ -143,6 +143,8 @@ class DemoStore {
   }
   async getMenus(dateStr) { return this.data.menus.filter(m => m.date === dateStr); }
   async addMenu(dateStr, text) { this.data.menus.push({ id: this.nextId(), date: dateStr, text }); this.save(); }
+  async deleteMenu(id) { this.data.menus = this.data.menus.filter(m => m.id !== id); this.save(); }
+  async deleteTask(id) { this.data.tasks = this.data.tasks.filter(t => t.id !== id); this.save(); }
   async addLedger(child, taskId, points, dateStr) {
     this.data.ledger.push({ id: this.nextId(), child, task_id: taskId, points, date: dateStr }); this.save();
   }
@@ -200,6 +202,8 @@ class SupaStore {
     return rows.map(r => ({ id: r.id, date: r.menu_date, text: r.text }));
   }
   async addMenu(dateStr, text) { await this.req("menus", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ menu_date: dateStr, text }) }); }
+  async deleteMenu(id) { await this.req(`menus?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); }
+  async deleteTask(id) { await this.req(`tasks?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); }
   async addLedger(child, taskId, points) {
     await this.req("point_ledger", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ child, task_id: taskId, points }) });
   }
@@ -318,7 +322,7 @@ async function renderAll() {
 
   // 메뉴
   const menuList = $("#menu-list");
-  menuList.innerHTML = menus.map(m => `<li>🍽️ ${escapeHtml(m.text)}</li>`).join("");
+  menuList.innerHTML = menus.map(m => `<li>🍽️ ${escapeHtml(m.text)}${parentUnlocked ? ` <button class="btn btn-small" data-del-menu="${m.id}" title="삭제">✕</button>` : ""}</li>`).join("");
   $("#menu-empty").hidden = menus.length > 0;
 
   // 일정: 오늘 일과표 타임라인 (완료 항목은 흐리게)
@@ -362,7 +366,7 @@ async function renderAll() {
         <span class="title">${escapeHtml(x.title)}</span>
         <span class="state">${state}</span>
         <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
-      </button>`;
+      </button>${parentUnlocked && x.source === "input" ? `<button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button>` : ""}`;
     }).join("");
     return `<div class="kid-col"><h3>${c.emoji} ${childName(c.key)}</h3>${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
@@ -406,6 +410,8 @@ async function renderAll() {
   document.querySelectorAll("[data-reject]").forEach(el => el.addEventListener("click", () => onReject(Number(el.dataset.reject))));
   document.querySelectorAll("[data-payout]").forEach(el => el.addEventListener("click", () => onPayout(el.dataset.payout)));
   document.querySelectorAll("[data-del-deadline]").forEach(el => el.addEventListener("click", async () => { await store.deleteDeadline(Number(el.dataset.delDeadline)); renderAll(); }));
+  document.querySelectorAll("[data-del-menu]").forEach(el => el.addEventListener("click", async () => { await store.deleteMenu(Number(el.dataset.delMenu)); renderAll(); }));
+  document.querySelectorAll("[data-del-task]").forEach(el => el.addEventListener("click", async () => { await store.deleteTask(Number(el.dataset.delTask)); renderAll(); }));
 }
 
 function escapeHtml(s) {

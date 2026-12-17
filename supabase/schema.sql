@@ -83,3 +83,8 @@ begin
     execute format('create policy family_all on public.%I for all to anon using (true) with check (true)', t);
   end loop;
 end $$;
+
+-- 테이블 권한: RLS 정책과 별개로 anon 롤에 GRANT 가 필요합니다 (없으면 401).
+grant usage on schema public to anon;
+grant select, insert, update, delete on public.menus, public.weekday_schedules, public.tasks, public.point_ledger, public.payouts, public.deadlines to anon;
+grant usage, select on all sequences in schema public to anon;
