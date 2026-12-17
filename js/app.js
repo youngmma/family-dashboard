@@ -226,8 +226,9 @@ function ensureFullPhotos() {
 function slideshowPhotos() {
   try {
     const out = [];
-    // 오늘의 사진(예린·예준·부부·가족 중 있는 것)을 먼저 보여준 뒤 내장 사진을 잇습니다.
+    // 오늘의 사진(예린·예준·부부·가족 중 있는 것)을 먼저 보여준 뒤, 그날 슬라이드 추가분(slides)을 잇고, 마지막에 내장 사진을 잇습니다.
     if (dailyPhotos) for (const k of ["yerin", "ian", "couple", "family"]) { if (dailyPhotos[k]) out.push(dailyPhotos[k]); }
+    if (dailyPhotos && Array.isArray(dailyPhotos.slides)) for (const s of dailyPhotos.slides) { if (s && !out.includes(s)) out.push(s); }
     const all = slideshowAlbum();
     const a = Array.isArray(all.yerin) ? all.yerin : [];
     const b = Array.isArray(all.ian) ? all.ian : [];
@@ -807,7 +808,7 @@ class DemoStore {
   // 오늘의 사진 (데모: 로컬 데이터에서 날짜로 조회, 없으면 null)
   async getDailyPhotos(dateStr) {
     const row = this.data.dailyPhotos.find(r => r.date === dateStr);
-    return row ? { yerin: row.yerin || "", ian: row.ian || "", couple: row.couple || "", family: row.family || "" } : null;
+    return row ? { yerin: row.yerin || "", ian: row.ian || "", couple: row.couple || "", family: row.family || "", slides: Array.isArray(row.slides) ? row.slides : [] } : null;
   }
 }
 
@@ -1043,9 +1044,9 @@ class SupaStore {
   }
   // 오늘의 사진 (daily_photos 테이블이 없으면 req가 throw → 호출부에서 조용히 폴백)
   async getDailyPhotos(dateStr) {
-    const rows = await this.req(`daily_photos?date=eq.${dateStr}&select=date,yerin,ian,couple,family`);
+    const rows = await this.req(`daily_photos?date=eq.${dateStr}&select=date,yerin,ian,couple,family,slides`);
     const r = rows && rows[0];
-    return r ? { yerin: r.yerin || "", ian: r.ian || "", couple: r.couple || "", family: r.family || "" } : null;
+    return r ? { yerin: r.yerin || "", ian: r.ian || "", couple: r.couple || "", family: r.family || "", slides: Array.isArray(r.slides) ? r.slides : [] } : null;
   }
 }
 

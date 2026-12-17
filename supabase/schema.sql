@@ -122,8 +122,11 @@ create table if not exists public.daily_photos (
   yerin text not null default '',
   ian text not null default '',
   couple text not null default '',
-  family text not null default ''
+  family text not null default '',
+  slides jsonb
 );
+-- v48 마이그레이션: 사진은 Storage URL로 저장하고, 하루 12장 중 추가분은 slides 배열에 담습니다.
+alter table public.daily_photos add column if not exists slides jsonb;
 
 create index if not exists idx_tasks_date on public.tasks (task_date, child);
 create index if not exists idx_menus_date on public.menus (menu_date);
