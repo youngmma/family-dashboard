@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=21">
+<link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
 <header class="topbar">
@@ -29,13 +29,13 @@
     <h2>🌤️ <span data-i18n="weatherSummary">날씨 · 오늘 핵심</span></h2>
     <div id="weather-body" class="weather-body">…</div>
     <div id="weather-forecast" class="weather-forecast"></div>
-    <ul id="summary-list" class="summary-list"></ul>
   </section>
 
   <!-- 타일 2: 오늘 저녁 메뉴 -->
   <section class="tile tile-menu">
     <h2>🍲 <span data-i18n="todayMenu">오늘 저녁 메뉴</span></h2>
     <ul id="menu-list" class="plain-list"></ul>
+    <ul id="summary-list" class="summary-list"></ul>
     <p id="menu-empty" class="empty" data-i18n="menuEmpty">아직 오늘 저녁 메뉴가 없어요. 부모 모드에서 올려주세요.</p>
   </section>
 
@@ -149,8 +149,8 @@
 
 <footer class="footer">© 2026 Young Ma Studio</footer>
 
-<script src="js/config.js?v=21"></script>
-<script src="js/app.js?v=21"></script>
+<script src="js/config.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
