@@ -17,7 +17,7 @@ const I18N = {
   ko: {
     parentMode: "부모 모드", parentExit: "부모 모드 나가기", weatherSummary: "날씨 · 오늘 핵심", todayMenu: "오늘 메뉴",
     menuEmpty: "아직 오늘 메뉴가 없어요. 부모 모드에서 올려주세요.",
-    todaySchedule: "오늘 일정", scheduleYerin: "예린 오늘 일정", scheduleIan: "예준 오늘 일정",
+    todaySchedule: "오늘 일정",
     scheduleEmpty: "오늘은 일정이 없어요.",
     todayTasks: "오늘 할 일 · 공부",
     quickInput: "한 줄 입력", catMenu: "오늘 메뉴", catYerin: "예린 할 일", catIan: "예준 할 일",
@@ -28,6 +28,7 @@ const I18N = {
     wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "Earned this week · 이번 주 적립",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
     stateTodo: "To Do · 할 일", statePending: "Waiting · 승인 대기 중…", stateDone: "Done ✓ · 완료", pendingCanceled: "Canceled · 취소했어요",
+    checkAriaTodo: "다 했어요", checkAriaPending: "승인 대기 취소", checkAriaDone: "완료",
     posted: "올렸어요!", needUnlock: "이 기기에서는 입력이 잠겨 있어요. (주소의 토큰 확인)",
     demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
     pinPrompt: "부모 PIN을 입력하세요", pinWrong: "PIN이 틀렸어요.",
@@ -55,7 +56,7 @@ const I18N = {
   en: {
     parentMode: "Parent Mode", parentExit: "Exit Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Today's Menu",
     menuEmpty: "No menu yet today. Add it in Parent Mode.",
-    todaySchedule: "Today's Schedule", scheduleYerin: "Ye-rin's Schedule Today", scheduleIan: "Ian's Schedule Today",
+    todaySchedule: "Today's Schedule",
     scheduleEmpty: "No schedule today.",
     todayTasks: "Today's Tasks · Study",
     quickInput: "One-Line Input", catMenu: "Today's Menu", catYerin: "Ye-rin's Task", catIan: "Ian's Task",
@@ -66,6 +67,7 @@ const I18N = {
     wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "Earned this week", weekEarnedKid: "Earned this week · 이번 주 적립",
     approve: "Approve", reject: "Reject", payDone: "Record as Paid",
     stateTodo: "To Do · 할 일", statePending: "Waiting · 승인 대기 중…", stateDone: "Done ✓ · 완료", pendingCanceled: "Canceled · 취소했어요",
+    checkAriaTodo: "Mark done", checkAriaPending: "Cancel waiting", checkAriaDone: "Done",
     posted: "Posted!", needUnlock: "Input is locked on this device. (Check the link token.)",
     demoBanner: "Demo mode: saved on this device only. (Supabase not configured)",
     pinPrompt: "Enter parent PIN", pinWrong: "Wrong PIN.",
@@ -560,16 +562,6 @@ async function renderAll() {
   menuList.innerHTML = menus.map(m => `<li>🍽️ ${escapeHtml(m.text)}${parentUnlocked ? ` <button class="btn btn-small" data-del-menu="${m.id}" title="삭제">✕</button>` : ""}</li>`).join("");
   $("#menu-empty").hidden = menus.length > 0;
 
-  // 일정: 아이별 타일 (오늘 일과표 타임라인, 완료 항목은 흐리게)
-  for (const c of CHILDREN) {
-    const schedBody = $(`#schedule-${c.key}`);
-    if (!schedBody) continue;
-    const items = weekday <= 5 ? tasks.filter(x => x.child === c.key && x.source === "schedule") : [];
-    schedBody.innerHTML = items.length
-      ? items.map(x => `<div class="sched-item ${x.status === "done" ? "is-done" : ""}"><span class="t">${escapeHtml(x.time_label || "")}</span><span>${escapeHtml(x.title)}</span></div>`).join("")
-      : `<p class="empty">${t("scheduleEmpty")}</p>`;
-  }
-
   // 지갑 (최근 부모 조정이 있으면 아이 화면에도 표시: 몰래 조정 방지)
   $("#wallets").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
@@ -600,12 +592,15 @@ async function renderAll() {
         </form>`;
       }
       const state = x.status === "pending" ? t("statePending") : x.status === "done" ? t("stateDone") : t("stateTodo");
-      return `<div class="task-row"><button type="button" class="task ${x.status === "pending" ? "is-pending" : ""} ${x.status === "done" ? "is-done" : ""}" data-task="${x.id}" ${x.status === "done" ? "disabled" : ""}>
+      // 상태 변경은 오른쪽 끝 원형 체크 버튼으로만 (바 본문을 눌러도 바뀌지 않음: 스크롤 중 실수 방지)
+      const checkAria = x.status === "pending" ? t("checkAriaPending") : x.status === "done" ? t("checkAriaDone") : t("checkAriaTodo");
+      return `<div class="task-row"><div class="task ${x.status === "pending" ? "is-pending" : ""} ${x.status === "done" ? "is-done" : ""}">
         <span class="time">${escapeHtml(x.time_label || "")}</span>
         <span class="title">${escapeHtml(x.title)}</span>
         <span class="state">${state}</span>
         <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
-      </button>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
+        <button type="button" class="task-check" data-check="${x.id}" aria-label="${checkAria}" ${x.status === "done" ? "disabled" : ""}>${x.status === "done" ? "✓" : ""}</button>
+      </div>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
     }).join("");
     return `<div class="kid-col"><h3>${c.emoji} ${childName(c.key)}</h3>${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
@@ -675,7 +670,7 @@ async function renderAll() {
 
   await renderSchedMgmt();
 
-  document.querySelectorAll("[data-task]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.task))));
+  document.querySelectorAll("[data-check]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.check))));
   document.querySelectorAll("[data-approve]").forEach(el => el.addEventListener("click", () => onApprove(Number(el.dataset.approve))));
   document.querySelectorAll("[data-reject]").forEach(el => el.addEventListener("click", () => onReject(Number(el.dataset.reject))));
   document.querySelectorAll("[data-payout]").forEach(el => el.addEventListener("click", () => onPayout(el.dataset.payout)));

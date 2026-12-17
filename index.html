@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
 <header class="topbar">
@@ -39,19 +39,7 @@
     <p id="menu-empty" class="empty" data-i18n="menuEmpty">아직 오늘 메뉴가 없어요. 부모 모드에서 올려주세요.</p>
   </section>
 
-  <!-- 타일 3: 예린 오늘 일정 -->
-  <section class="tile tile-schedule tile-schedule-yerin">
-    <h2>👧 <span data-i18n="scheduleYerin">예린 오늘 일정</span></h2>
-    <div id="schedule-yerin"></div>
-  </section>
-
-  <!-- 타일 4: 예준 오늘 일정 -->
-  <section class="tile tile-schedule tile-schedule-ian">
-    <h2>👦 <span data-i18n="scheduleIan">예준 오늘 일정</span></h2>
-    <div id="schedule-ian"></div>
-  </section>
-
-  <!-- 타일 5: 오늘 할 일·공부 -->
+  <!-- 타일 3: 오늘 할 일·공부 -->
   <section class="tile tile-tasks">
     <h2>⭐ <span data-i18n="todayTasks">오늘 할 일 · 공부</span></h2>
     <div class="wallets" id="wallets"></div>
@@ -156,8 +144,8 @@
 
 <footer class="footer">© 2026 Young Ma Studio</footer>
 
-<script src="js/config.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/config.js?v=17"></script>
+<script src="js/app.js?v=17"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
