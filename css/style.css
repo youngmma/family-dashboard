@@ -58,7 +58,7 @@ body {
 .menu-name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: break-word; }
 #menu-list .btn-small { flex: none; min-height: 34px; padding: 4px 10px; }
 .menu-photo {
-  flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden;
+  flex: none; width: 48px; height: 48px; border-radius: 50%; overflow: hidden;
   background: #ffe3c2; border: 2px solid #ffd9ab;
   display: flex; align-items: center; justify-content: center;
 }
@@ -86,7 +86,7 @@ body {
 .fc-emoji { font-size: 1.5rem; line-height: 1.25; }
 .fc-temps { font-size: 0.7874rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fc-lo { color: var(--muted); font-weight: 500; }
-/* 핵심 요약: 오늘 메뉴 타일 안에서 메뉴 항목과 같은 크기로 */
+/* 핵심 요약: 날씨 타일 안에서 (메뉴 타일의 공간을 메뉴 행에 양보) */
 .summary-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.84rem; font-weight: 600; }
 .summary-list li { padding: 7px 0; border-bottom: 1px dashed var(--line); }
 .summary-list li:last-child { border-bottom: 0; }
@@ -287,10 +287,13 @@ body {
   /* 넘치는 타일은 타일 안에서만 스크롤 */
   .tile-weather { overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
   .tile-weather > * { flex: none; }
-  /* 첫 행 타일은 화면 높이의 27%를 넘지 않게 (기기 글자 확대에도 할 일 타일 보호) */
-  .tile-weather, .tile-menu { max-height: 27dvh; }
-  .tile-menu .summary-list, .tile-menu .empty { flex: none; }
-  #menu-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  /* 첫 행 타일은 내용 높이에 맞게 자랍니다. 메뉴는 5개까지 전부 보이고, 그 이상은 목록 안에서만 스크롤 */
+  .tile-menu .empty { flex: none; }
+  #menu-list {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+    /* 행 높이 약 59px(사진 48 + 여백) × 5행까지는 잘리지 않게. 스크롤바가 사진을 덮지 않게 오른쪽 여백 확보 */
+    max-height: 300px; padding-right: 6px;
+  }
   .wallets { flex: none; }
   .kids { flex: 1 1 auto; min-height: 0; }
   .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
@@ -349,6 +352,12 @@ body {
   .menu-photo { width: 48px; height: 48px; }
   .sched-mgmt-row .time { min-width: 56px; }
   .sched-add-form input { flex-basis: 110px; }
+}
+
+/* ---------- 큰 화면(태블릿 가로 1280px 이상): 보드가 화면 폭을 거의 꽉 채우게 ---------- */
+/* 기본 max-width 1200px 제한을 풀고, 좌우 여백은 안전 여백(12px)만 남깁니다. 폰(≤759px)은 영향 없음 */
+@media (min-width: 1280px) {
+  body { max-width: none; padding-left: 12px; padding-right: 12px; }
 }
 
 /* ---------- 축소 후 가독성 하한 ---------- */
