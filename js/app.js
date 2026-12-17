@@ -13,6 +13,11 @@ const CHILDREN = [
   { key: "ian", ko: "예준", en: "Ian" },
 ];
 
+/* 아빠 도착 시간: day_events 테이블에 title이 정확히 이 값인 행이 그 날짜의 도착 행입니다.
+   sort=999라 일반 일정 목록에서는 항상 맨 아래에 오고, 보드에서는 목록과 분리해 타일 하단에 고정 표시합니다. */
+const ARRIVAL_TITLE = "아빠 도착";
+const ARRIVAL_SORT = 999;
+
 /* 저녁 모드: 현지 시간 18:00~다음 날 07:00에는 어두운 테마 (html.evening 클래스).
    색만 CSS에서 바뀌고 레이아웃은 낮과 동일합니다. */
 function isEvening(d) { const h = d.getHours(); return h >= 18 || h < 7; }
@@ -384,6 +389,10 @@ const I18N = {
     descDayEventMgmt: "오늘 일정을 직접 넣는 곳이에요. 넣으면 보드의 오늘 일정에 바로 보여요. 잘못 넣은 일정은 아래에서 지울 수 있어요.",
     dayEventTitlePh: "일정 제목 (예: KidStrong 메이크업)", dayEventTimePh: "시간 (예: 6:15-7:15 PM)",
     dayEventEmpty: "오늘 등록된 일정이 없어요.", dayEventAdded: "일정을 넣었어요!", dayEventNeedTitle: "일정 제목을 입력하세요.",
+    dadArrival: "아빠 도착",
+    descDadArrival: "아빠가 오늘 몇 시쯤 도착하는지 적는 곳이에요. 보드의 오늘 일정 맨 아래에 크게 보여요. 매일 그날 것만 따로 정해요.",
+    dadArrivalSaved: "도착 시간을 저장했어요!", dadArrivalCleared: "도착 시간을 지웠어요.",
+    dadArrivalNeedTime: "도착 시간을 골라주세요.", dadArrivalClear: "지우기",
     todayMgmtTitle: "오늘 할 일 관리",
     descTodayMgmt: "오늘 할 일을 여기서 바로 고치고 지우는 곳이에요. 폰에서도 패널 안에서 수정·삭제가 돼요. 다 한(완료) 항목은 보호하려고 버튼이 없어요.",
     todayMgmtEmpty: "오늘 할 일이 없어요.",
@@ -463,6 +472,10 @@ const I18N = {
     descDayEventMgmt: "Add today's schedule items directly here. They show on the board right away. Delete mistakes below.",
     dayEventTitlePh: "Event title (e.g. KidStrong makeup)", dayEventTimePh: "Time (e.g. 6:15-7:15 PM)",
     dayEventEmpty: "No schedule items for today.", dayEventAdded: "Schedule added!", dayEventNeedTitle: "Please enter a title.",
+    dadArrival: "Dad Arrives",
+    descDadArrival: "Set what time Dad gets home today. It shows big at the bottom of today's schedule on the board. Set it fresh each day.",
+    dadArrivalSaved: "Arrival time saved!", dadArrivalCleared: "Arrival time cleared.",
+    dadArrivalNeedTime: "Please pick an arrival time.", dadArrivalClear: "Clear",
     todayMgmtTitle: "Today's Tasks",
     descTodayMgmt: "Edit or delete today's tasks right here. On a phone this works inside the panel too. Finished (done) items have no buttons, to protect them.",
     todayMgmtEmpty: "No tasks today.",
@@ -533,8 +546,34 @@ function timeToMinutes(label) {
   return h * 60 + min;
 }
 
+// 아빠 도착 행 찾기: 그날 day_events 중 title이 ARRIVAL_TITLE인 첫 행 (없으면 null)
+function findArrival(events) {
+  return (events || []).find(e => e.title === ARRIVAL_TITLE) || null;
+}
+// <input type="time"> 값 "18:30" → 표시용 "6:30 PM"
+function timeValueToLabel(v) {
+  const m = String(v || "").match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return "";
+  let h = Number(m[1]);
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12; if (h === 0) h = 12;
+  return `${h}:${m[2]} ${ap}`;
+}
+// 저장된 표시 문자열 "6:30 PM" (또는 "18:30") → <input type="time"> 값 "18:30" (해석 불가면 "")
+function labelToTimeValue(label) {
+  const m = String(label || "").trim().match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);
+  if (!m) return "";
+  let h = Number(m[1]);
+  if (m[3]) {
+    const pm = m[3].toUpperCase() === "PM";
+    if (pm && h < 12) h += 12;
+    if (!pm && h === 12) h = 0;
+  }
+  return `${pad2(h)}:${m[2]}`;
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr, timeToMinutes, daySerial, VERSES };
+  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr, timeToMinutes, daySerial, VERSES, findArrival, timeValueToLabel, labelToTimeValue, ARRIVAL_TITLE };
 }
 
 /* ---------- 저장소: 데모(localStorage) ---------- */
@@ -692,6 +731,19 @@ class DemoStore {
     return item;
   }
   async deleteDayEvent(id) { this.data.dayEvents = this.data.dayEvents.filter(e => e.id !== id); this.save(); }
+  // 아빠 도착 시간 (데모): 그날 도착 행이 있으면 start_label만 갱신, 없으면 sort=999로 삽입
+  async setArrival(dateStr, startLabel) {
+    const cur = this.data.dayEvents.find(e => e.event_date === dateStr && e.title === ARRIVAL_TITLE);
+    if (cur) { cur.start_label = startLabel; this.save(); return cur; }
+    const item = { id: this.nextId(), event_date: dateStr, title: ARRIVAL_TITLE, start_label: startLabel, all_day: false, sort: ARRIVAL_SORT };
+    this.data.dayEvents.push(item);
+    this.save();
+    return item;
+  }
+  async deleteArrival(dateStr) {
+    this.data.dayEvents = this.data.dayEvents.filter(e => !(e.event_date === dateStr && e.title === ARRIVAL_TITLE));
+    this.save();
+  }
   // 오늘의 사진 (데모: 로컬 데이터에서 날짜로 조회, 없으면 null)
   async getDailyPhotos(dateStr) {
     const row = this.data.dailyPhotos.find(r => r.date === dateStr);
@@ -877,6 +929,21 @@ class SupaStore {
     return out && out[0];
   }
   async deleteDayEvent(id) { await this.req(`day_events?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); }
+  // 아빠 도착 시간: 그날 도착 행이 있으면 start_label만 갱신, 없으면 sort=999로 삽입
+  async setArrival(dateStr, startLabel) {
+    const rows = await this.req(`day_events?event_date=eq.${dateStr}&title=eq.${encodeURIComponent(ARRIVAL_TITLE)}&select=id`);
+    const cur = rows && rows[0];
+    if (cur) {
+      await this.req(`day_events?id=eq.${cur.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ start_label: startLabel }) });
+      return { id: cur.id, title: ARRIVAL_TITLE, start_label: startLabel, all_day: false, sort: ARRIVAL_SORT };
+    }
+    const out = await this.req("day_events", { method: "POST", headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ event_date: dateStr, title: ARRIVAL_TITLE, start_label: startLabel, all_day: false, sort: ARRIVAL_SORT }) });
+    return out && out[0];
+  }
+  async deleteArrival(dateStr) {
+    await this.req(`day_events?event_date=eq.${dateStr}&title=eq.${encodeURIComponent(ARRIVAL_TITLE)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  }
   // 오늘의 사진 (daily_photos 테이블이 없으면 req가 throw → 호출부에서 조용히 폴백)
   async getDailyPhotos(dateStr) {
     const rows = await this.req(`daily_photos?date=eq.${dateStr}&select=date,yerin,ian,couple,family`);
@@ -1371,28 +1438,34 @@ async function computeStreak(childKey, todayStr) {
   return streak;
 }
 
-/* 오늘 일정 (날씨 타일 오른쪽 절반): 테이블이 없거나 일정이 없으면 영역만 비웁니다.
-   events는 renderAll이 한 번만 조회해 넘깁니다 (null = 조회 실패). */
+/* 오늘 일정 타일: 테이블이 없거나 일정이 없으면 영역만 비웁니다.
+   events는 renderAll이 한 번만 조회해 넘깁니다 (null = 조회 실패).
+   아빠 도착 행은 일반 목록에서 분리해, 스크롤 영역 밖 타일 맨 아래에 고정 표시합니다.
+   도착 행이 없으면 도착 줄 자체를 숨깁니다 (빈 자리·안내 문구 없음). */
 function renderDayEvents(events) {
   const list = $("#day-events-list");
   const empty = $("#day-events-empty");
+  const arrBox = $("#day-arrival");
+  const arrTime = $("#day-arrival-time");
   if (!list) return;
-  if (!events || !events.length) {
-    list.innerHTML = "";
-    if (empty) { empty.textContent = t("scheduleEmpty"); empty.hidden = false; }
-    return;
+  const arrival = Array.isArray(events) ? findArrival(events) : null;
+  const normal = Array.isArray(events) ? events.filter(e => e.title !== ARRIVAL_TITLE) : [];
+  if (arrBox) {
+    arrBox.hidden = !arrival;
+    if (arrival && arrTime) arrTime.textContent = arrival.start_label || "";
   }
-  if (empty) empty.hidden = true;
-  list.innerHTML = events.map(ev => `<li><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="ev-title">${escapeHtml(ev.title)}</span></li>`).join("");
+  list.innerHTML = normal.map(ev => `<li><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="ev-title">${escapeHtml(ev.title)}</span></li>`).join("");
+  if (empty) { empty.textContent = t("scheduleEmpty"); empty.hidden = normal.length > 0 || !!arrival; }
 }
 
 /* 부모 패널의 오늘 일정 관리 목록: 오늘 일정을 그대로 보여주고 항목별 삭제 버튼을 답니다.
+   아빠 도착 행은 전용 입력 줄에서 따로 관리하므로 이 목록에서는 제외합니다.
    events가 null(조회 실패)이면 빈 상태로만 표시합니다. */
 function renderDayEventMgmt(events) {
   const list = $("#dayevent-mgmt-list");
   const empty = $("#dayevent-mgmt-empty");
   if (!list) return;
-  const rows = Array.isArray(events) ? events : [];
+  const rows = (Array.isArray(events) ? events : []).filter(e => e.title !== ARRIVAL_TITLE);
   list.innerHTML = rows.map(ev => `<li class="menu-mgmt-row"><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="menu-mgmt-name">${escapeHtml(ev.title)}</span><button class="btn btn-small" type="button" data-del-dayevent="${ev.id}">${t("delMenu")}</button></li>`).join("");
   if (empty) empty.hidden = rows.length > 0;
   list.querySelectorAll("[data-del-dayevent]").forEach(el => el.addEventListener("click", async () => {
@@ -1402,6 +1475,17 @@ function renderDayEventMgmt(events) {
     try { await store.deleteDayEvent(Number(el.dataset.delDayevent)); } catch { /* 실패해도 아래 재렌더로 상태 확인 */ }
     renderAll();
   }));
+}
+
+/* 부모 패널의 아빠 도착 입력 줄: 오늘 저장된 값이 있으면 불러와 보여주고,
+   지우기 버튼은 도착 행이 있을 때만 활성화합니다. 입력 중(포커스 상태)에는 재렌더가 값을 덮지 않습니다. */
+function renderArrivalForm(events) {
+  const input = $("#dadarrival-time");
+  if (!input) return;
+  const arrival = Array.isArray(events) ? findArrival(events) : null;
+  const clearBtn = $("#dadarrival-clear");
+  if (clearBtn) clearBtn.disabled = !arrival;
+  if (document.activeElement !== input) input.value = arrival ? labelToTimeValue(arrival.start_label) : "";
 }
 
 /* 부모 패널의 오늘 할 일 관리: 오늘 tasks를 아이별로 보여주고 패널 안에서 바로 수정·삭제합니다.
@@ -1480,7 +1564,7 @@ function renderEventRecs(events, tasks, dateStr) {
   if (!events || !events.length) { body.innerHTML = ""; return; }
   const have = { yerin: new Set(), ian: new Set() };
   for (const tk of tasks) if (have[tk.child]) have[tk.child].add(tk.title);
-  const recs = events.filter(ev => looksLikeActivity(ev.title))
+  const recs = events.filter(ev => ev.title !== ARRIVAL_TITLE && looksLikeActivity(ev.title))
     .map(ev => ({ ev, kids: CHILDREN.filter(c => !have[c.key].has(ev.title)) }))
     .filter(r => r.kids.length); // 두 아이 모두 이미 오늘 목록에 있으면 추천에서 제외
   if (!recs.length) { body.innerHTML = ""; return; }
@@ -1557,6 +1641,7 @@ async function renderAll() {
   try { dayEvents = await store.getDayEvents(dateStr); } catch { dayEvents = null; }
   renderDayEvents(dayEvents);
   renderDayEventMgmt(dayEvents);
+  renderArrivalForm(dayEvents);
   let parentNotes = null;
   try { parentNotes = await store.getParentNotes(); } catch { parentNotes = null; }
   renderParentNotes(parentNotes);
@@ -2258,6 +2343,31 @@ function bindUI() {
     titleEl.value = ""; timeEl.value = "";
     await renderAll();
     flash($("#dayevent-msg"), t("dayEventAdded"));
+  });
+
+  // 아빠 도착 시간: 저장하면 오늘 도착 행을 갱신/삽입하고, 지우면 그 행을 삭제합니다 (확인 창 없는 빠른 지우기).
+  const arrivalForm = $("#dadarrival-form");
+  if (arrivalForm) arrivalForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!parentUnlocked) return;
+    const label = timeValueToLabel($("#dadarrival-time").value);
+    if (!label) { flash($("#dadarrival-msg"), t("dadArrivalNeedTime")); return; }
+    const { dateStr } = todayInfo();
+    try {
+      await store.setArrival(dateStr, label);
+    } catch { flash($("#dadarrival-msg"), t("saveFailed")); return; }
+    await renderAll();
+    flash($("#dadarrival-msg"), t("dadArrivalSaved"));
+  });
+  const arrivalClear = $("#dadarrival-clear");
+  if (arrivalClear) arrivalClear.addEventListener("click", async () => {
+    if (!parentUnlocked) return;
+    const { dateStr } = todayInfo();
+    try {
+      await store.deleteArrival(dateStr);
+    } catch { flash($("#dadarrival-msg"), t("saveFailed")); return; }
+    await renderAll();
+    flash($("#dadarrival-msg"), t("dadArrivalCleared"));
   });
 
   // 일과표 관리: 아이·요일 칩과 추가 폼

@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=40">
+<link rel="stylesheet" href="css/style.css?v=41">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -47,6 +47,11 @@
     <h2>📅 <span data-i18n="todaySchedule">오늘 일정</span><span id="today-line" class="today-line"></span></h2>
     <ul id="day-events-list" class="day-events-list"></ul>
     <p id="day-events-empty" class="empty" data-i18n="scheduleEmpty">오늘은 일정이 없어요.</p>
+    <!-- 아빠 도착: 그날 도착 행(day_events의 "아빠 도착")이 있을 때만, 목록 스크롤 영역 밖 타일 맨 아래에 고정 표시 -->
+    <div id="day-arrival" class="day-arrival" hidden>
+      <span class="arrival-label">🚗 <span data-i18n="dadArrival">아빠 도착</span></span>
+      <span class="arrival-time" id="day-arrival-time"></span>
+    </div>
   </section>
 
   <!-- 타일 3: 오늘 저녁 메뉴 -->
@@ -158,6 +163,14 @@
     <button class="btn btn-primary" type="submit" data-i18n="post">올리기</button>
   </form>
   <p id="dayevent-msg" class="input-msg" role="status"></p>
+  <p class="section-desc" data-i18n="descDadArrival">아빠가 오늘 몇 시쯤 도착하는지 적는 곳이에요. 보드의 오늘 일정 맨 아래에 크게 보여요. 매일 그날 것만 따로 정해요.</p>
+  <form id="dadarrival-form" class="input-form">
+    <label class="dadarrival-label" for="dadarrival-time">🚗 <span data-i18n="dadArrival">아빠 도착</span></label>
+    <input id="dadarrival-time" type="time" autocomplete="off">
+    <button class="btn btn-primary" type="submit" data-i18n="noteSave">저장</button>
+    <button class="btn" type="button" id="dadarrival-clear" data-i18n="dadArrivalClear">지우기</button>
+  </form>
+  <p id="dadarrival-msg" class="input-msg" role="status"></p>
   <ul id="dayevent-mgmt-list" class="plain-list"></ul>
   <p id="dayevent-mgmt-empty" class="empty" data-i18n="dayEventEmpty">오늘 등록된 일정이 없어요.</p>
 
@@ -232,9 +245,9 @@
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=40"></script>
-<script src="js/photos.js?v=40"></script>
-<script src="js/app.js?v=40"></script>
+<script src="js/config.js?v=41"></script>
+<script src="js/photos.js?v=41"></script>
+<script src="js/app.js?v=41"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

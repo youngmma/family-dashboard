@@ -135,6 +135,15 @@ body {
 .day-events-list li { display: flex; gap: 8px; padding: 3px 0; font-size: 0.84rem; font-weight: 600; min-width: 0; }
 .day-events-list .ev-time { color: var(--muted); font-weight: 700; min-width: 62px; flex: none; font-variant-numeric: tabular-nums; }
 .day-events-list .ev-title { min-width: 0; overflow-wrap: break-word; }
+/* 아빠 도착: 일정 목록 스크롤 영역 밖, 타일 맨 아래에 고정되는 줄. 위에 구분선을 두고 시간은 굵고 크게 */
+.day-arrival {
+  flex: none; margin-top: 8px; padding-top: 8px;
+  border-top: 2px dashed var(--tile-accent, var(--accent));
+  display: flex; align-items: baseline; gap: 10px; min-width: 0;
+}
+.day-arrival[hidden] { display: none; }
+.day-arrival .arrival-label { font-size: 0.95rem; font-weight: 800; white-space: nowrap; }
+.day-arrival .arrival-time { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fc-today { background: rgba(56, 189, 248, .16); border-color: var(--tile-accent, #38bdf8); }
 .fc-label { font-size: 0.735rem; font-weight: 800; white-space: nowrap; }
 .fc-date { font-size: 0.585rem; color: var(--muted); font-weight: 500; }
@@ -253,6 +262,9 @@ body {
 .sched-timereq { display: inline-flex; align-items: center; gap: 5px; font-size: 0.7874rem; font-weight: 700; }
 /* 오늘 일정 관리 (부모 패널): 시간 입력은 좁게, 목록 시간 칸은 일정 타일과 같은 폭 */
 #dayevent-time { flex: 0 0 170px; }
+/* 아빠 도착 입력 줄 (부모 패널): 라벨 + 시간 선택 + 저장/지우기 */
+.dadarrival-label { font-size: 0.84rem; font-weight: 800; white-space: nowrap; }
+#dadarrival-time { flex: 0 0 150px; }
 #dayevent-mgmt-list .ev-time { color: var(--muted); font-weight: 700; min-width: 62px; flex: none; font-variant-numeric: tabular-nums; }
 
 /* 오늘 항목 편집 (부모 모드) */
