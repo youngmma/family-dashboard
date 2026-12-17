@@ -130,14 +130,17 @@ function renderAnniv() {
   el.textContent = parts.join(" · ") + (dd.length ? " · " + dd.join(" · ") : "");
 }
 
-/* 푸터 왼쪽 라이브 시계 (기기 현지 시간, 12시간제 + 대문자 AM/PM. 예: "07:01 AM") */
+/* 푸터 왼쪽 라이브 시계 (기기 현지 시간, 12시간제 + 대문자 AM/PM. 예: "07:01 AM")
+   사진 모드의 큰 시계(#ss-clock)도 같은 시각을 보여줍니다. */
 function renderClock() {
-  const el = document.querySelector("#board-clock");
-  if (!el) return;
   const d = new Date();
   const h24 = d.getHours();
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-  el.textContent = `${pad2(h12)}:${pad2(d.getMinutes())} ${h24 < 12 ? "AM" : "PM"}`;
+  const text = `${pad2(h12)}:${pad2(d.getMinutes())} ${h24 < 12 ? "AM" : "PM"}`;
+  const el = document.querySelector("#board-clock");
+  if (el) el.textContent = text;
+  const ss = document.querySelector("#ss-clock");
+  if (ss) ss.textContent = text;
 }
 
 /* 오늘의 사진 (daily_photos): 자정 임포트가 채우는 그날 사진 한 세트.
@@ -157,12 +160,13 @@ function kidPhotoSrc(key) {
 }
 
 /* ---------- 사진 모드: 5분간 조작이 없으면 전체화면 슬라이드쇼 ----------
-   사진은 지갑 사진과 같은 앨범(예린·예준 번갈아 섞어 25장 전부)을 씁니다.
+   사진은 지갑 사진과 같은 앨범(예린·예준 번갈아 섞어 25장 전부)을 쓰되,
+   슬라이드쇼에서는 원본을 줄인 큰 사진(js/photos-full-1~3.js)을 우선 쓰고, 지갑 사진은 360 크롭을 그대로 씁니다.
    건드리면 즉시 보드로 돌아오고, 부모 모드(PIN·패널)가 열려 있으면 넘어가지 않습니다.
    테스트용으로 window.FD_SLIDESHOW_IDLE_MS / FD_SLIDESHOW_PHOTO_MS로 시간을 줄일 수 있고,
-   실서비스 기본값은 유휴 5분 · 사진당 6초입니다. */
+   실서비스 기본값은 유휴 5분 · 사진당 40초입니다. */
 const SS_IDLE_MS = (typeof window !== "undefined" && window.FD_SLIDESHOW_IDLE_MS) || 5 * 60 * 1000;
-const SS_PHOTO_MS = (typeof window !== "undefined" && window.FD_SLIDESHOW_PHOTO_MS) || 6000;
+const SS_PHOTO_MS = (typeof window !== "undefined" && window.FD_SLIDESHOW_PHOTO_MS) || 40000;
 let ssActive = false;
 let ssIdleTimer = null;
 let ssTickTimer = null;
@@ -170,12 +174,58 @@ let ssPhotos = [];
 let ssIdx = 0;
 let ssFrontIsA = true;
 
+/* 슬라이드쇼용 앨범: 큰 사진(photos-full-1~3.js)이 모두 로드돼 합쳐져 있으면 그걸, 아니면 360 크롭을 씁니다. */
+function slideshowAlbum() {
+  try {
+    const full = (typeof window !== "undefined" && window.KID_PHOTOS_FULL) || null;
+    if (full && ((full.yerin || []).length || (full.ian || []).length)) return full;
+  } catch { /* 폴백 아래 */ }
+  return (typeof window !== "undefined" && window.KID_PHOTOS) || {};
+}
+
+/* 큰 사진(합계 약 12MB)은 GitHub 푸시 한도 때문에 3개 파일로 나눠져 있습니다 (js/photos-full-1~3.js).
+   보드 부팅을 막지 않게 부팅 뒤에 3개를 모두 불러와 window.KID_PHOTOS_FULL로 합치고,
+   하나라도 로드에 실패하면 합치지 않아 slideshowAlbum()이 기존 360 크롭으로 폴백합니다 (슬라이드쇼 전용). */
+const FULL_PHOTO_FILES = ["js/photos-full-1.js?v=35", "js/photos-full-2.js?v=35", "js/photos-full-3.js?v=35"];
+let fullPhotosRequested = false;
+function ensureFullPhotos() {
+  if (fullPhotosRequested || typeof document === "undefined") return;
+  fullPhotosRequested = true;
+  if (typeof window !== "undefined" && window.KID_PHOTOS_FULL) return;
+  let settled = 0;
+  let failed = false;
+  const onSettled = ok => {
+    if (!ok) failed = true;
+    settled += 1;
+    if (settled < FULL_PHOTO_FILES.length || failed) return;
+    try {
+      const parts = window.KID_PHOTOS_FULL_PARTS || [];
+      const merged = { yerin: [], ian: [] };
+      for (let i = 0; i < FULL_PHOTO_FILES.length; i++) {
+        const p = parts[i];
+        if (!p) return; // 조각이 하나라도 비면 합치지 않습니다 (폴백 유지)
+        if (Array.isArray(p.yerin)) merged.yerin.push(...p.yerin);
+        if (Array.isArray(p.ian)) merged.ian.push(...p.ian);
+      }
+      if (merged.yerin.length || merged.ian.length) window.KID_PHOTOS_FULL = merged;
+    } catch { /* 폴백: 360 크롭 */ }
+  };
+  for (const src of FULL_PHOTO_FILES) {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = () => onSettled(true);
+    s.onerror = () => onSettled(false);
+    document.head.appendChild(s);
+  }
+}
+
 function slideshowPhotos() {
   try {
     const out = [];
     // 오늘의 사진(예린·예준·부부·가족 중 있는 것)을 먼저 보여준 뒤 내장 사진을 잇습니다.
     if (dailyPhotos) for (const k of ["yerin", "ian", "couple", "family"]) { if (dailyPhotos[k]) out.push(dailyPhotos[k]); }
-    const all = (typeof window !== "undefined" && window.KID_PHOTOS) || {};
+    const all = slideshowAlbum();
     const a = Array.isArray(all.yerin) ? all.yerin : [];
     const b = Array.isArray(all.ian) ? all.ian : [];
     const n = Math.max(a.length, b.length);
@@ -216,12 +266,13 @@ function renderSsCaption() {
     : `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}`;
   const v = todaysVerse();
   const refs = verseRefs(v);
-  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${escapeHtml(v.en)} <span class="ss-ref">(${escapeHtml(refs.en)})</span> · ${escapeHtml(v.ko)} <span class="ss-ref">(${escapeHtml(refs.ko)})</span></div><div class="ss-bdays">${escapeHtml(parentBdayLine(dateToStr(now)))}</div>`;
+  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${escapeHtml(v.en)} <span class="ss-ref">(${escapeHtml(refs.en)})</span> · ${escapeHtml(v.ko)} <span class="ss-ref">(${escapeHtml(refs.ko)})</span></div>`;
 }
 
 function enterSlideshow() {
   if (ssActive || document.hidden) return;
   if (parentUiOpen()) { resetIdleTimer(); return; } // 부모 모드 중에는 넘어가지 않고 타이머만 다시 겁니다
+  if (typeof anyTimerRunning === "function" && anyTimerRunning()) { resetIdleTimer(); return; } // 연습 타이머가 도는 중에는 사진을 덮지 않습니다
   ssPhotos = slideshowPhotos();
   const el = document.querySelector("#slideshow");
   if (!ssPhotos.length || !el) { resetIdleTimer(); return; }
@@ -278,20 +329,20 @@ const I18N = {
     inputPh: "한 줄로 입력하세요", inputPhMenu: "한 줄로 입력하세요 - 여러 메뉴는 쉼표로 나누어 주세요", post: "올리기", parentPanel: "부모 모드",
     pendingTitle: "승인 대기", pendingEmpty: "승인 대기가 없어요.",
     payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
-    wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "Earned this week · 이번 주 적립",
+    wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "이번 주 적립",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
-    stateTodo: "To Do · 할 일", statePending: "Waiting for Mom or Dad's approval (tap to cancel)", stateDone: "Done ✓ · 완료", pendingCanceled: "Approval canceled", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
+    stateTodo: "할 일", statePending: "엄마나 아빠의 승인을 기다리고 있어요 · 누르면 취소", stateDone: "완료 ✓", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
     checkAriaTodo: "다 했어요", checkAriaPending: "엄마·아빠 확인 취소", checkAriaDone: "완료",
     posted: "올렸어요!", needUnlock: "이 기기에서는 입력이 잠겨 있어요. (주소의 토큰 확인)",
     demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
     pinPrompt: "부모 PIN을 입력하세요", pinWrong: "PIN이 틀렸어요.",
-    summaryMenu: "Menu today: {n} · 오늘 저녁 메뉴", summaryTasks: "Tasks {done}/{total} done · 할 일 완료",
-    summaryPending: "Waiting for Mom or Dad's approval: {n}",
+    summaryMenu: "오늘 저녁 메뉴: {n}개", summaryTasks: "할 일 완료 {done}/{total}",
+    summaryPending: "승인 대기 중: {n}개",
     today: "오늘", tomorrow: "내일", daysLeft: "일 남음", daysAgo: "일 지남",
     noSchedule: "오늘은 일과표가 없어요.", balance: "잔고",
     edit: "편집", save: "저장", cancel: "취소",
     editTitlePh: "제목", editTimePh: "시간 (예: 3:30)", editPtsLabel: "점수",
-    editAnytime: "오늘 항목의 ✎를 누르면 제목·시간·점수를 오늘만 바꿀 수 있어요.",
+    editAnytime: "오늘 항목의 ✎를 누르면 제목·시간·점수·타이머를 오늘만 바꿀 수 있어요.",
     descPending: "아이가 다 했다고 누른 항목이에요. 확인하고 승인하면 포인트가 쌓여요.",
     descPayout: "모인 포인트를 현금으로 바꿔주는 곳이에요. 10점 = $1, 100점이면 $12예요. 지급하고 나면 '지급 완료로 기록'을 눌러주세요.",
     descHistory: "현금으로 바꿔준 기록이에요.",
@@ -305,7 +356,7 @@ const I18N = {
     schedMgmtTitle: "일과표 관리",
     descSchedMgmt: "요일별 기본 일과표를 고치는 곳이에요. 바꾼 내용은 내일부터 적용돼요. 오늘 일정은 항목의 ✎로 따로 바꿔주세요.",
     adjPlus: "보너스 +", adjMinus: "차감 −", adjReasonPh: "사유를 꼭 적어주세요",
-    adjApply: "적용", adjEmpty: "조정 기록이 없어요.", adjLabel: "Parent adjustment · 부모 조정",
+    adjApply: "적용", adjEmpty: "조정 기록이 없어요.", adjLabel: "부모 조정",
     adjNeedReason: "사유를 입력하세요.", adjNeedPoints: "점수를 입력하세요.",
     adjOverBalance: "잔액보다 많이 차감할 수 없어요.", adjApplied: "조정했어요!",
     parentsNoteTitle: "부모님 말씀",
@@ -329,6 +380,14 @@ const I18N = {
     annivYerin: "예린 태어난 지 {n}일", annivIan: "예준 태어난 지 {n}일", annivWedding: "결혼한 지 {n}일",
     bdayYerin: "예린 생일", bdayIan: "예준 생일", weddingAnniv: "결혼기념일",
     bdayDad: "아빠 생일", bdayMom: "엄마 생일",
+    dayEventMgmtTitle: "오늘 일정 관리",
+    descDayEventMgmt: "오늘 일정을 직접 넣는 곳이에요. 넣으면 보드의 오늘 일정에 바로 보여요. 잘못 넣은 일정은 아래에서 지울 수 있어요.",
+    dayEventTitlePh: "일정 제목 (예: KidStrong 메이크업)", dayEventTimePh: "시간 (예: 6:15-7:15 PM)",
+    dayEventEmpty: "오늘 등록된 일정이 없어요.", dayEventAdded: "일정을 넣었어요!", dayEventNeedTitle: "일정 제목을 입력하세요.",
+    editMinLabel: "타이머(분)", timerUnit: "분",
+    timerDone: "⏰ {title} 시간이 다 됐어요! 다 했으면 체크를 눌러주세요.",
+    timerFinished: "시간 끝!", timerStop: "그만", timerStartLabel: "타이머 시작", timerRunningLabel: "타이머 진행 중",
+    dustAlertBad: "오늘 미세먼지 나쁨 · 마스크 챙기기",
   },
   en: {
     parentMode: "Parent Mode", parentExit: "Exit Parent Mode", weatherSummary: "Weather", todayMenu: "Dinner Menu",
@@ -392,6 +451,14 @@ const I18N = {
     annivYerin: "Ye-rin day {n}", annivIan: "Ian day {n}", annivWedding: "Married day {n}",
     bdayYerin: "Ye-rin's birthday", bdayIan: "Ian's birthday", weddingAnniv: "Wedding anniversary",
     bdayDad: "Dad's birthday", bdayMom: "Mom's birthday",
+    dayEventMgmtTitle: "Today's Schedule",
+    descDayEventMgmt: "Add today's schedule items directly here. They show on the board right away. Delete mistakes below.",
+    dayEventTitlePh: "Event title (e.g. KidStrong makeup)", dayEventTimePh: "Time (e.g. 6:15-7:15 PM)",
+    dayEventEmpty: "No schedule items for today.", dayEventAdded: "Schedule added!", dayEventNeedTitle: "Please enter a title.",
+    editMinLabel: "Timer (min)", timerUnit: " min",
+    timerDone: "⏰ Time's up for {title}! Tap the check when you're done.",
+    timerFinished: "Time's up!", timerStop: "Stop", timerStartLabel: "Start timer", timerRunningLabel: "Timer running",
+    dustAlertBad: "Poor air today · Wear a mask",
   },
 };
 
@@ -488,7 +555,7 @@ class DemoStore {
     group.forEach((s, i) => { s.sort = i + 1; });
   }
   async addSchedule(row) {
-    const item = { id: this.nextId(), category: row.points > 0 ? "study" : "routine", sort: 0, ...row };
+    const item = { id: this.nextId(), category: row.points > 0 ? "study" : "routine", sort: 0, minutes: 0, ...row };
     this.data.schedules.push(item);
     this.reindexSchedules(row.child, row.weekday);
     this.save();
@@ -560,6 +627,16 @@ class DemoStore {
       .sort((a, b) => (a.sort - b.sort) || (a.id - b.id))
       .map(e => ({ id: e.id, title: e.title, start_label: e.start_label || "", all_day: !!e.all_day, sort: e.sort || 0 }));
   }
+  // 오늘 일정 직접 추가 (부모 모드): 그날 목록 맨 뒤 순서로 붙입니다.
+  async addDayEvent(dateStr, title, startLabel) {
+    const mine = this.data.dayEvents.filter(e => e.event_date === dateStr);
+    const sort = mine.length ? Math.max(...mine.map(e => e.sort || 0)) + 1 : 1;
+    const item = { id: this.nextId(), event_date: dateStr, title, start_label: startLabel || "", all_day: false, sort };
+    this.data.dayEvents.push(item);
+    this.save();
+    return item;
+  }
+  async deleteDayEvent(id) { this.data.dayEvents = this.data.dayEvents.filter(e => e.id !== id); this.save(); }
   // 오늘의 사진 (데모: 로컬 데이터에서 날짜로 조회, 없으면 null)
   async getDailyPhotos(dateStr) {
     const row = this.data.dailyPhotos.find(r => r.date === dateStr);
@@ -582,17 +659,34 @@ class SupaStore {
     const txt = await res.text();
     return txt ? JSON.parse(txt) : null;
   }
+  /* minutes 컬럼 방어: 컬럼이 아직 없는 DB에서는 minutes를 넣은 쓰기가 400으로 실패하므로,
+     실패하면 minutes만 빼고 한 번 재시도합니다 (컬럼 적용 전에는 타이머가 안 보일 뿐 앱은 정상 동작). */
+  async reqMin(path, opts, body) {
+    try {
+      return await this.req(path, { ...opts, body: JSON.stringify(body) });
+    } catch (e) {
+      const strip = r => { if (r && typeof r === "object" && "minutes" in r) { const { minutes, ...rest } = r; return rest; } return r; };
+      if (Array.isArray(body) && body.some(r => r && typeof r === "object" && "minutes" in r)) {
+        return this.req(path, { ...opts, body: JSON.stringify(body.map(strip)) });
+      }
+      if (body && typeof body === "object" && "minutes" in body) {
+        return this.req(path, { ...opts, body: JSON.stringify(strip(body)) });
+      }
+      throw e;
+    }
+  }
   async init() {}
   async getSchedules(weekday) {
-    return this.req(`weekday_schedules?weekday=eq.${weekday}&order=sort.asc`);
+    const rows = await this.req(`weekday_schedules?weekday=eq.${weekday}&order=sort.asc`);
+    return rows.map(r => ({ minutes: 0, ...r })); // 컬럼이 없으면 타이머 없음(0분)으로 정규화
   }
   // 일과표 관리: 추가/수정 시 같은 아이·요일 그룹의 sort를 시간순으로 재정렬합니다.
   async addSchedule(row) {
     const group = (await this.getSchedules(row.weekday)).filter(s => s.child === row.child);
-    const item = { child: row.child, weekday: row.weekday, time_label: row.time_label, title: row.title, points: row.points, category: row.points > 0 ? "study" : "routine", sort: 0 };
+    const item = { child: row.child, weekday: row.weekday, time_label: row.time_label, title: row.title, points: row.points, minutes: row.minutes || 0, category: row.points > 0 ? "study" : "routine", sort: 0 };
     const ordered = [...group, item].sort((a, b) => timeToMinutes(a.time_label) - timeToMinutes(b.time_label) || (a.sort || 0) - (b.sort || 0));
     item.sort = ordered.indexOf(item) + 1;
-    const out = await this.req("weekday_schedules", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(item) });
+    const out = await this.reqMin("weekday_schedules", { method: "POST", headers: { Prefer: "return=representation" } }, item);
     for (const s of group) {
       const idx = ordered.indexOf(s) + 1;
       if (idx !== s.sort) await this.req(`weekday_schedules?id=eq.${s.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ sort: idx }) });
@@ -603,8 +697,8 @@ class SupaStore {
     const rows = await this.req(`weekday_schedules?id=eq.${id}`);
     const cur = rows && rows[0];
     if (!cur) return;
-    const next = { title: fields.title, time_label: fields.time_label, points: fields.points, category: fields.points > 0 ? "study" : "routine" };
-    await this.req(`weekday_schedules?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(next) });
+    const next = { title: fields.title, time_label: fields.time_label, points: fields.points, minutes: fields.minutes || 0, category: fields.points > 0 ? "study" : "routine" };
+    await this.reqMin(`weekday_schedules?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" } }, next);
     const group = (await this.getSchedules(cur.weekday)).filter(s => s.child === cur.child);
     const ordered = [...group].sort((a, b) => timeToMinutes(a.time_label) - timeToMinutes(b.time_label) || (a.sort || 0) - (b.sort || 0));
     for (const s of ordered) {
@@ -615,31 +709,32 @@ class SupaStore {
   async deleteSchedule(id) {
     await this.req(`weekday_schedules?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   }
-  async getTasks(dateStr) { return this.req(`tasks?task_date=eq.${dateStr}&order=id.asc`); }
+  async getTasks(dateStr) {
+    const rows = await this.req(`tasks?task_date=eq.${dateStr}&order=id.asc`);
+    return rows.map(r => ({ minutes: 0, ...r })); // 컬럼이 없으면 타이머 없음(0분)으로 정규화
+  }
   async insertTasks(rows) {
     if (!rows.length) return;
-    await this.req("tasks", {
+    await this.reqMin("tasks", {
       method: "POST",
       headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
-      body: JSON.stringify(rows.map(r => ({
-        child: r.child, task_date: r.date, title: r.title, points: r.points,
-        status: "todo", source: r.source || "schedule", time_label: r.time_label || "",
-      }))),
-    });
+    }, rows.map(r => ({
+      child: r.child, task_date: r.date, title: r.title, points: r.points, minutes: r.minutes || 0,
+      status: "todo", source: r.source || "schedule", time_label: r.time_label || "",
+    })));
   }
   async addTask(row) {
-    const out = await this.req("tasks", {
+    const out = await this.reqMin("tasks", {
       method: "POST", headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ child: row.child, task_date: row.date, title: row.title, points: row.points, status: "todo", source: "input", time_label: "" }),
-    });
+    }, { child: row.child, task_date: row.date, title: row.title, points: row.points, minutes: row.minutes || 0, status: "todo", source: "input", time_label: row.time_label || "" });
     return out && out[0];
   }
   async setTaskStatus(id, status) {
     await this.req(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status }) });
   }
   async updateTask(id, fields) {
-    await this.req(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({ title: fields.title, time_label: fields.time_label, points: fields.points }) });
+    await this.reqMin(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" } },
+      { title: fields.title, time_label: fields.time_label, points: fields.points, minutes: fields.minutes || 0 });
   }
   async getMenus(dateStr) {
     const rows = await this.req(`menus?menu_date=eq.${dateStr}&order=id.asc`);
@@ -687,6 +782,15 @@ class SupaStore {
     const rows = await this.req(`day_events?event_date=eq.${dateStr}&order=sort.asc,id.asc`);
     return rows.map(r => ({ id: r.id, title: r.title, start_label: r.start_label || "", all_day: !!r.all_day, sort: r.sort || 0 }));
   }
+  // 오늘 일정 직접 추가 (부모 모드): 그날 목록 맨 뒤 순서로 붙입니다.
+  async addDayEvent(dateStr, title, startLabel) {
+    const mine = await this.getDayEvents(dateStr);
+    const sort = mine.length ? Math.max(...mine.map(e => e.sort || 0)) + 1 : 1;
+    const out = await this.req("day_events", { method: "POST", headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ event_date: dateStr, title, start_label: startLabel || "", all_day: false, sort }) });
+    return out && out[0];
+  }
+  async deleteDayEvent(id) { await this.req(`day_events?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); }
   // 오늘의 사진 (daily_photos 테이블이 없으면 req가 throw → 호출부에서 조용히 폴백)
   async getDailyPhotos(dateStr) {
     const rows = await this.req(`daily_photos?date=eq.${dateStr}&select=date,yerin,ian,couple,family`);
@@ -732,7 +836,7 @@ async function ensureTodayTasks() {
     const rows = [];
     for (const c of CHILDREN) {
       const sched = (await store.getSchedules(weekday)).filter(s => s.child === c.key);
-      for (const s of sched) rows.push({ child: c.key, date: dateStr, title: s.title, points: s.points, time_label: s.time_label, source: "schedule" });
+      for (const s of sched) rows.push({ child: c.key, date: dateStr, title: s.title, points: s.points, minutes: s.minutes || 0, time_label: s.time_label, source: "schedule" });
     }
     if (rows.length) { await store.insertTasks(rows); tasks = await store.getTasks(dateStr); }
   }
@@ -783,6 +887,7 @@ function applyI18n() {
 async function renderWeather() {
   const body = $("#weather-body");
   const fc = $("#weather-forecast");
+  renderAirQuality(); // 미세먼지는 별도 조회 (실패해도 날씨 본체에 영향 없음)
   try {
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${CFG.LAT}&longitude=${CFG.LON}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=${encodeURIComponent(CFG.TIMEZONE)}&temperature_unit=fahrenheit&forecast_days=5`;
     const r = await fetch(u); const j = await r.json();
@@ -858,6 +963,39 @@ function renderWeatherAlert(kind) {
   el.hidden = !kind;
 }
 
+/* 미세먼지 알림 판정 (순수 함수): 미국 AQI가 있으면 그걸 우선 쓰고, 없으면 PM2.5(µg/m³)로 판정합니다.
+   나쁨 기준: US AQI 101 이상(민감군 영향) 또는 PM2.5 35 초과. 데이터가 없으면 null(표시 없음). */
+function airQualityAlert(usAqi, pm25) {
+  if (typeof usAqi === "number" && Number.isFinite(usAqi)) return usAqi > 100 ? "bad" : null;
+  if (typeof pm25 === "number" && Number.isFinite(pm25)) return pm25 > 35 ? "bad" : null;
+  return null;
+}
+
+/* 미세먼지 알림 줄 렌더: 나쁜 날만 "오늘 추워요" 바와 같은 알약으로 보여줍니다. */
+function renderDustAlert(kind, usAqi) {
+  const el = $("#dust-alert");
+  if (!el) return;
+  if (kind === "bad") {
+    el.textContent = "😷 " + t("dustAlertBad") + (typeof usAqi === "number" && Number.isFinite(usAqi) ? ` (AQI ${Math.round(usAqi)})` : "");
+    el.hidden = false;
+  } else {
+    el.textContent = "";
+    el.hidden = true;
+  }
+}
+
+/* 미세먼지 조회 (Open-Meteo Air Quality API, 키 불필요). 날씨 본체와 분리해 실패해도 날씨 표시는 그대로 둡니다. */
+async function renderAirQuality() {
+  try {
+    const u = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CFG.LAT}&longitude=${CFG.LON}&current=pm2_5,us_aqi&timezone=${encodeURIComponent(CFG.TIMEZONE)}`;
+    const r = await fetch(u);
+    if (!r.ok) throw new Error("air quality " + r.status);
+    const j = await r.json();
+    const cur = (j && j.current) || {};
+    renderDustAlert(airQualityAlert(cur.us_aqi, cur.pm2_5), cur.us_aqi);
+  } catch { renderDustAlert(null); }
+}
+
 /* ---------- 오늘 점수 균형 (부모 모드 전용 카드) ---------- */
 let balancePicks = []; // 현재 추천 조합 (항목별 추가 버튼이 인덱스로 참조)
 
@@ -905,7 +1043,7 @@ async function renderBalance(tasks, weekday, dateStr) {
     if (!cands.length) {
       html += `<p class="empty">${t("balNoCand")}</p>`;
     } else {
-      balancePicks = bestCombo(cands, diff).map(s => ({ child: lag.key, title: s.title, points: s.points, time_label: s.time_label || "" }));
+      balancePicks = bestCombo(cands, diff).map(s => ({ child: lag.key, title: s.title, points: s.points, minutes: s.minutes || 0, time_label: s.time_label || "" }));
       const pickSum = balancePicks.reduce((s, p) => s + p.points, 0);
       html += `<div class="balance-rec-title">${t("balRecommend").replace("{name}", childName(lag.key))} · ${pickSum}${t("pts")}</div>`;
       html += balancePicks.map((p, i) => `<div class="balance-rec-row"><span class="time">${escapeHtml(p.time_label)}</span><span class="balance-rec-name">${escapeHtml(p.title)}</span><span class="pts-badge">${p.points}${t("pts")}</span><button class="btn btn-small btn-ok" type="button" data-bal-add="${i}">${t("balAdd")}</button></div>`).join("");
@@ -925,7 +1063,7 @@ async function renderBalance(tasks, weekday, dateStr) {
     const pick = balancePicks[Number(el.dataset.balAdd)];
     if (!pick) return;
     el.disabled = true;
-    await store.addTask({ child: pick.child, date: dateStr, title: pick.title, points: pick.points, time_label: pick.time_label });
+    await store.addTask({ child: pick.child, date: dateStr, title: pick.title, points: pick.points, minutes: pick.minutes || 0, time_label: pick.time_label });
     renderAll();
   }));
   const allBtn = body.querySelector("[data-bal-add-all]");
@@ -933,7 +1071,7 @@ async function renderBalance(tasks, weekday, dateStr) {
     if (!parentUnlocked) return;
     allBtn.disabled = true;
     for (const pick of balancePicks) {
-      await store.addTask({ child: pick.child, date: dateStr, title: pick.title, points: pick.points, time_label: pick.time_label });
+      await store.addTask({ child: pick.child, date: dateStr, title: pick.title, points: pick.points, minutes: pick.minutes || 0, time_label: pick.time_label });
     }
     renderAll();
   });
@@ -955,6 +1093,7 @@ async function renderSchedMgmt() {
           <input name="sf-title" type="text" value="${escapeHtml(s.title)}" placeholder="${t("editTitlePh")}" maxlength="80" autocomplete="off">
           <input name="sf-time" type="text" value="${escapeHtml(s.time_label || "")}" placeholder="${t("editTimePh")}" maxlength="20" autocomplete="off">
           <label class="edit-pts">${t("editPtsLabel")} <input type="number" name="sf-points" min="0" max="20" step="1" value="${s.points}"></label>
+          <label class="edit-pts">${t("editMinLabel")} <input type="number" name="sf-minutes" min="0" max="600" step="1" value="${s.minutes || 0}"></label>
           <span class="edit-actions">
             <button class="btn btn-small btn-ok" type="submit">${t("save")}</button>
             <button class="btn btn-small" type="button" data-sched-cancel="1">${t("cancel")}</button>
@@ -964,7 +1103,8 @@ async function renderSchedMgmt() {
     return `<div class="sched-mgmt-row">
         <span class="time">${escapeHtml(s.time_label || "")}</span>
         <span class="title">${escapeHtml(s.title)}</span>
-        <span class="pts-badge ${s.points ? "" : "zero"}">${s.points ? s.points + t("pts") : "✓"}</span>
+        <span class="pts-badge ${s.points ? "" : "zero"}">${s.points ? s.points + t("pts") : "✓"}</span>${s.minutes > 0 ? `
+        <span class="timer-badge">⏱ ${s.minutes}${t("timerUnit")}</span>` : ""}
         <span class="task-actions"><button type="button" class="btn btn-small" data-sched-edit="${s.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-sched-del="${s.id}" title="삭제">✕</button></span>
       </div>`;
   }).join("") : `<p class="empty">${t("scheduleEmpty")}</p>`;
@@ -991,7 +1131,10 @@ async function renderSchedMgmt() {
     let points = Number(f.querySelector("[name='sf-points']").value);
     if (!Number.isFinite(points)) points = 0;
     points = Math.min(20, Math.max(0, Math.round(points)));
-    await store.updateSchedule(Number(f.dataset.schedForm), { title, time_label, points });
+    let minutes = Number(f.querySelector("[name='sf-minutes']").value);
+    if (!Number.isFinite(minutes)) minutes = 0;
+    minutes = Math.min(600, Math.max(0, Math.round(minutes)));
+    await store.updateSchedule(Number(f.dataset.schedForm), { title, time_label, points, minutes });
     editingSchedId = null;
     renderAll(); // 균형 카드(주간 합계·추천)도 현재 점수 기준으로 함께 갱신
   }));
@@ -1142,6 +1285,22 @@ function renderDayEvents(events) {
   list.innerHTML = events.map(ev => `<li><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="ev-title">${escapeHtml(ev.title)}</span></li>`).join("");
 }
 
+/* 부모 패널의 오늘 일정 관리 목록: 오늘 일정을 그대로 보여주고 항목별 삭제 버튼을 답니다.
+   events가 null(조회 실패)이면 빈 상태로만 표시합니다. */
+function renderDayEventMgmt(events) {
+  const list = $("#dayevent-mgmt-list");
+  const empty = $("#dayevent-mgmt-empty");
+  if (!list) return;
+  const rows = Array.isArray(events) ? events : [];
+  list.innerHTML = rows.map(ev => `<li class="menu-mgmt-row"><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="menu-mgmt-name">${escapeHtml(ev.title)}</span><button class="btn btn-small" type="button" data-del-dayevent="${ev.id}">${t("delMenu")}</button></li>`).join("");
+  if (empty) empty.hidden = rows.length > 0;
+  list.querySelectorAll("[data-del-dayevent]").forEach(el => el.addEventListener("click", async () => {
+    if (!parentUnlocked) return;
+    try { await store.deleteDayEvent(Number(el.dataset.delDayevent)); } catch { /* 실패해도 아래 재렌더로 상태 확인 */ }
+    renderAll();
+  }));
+}
+
 /* 오늘 일정 → 할 일 추천 (부모 모드 전용, 균형 카드 아래):
    학원·레슨·활동으로 보이는 일정만 골라, 아이별로 골라 오늘 목록에 넣을 수 있게 합니다. */
 const ACTIVITY_KEYWORDS = ["학원", "레슨", "수업", "클래스", "수영", "피아노", "바이올린", "태권도", "발레", "축구", "야구", "농구", "코딩", "미술", "댄스", "체스",
@@ -1234,6 +1393,7 @@ async function renderAll() {
   let dayEvents = null;
   try { dayEvents = await store.getDayEvents(dateStr); } catch { dayEvents = null; }
   renderDayEvents(dayEvents);
+  renderDayEventMgmt(dayEvents);
   let parentNotes = null;
   try { parentNotes = await store.getParentNotes(); } catch { parentNotes = null; }
   renderParentNotes(parentNotes);
@@ -1289,6 +1449,7 @@ async function renderAll() {
           <input name="ef-title" type="text" value="${escapeHtml(x.title)}" placeholder="${t("editTitlePh")}" maxlength="80" autocomplete="off">
           <input name="ef-time" type="text" value="${escapeHtml(x.time_label || "")}" placeholder="${t("editTimePh")}" maxlength="20" autocomplete="off">
           <label class="edit-pts">${t("editPtsLabel")} <input type="number" name="ef-points" min="0" max="20" step="1" value="${x.points}"></label>
+          <label class="edit-pts">${t("editMinLabel")} <input type="number" name="ef-minutes" min="0" max="600" step="1" value="${x.minutes || 0}"></label>
           <span class="edit-actions">
             <button class="btn btn-small btn-ok" type="submit">${t("save")}</button>
             <button class="btn btn-small" type="button" data-edit-cancel="1">${t("cancel")}</button>
@@ -1304,6 +1465,7 @@ async function renderAll() {
         <span class="title">${escapeHtml(x.title)}</span>
         <span class="state">${state}</span>
         <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
+        <span class="timer-area" data-timer-area="${x.id}">${timerAreaHtml(x)}</span>
         <button type="button" class="task-check${taskTapBusy.has(x.id) ? " is-busy" : ""}" data-check="${x.id}" aria-label="${checkAria}" ${x.status === "done" && x.points > 0 ? "disabled" : ""}>${x.status === "done" ? "✓" : x.status === "pending" ? CLOCK_SVG : ""}</button>
       </div>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
     }).join("");
@@ -1338,7 +1500,7 @@ async function renderAll() {
   $("#payout-body").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
     return `<div class="payout-card">${childName(c.key)} — ${t("balance")} <b>${b.balance}</b>${t("pts")} = <b>$${cash.total.toFixed(2)}</b>
-      ${cash.bonus ? `<span class="weather-sub">(incl. $${cash.bonus.toFixed(2)} ${t("bonus")})</span>` : ""}
+      ${cash.bonus ? `<span class="weather-sub">($${cash.bonus.toFixed(2)} ${t("bonus")} 포함)</span>` : ""}
       <div class="cash weather-sub">${t("weekEarned")}: ${b.week}${t("pts")}</div>
       <button class="btn btn-primary btn-small" data-payout="${c.key}" ${parentUnlocked && b.balance > 0 ? "" : "disabled"}>${t("payDone")}</button></div>`;
   }).join("");
@@ -1393,6 +1555,7 @@ async function renderAll() {
   await renderTomorrowPreview();
   await renderSchedMgmt();
 
+  bindTimerButtons(document);
   document.querySelectorAll("[data-check]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.check))));
   document.querySelectorAll("[data-approve]").forEach(el => el.addEventListener("click", () => onApprove(Number(el.dataset.approve))));
   document.querySelectorAll("[data-reject]").forEach(el => el.addEventListener("click", () => onReject(Number(el.dataset.reject))));
@@ -1426,6 +1589,78 @@ async function renderAll() {
 
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+/* ---------- 연습 타이머 (항목별 카운트다운, 이 기기 안에서만 동작) ----------
+   타이머가 설정된(minutes > 0) 오늘 항목에서 시작하면 그 시간만큼 카운트다운하고,
+   끝나면 "시간 끝" 표시와 안내 문구를 띄웁니다. 체크(완료 처리)는 기존처럼 체크 버튼으로만 합니다. */
+const practiceTimers = new Map(); // taskId -> { endAt, finished }
+
+function fmtTimerLeft(ms) {
+  const sec = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${m}:${pad2(s)}`;
+}
+
+// 행 안 타이머 영역 내용 (상태별): 시작 버튼 / 남은 시간+그만 버튼 / 시간 끝 표시
+function timerAreaHtml(x) {
+  const tm = practiceTimers.get(x.id);
+  if (tm && tm.finished) {
+    return `<span class="timer-done">⏰ ${t("timerFinished")}</span><button type="button" class="btn btn-small timer-stop" data-timer-stop="${x.id}">${t("timerStop")}</button>`;
+  }
+  if (tm) {
+    return `<span class="timer-left" data-timer-left="${x.id}" aria-label="${t("timerRunningLabel")}">${fmtTimerLeft(tm.endAt - Date.now())}</span><button type="button" class="btn btn-small timer-stop" data-timer-stop="${x.id}">${t("timerStop")}</button>`;
+  }
+  if (x.minutes > 0 && x.status === "todo") {
+    return `<button type="button" class="btn btn-small timer-start" data-timer-start="${x.id}" aria-label="${t("timerStartLabel")}">⏱ ${x.minutes}${t("timerUnit")}</button>`;
+  }
+  return "";
+}
+
+function paintTimerArea(task) {
+  const area = document.querySelector(`[data-timer-area="${task.id}"]`);
+  if (!area) return;
+  area.innerHTML = timerAreaHtml(task);
+  bindTimerButtons(area);
+}
+
+function bindTimerButtons(scope) {
+  if (!scope) return;
+  scope.querySelectorAll("[data-timer-start]").forEach(el => el.addEventListener("click", () => startPracticeTimer(Number(el.dataset.timerStart))));
+  scope.querySelectorAll("[data-timer-stop]").forEach(el => el.addEventListener("click", () => stopPracticeTimer(Number(el.dataset.timerStop))));
+}
+
+function startPracticeTimer(id) {
+  const task = todayTasksCache.find(x => x.id === id);
+  if (!task || !(task.minutes > 0) || task.status !== "todo") return;
+  practiceTimers.set(id, { endAt: Date.now() + task.minutes * 60000, finished: false });
+  paintTimerArea(task);
+}
+function stopPracticeTimer(id) {
+  if (!practiceTimers.delete(id)) return;
+  const task = todayTasksCache.find(x => x.id === id);
+  if (task) paintTimerArea(task);
+}
+// 250ms 간격: 남은 시간을 갱신하고, 끝나면 알림 상태로 바꿉니다. 항목이 오늘 목록에서 사라지면 정리합니다.
+function tickPracticeTimers() {
+  if (!practiceTimers.size) return;
+  for (const [id, tm] of practiceTimers) {
+    const task = todayTasksCache.find(x => x.id === id);
+    if (!task || task.status !== "todo") { practiceTimers.delete(id); continue; }
+    if (!tm.finished && Date.now() >= tm.endAt) {
+      tm.finished = true;
+      paintTimerArea(task);
+      const msg = $("#task-msg");
+      if (msg) flash(msg, t("timerDone").replace("{title}", task.title));
+    } else if (!tm.finished) {
+      const left = document.querySelector(`[data-timer-left="${id}"]`);
+      if (left) left.textContent = fmtTimerLeft(tm.endAt - Date.now());
+    }
+  }
+}
+function anyTimerRunning() {
+  for (const tm of practiceTimers.values()) if (!tm.finished) return true;
+  return false;
 }
 
 /* ---------- 동작 ---------- */
@@ -1471,6 +1706,7 @@ async function onTaskTap(id) {
   // 공부: todo → 승인 대기 / 루틴: todo → 완료 / 승인 대기 → 취소(todo) / 0점 완료 → 취소(todo).
   // 포인트는 승인 때만 적립되므로 어떤 취소도 상태만 되돌립니다.
   const next = prev === "todo" ? (task.points > 0 ? "pending" : "done") : "todo";
+  if (next !== "todo") practiceTimers.delete(id); // 상태를 벗어나면 그 항목의 타이머는 정리
   taskTapBusy.add(id);
   task.status = next;         // 로컬 상태 먼저 반영
   paintTaskRow(task, true);   // 화면(버튼·문구) 즉시 반영 + 처리 중 표시
@@ -1531,7 +1767,10 @@ async function onEditSave(id, form) {
   let points = Number(form.querySelector("[name='ef-points']").value);
   if (!Number.isFinite(points)) points = task.points;
   points = Math.min(20, Math.max(0, Math.round(points)));
-  await store.updateTask(id, { title, time_label, points }); // 오늘분만 갱신
+  let minutes = Number(form.querySelector("[name='ef-minutes']").value);
+  if (!Number.isFinite(minutes)) minutes = task.minutes || 0;
+  minutes = Math.min(600, Math.max(0, Math.round(minutes)));
+  await store.updateTask(id, { title, time_label, points, minutes }); // 오늘분만 갱신
   editingTaskId = null;
   renderAll();
 }
@@ -1617,6 +1856,16 @@ function bindUI() {
     $("#parent-panel").hidden = false; syncParentBtn(); renderAll();
   });
 
+  // PIN 창이 떠 있을 때 창 바깥 배경을 누르면 진입을 취소하고 창을 닫습니다.
+  // (부모 모드 버튼 자체는 위쪽 토글이 처리하므로 제외하고, 창 안쪽 클릭도 제외합니다)
+  document.addEventListener("click", e => {
+    const pp = $("#pin-panel");
+    if (!pp || pp.hidden) return;
+    if (e.target.closest("#pin-panel") || e.target.closest("#parent-btn")) return;
+    pp.hidden = true;
+    $("#pin-input").value = "";
+  });
+
   document.querySelectorAll("#cat-chips .chip").forEach(ch => ch.addEventListener("click", () => {
     document.querySelectorAll("#cat-chips .chip").forEach(x => x.classList.remove("is-on"));
     ch.classList.add("is-on");
@@ -1670,6 +1919,24 @@ function bindUI() {
     flash($("#note-msg"), t("noteSaved"));
   });
 
+  // 오늘 일정 관리: 부모 모드에서 오늘 일정을 직접 추가
+  const dayEventForm = $("#dayevent-form");
+  if (dayEventForm) dayEventForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!parentUnlocked) return;
+    const titleEl = $("#dayevent-title");
+    const timeEl = $("#dayevent-time");
+    const title = titleEl.value.trim();
+    if (!title) { flash($("#dayevent-msg"), t("dayEventNeedTitle")); return; }
+    const { dateStr } = todayInfo();
+    try {
+      await store.addDayEvent(dateStr, title, timeEl.value.trim());
+    } catch { flash($("#dayevent-msg"), t("saveFailed")); return; }
+    titleEl.value = ""; timeEl.value = "";
+    await renderAll();
+    flash($("#dayevent-msg"), t("dayEventAdded"));
+  });
+
   // 일과표 관리: 아이·요일 칩과 추가 폼
   document.querySelectorAll("#sched-child-chips .chip").forEach(ch => ch.addEventListener("click", () => {
     schedChild = ch.dataset.schild;
@@ -1693,9 +1960,14 @@ function bindUI() {
     let points = Number(schedAddForm.querySelector("[name='sf-points']").value);
     if (!Number.isFinite(points)) points = 0;
     points = Math.min(20, Math.max(0, Math.round(points)));
+    const minEl = schedAddForm.querySelector("[name='sf-minutes']");
+    let minutes = minEl ? Number(minEl.value) : 0;
+    if (!Number.isFinite(minutes)) minutes = 0;
+    minutes = Math.min(600, Math.max(0, Math.round(minutes)));
     if (schedWeekday == null) schedWeekday = todayInfo().weekday;
-    await store.addSchedule({ child: schedChild, weekday: schedWeekday, title, time_label, points });
+    await store.addSchedule({ child: schedChild, weekday: schedWeekday, title, time_label, points, minutes });
     titleEl.value = ""; timeEl.value = "";
+    if (minEl) minEl.value = "0";
     renderAll(); // 균형 카드(주간 합계·추천)도 현재 점수 기준으로 함께 갱신
   });
 }
@@ -1721,11 +1993,14 @@ async function boot() {
   }
   bindUI();
   initSlideshow();
+  setTimeout(ensureFullPhotos, 3000); // 슬라이드쇼용 큰 사진은 부팅을 막지 않게 뒤에 불러옵니다
   renderClock();
   await renderWeather();
   await renderAll();
   // 푸터 시계는 1초마다 갱신합니다 (표시는 12시간제 시:분 + AM/PM).
   setInterval(renderClock, 1000);
+  // 연습 타이머 카운트다운 갱신 (실행 중인 타이머가 있을 때만 동작).
+  setInterval(tickPracticeTimers, 250);
   // 편집 폼이 열려 있는 동안은 자동 새로고침으로 폼이 날아가지 않게 합니다.
   setInterval(() => { renderWeather(); if (editingTaskId == null) renderAll(); }, 5 * 60 * 1000);
   // 저녁 모드 경계(18:00/07:00)와 자정 경계(말씀·사진 교체)를 새로고침 없이 넘기도록 1분마다 확인하고,
@@ -1761,4 +2036,6 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.verseRefs = verseRefs;
   module.exports.parentBdayLine = parentBdayLine;
   module.exports.isTomorrowPreviewTime = isTomorrowPreviewTime;
+  module.exports.airQualityAlert = airQualityAlert;
+  module.exports.fmtTimerLeft = fmtTimerLeft;
 }

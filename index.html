@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=32">
+<link rel="stylesheet" href="css/style.css?v=35">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -39,7 +39,7 @@
   <section class="tile tile-weather">
     <div class="wx-split">
       <div class="wx-left">
-        <h2>🌤️ <span data-i18n="weatherSummary">날씨</span> <span id="weather-alert" class="weather-alert" hidden></span></h2>
+        <h2>🌤️ <span data-i18n="weatherSummary">날씨</span> <span id="weather-alert" class="weather-alert" hidden></span><span id="dust-alert" class="weather-alert dust-alert" hidden></span></h2>
         <div id="weather-body" class="weather-body">…</div>
         <div id="weather-forecast" class="weather-forecast"></div>
       </div>
@@ -138,6 +138,19 @@
   <ul id="menu-mgmt-list" class="plain-list"></ul>
   <p id="menu-mgmt-empty" class="empty" data-i18n="menuMgmtEmpty">오늘 등록된 메뉴가 없어요.</p>
 
+  <h3>📅 <span data-i18n="dayEventMgmtTitle">오늘 일정 관리</span></h3>
+  <p class="section-desc" data-i18n="descDayEventMgmt">오늘 일정을 직접 넣는 곳이에요. 넣으면 보드의 오늘 일정에 바로 보여요. 잘못 넣은 일정은 아래에서 지울 수 있어요.</p>
+  <form id="dayevent-form" class="input-form">
+    <input id="dayevent-title" type="text" autocomplete="off" maxlength="80"
+           data-i18n-ph="dayEventTitlePh" placeholder="일정 제목 (예: KidStrong 메이크업)">
+    <input id="dayevent-time" type="text" autocomplete="off" maxlength="30"
+           data-i18n-ph="dayEventTimePh" placeholder="시간 (예: 6:15-7:15 PM)">
+    <button class="btn btn-primary" type="submit" data-i18n="post">올리기</button>
+  </form>
+  <p id="dayevent-msg" class="input-msg" role="status"></p>
+  <ul id="dayevent-mgmt-list" class="plain-list"></ul>
+  <p id="dayevent-mgmt-empty" class="empty" data-i18n="dayEventEmpty">오늘 등록된 일정이 없어요.</p>
+
   <h3>🕓 <span data-i18n="pendingTitle">승인 대기</span></h3>
   <p class="section-desc" data-i18n="descPending">아이가 다 했다고 누른 항목이에요. 확인하고 승인하면 포인트가 쌓여요.</p>
   <ul id="pending-list" class="plain-list"></ul>
@@ -185,6 +198,7 @@
     <input name="sf-title" type="text" placeholder="제목" maxlength="80" autocomplete="off">
     <input name="sf-time" type="text" placeholder="시간 (예: 3:30)" maxlength="20" autocomplete="off">
     <input name="sf-points" type="number" min="0" max="20" step="1" value="2" aria-label="점수 (0~20)">
+    <input name="sf-minutes" type="number" min="0" max="600" step="1" value="0" aria-label="타이머 시간 (분)">
     <button class="btn btn-primary" type="submit">추가</button>
   </form>
 
@@ -197,12 +211,13 @@
 <div id="slideshow" class="slideshow" hidden aria-hidden="true">
   <img id="ss-img-a" class="ss-img is-on" alt="">
   <img id="ss-img-b" class="ss-img" alt="">
+  <div id="ss-clock" class="ss-clock" aria-hidden="true"></div>
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=32"></script>
-<script src="js/photos.js?v=32"></script>
-<script src="js/app.js?v=32"></script>
+<script src="js/config.js?v=35"></script>
+<script src="js/photos.js?v=35"></script>
+<script src="js/app.js?v=35"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

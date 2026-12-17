@@ -21,6 +21,7 @@ create table if not exists public.weekday_schedules (
   title text not null,
   category text not null default 'routine' check (category in ('study','routine')),
   points int not null default 0 check (points between 0 and 20),
+  minutes int not null default 0 check (minutes between 0 and 600),  -- 연습 타이머 시간(분). 0이면 타이머 없음
   sort int not null default 0
 );
 
@@ -30,6 +31,7 @@ create table if not exists public.tasks (
   task_date date not null,
   title text not null,
   points int not null default 0 check (points between 0 and 20),
+  minutes int not null default 0 check (minutes between 0 and 600),  -- 연습 타이머 시간(분). 일과표에서 복사됨
   status text not null default 'todo' check (status in ('todo','pending','done')),
   source text not null default 'schedule' check (source in ('schedule','input','manual')),
   time_label text not null default '',
@@ -91,6 +93,16 @@ create table if not exists public.day_events (
   created_at timestamptz not null default now()
 );
 
+-- 오늘의 사진: 자정 임포트가 날짜별 한 행을 채웁니다 (값은 이미지 data URI 또는 빈 값).
+-- 지갑 사진은 그날 이 사진을 우선 쓰고, 사진 모드는 이 사진들을 먼저 보여줍니다.
+create table if not exists public.daily_photos (
+  date text primary key,
+  yerin text not null default '',
+  ian text not null default '',
+  couple text not null default '',
+  family text not null default ''
+);
+
 create index if not exists idx_tasks_date on public.tasks (task_date, child);
 create index if not exists idx_menus_date on public.menus (menu_date);
 create index if not exists idx_ledger_child on public.point_ledger (child);
@@ -109,11 +121,12 @@ alter table public.adjustments enable row level security;
 alter table public.deadlines enable row level security;
 alter table public.parent_notes enable row level security;
 alter table public.day_events enable row level security;
+alter table public.daily_photos enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['menus','weekday_schedules','tasks','point_ledger','payouts','adjustments','deadlines','parent_notes','day_events'] loop
+  foreach t in array array['menus','weekday_schedules','tasks','point_ledger','payouts','adjustments','deadlines','parent_notes','day_events','daily_photos'] loop
     execute format('drop policy if exists family_all on public.%I', t);
     execute format('create policy family_all on public.%I for all to anon using (true) with check (true)', t);
   end loop;
@@ -121,5 +134,11 @@ end $$;
 
 -- 테이블 권한: RLS 정책과 별개로 anon 롤에 GRANT 가 필요합니다 (없으면 401).
 grant usage on schema public to anon;
-grant select, insert, update, delete on public.menus, public.weekday_schedules, public.tasks, public.point_ledger, public.payouts, public.adjustments, public.deadlines, public.parent_notes, public.day_events to anon;
+grant select, insert, update, delete on public.menus, public.weekday_schedules, public.tasks, public.point_ledger, public.payouts, public.adjustments, public.deadlines, public.parent_notes, public.day_events, public.daily_photos to anon;
 grant usage, select on all sequences in schema public to anon;
+
+-- ────────────────────────────────────────────────────────────────
+-- 마이그레이션 (v33, 연습 타이머): 이미 만든 DB에는 아래 두 줄만 실행하면 됩니다.
+-- 앱은 이 컬럼이 없어도 깨지지 않게 방어되어 있어, 적용 전까지는 타이머만 안 보입니다.
+alter table public.weekday_schedules add column if not exists minutes int not null default 0 check (minutes between 0 and 600);
+alter table public.tasks add column if not exists minutes int not null default 0 check (minutes between 0 and 600);
