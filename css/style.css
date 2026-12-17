@@ -92,7 +92,6 @@ body {
 .summary-list li:last-child { border-bottom: 0; }
 
 .kid-col { min-width: 0; } /* 열 너비는 화면에 맞추고, 행 안 텍스트가 줄여들게 */
-.kid-col h3 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 800; }
 
 .wallets { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .wallet {
@@ -100,7 +99,16 @@ body {
   font-size: 0.8626rem; font-weight: 700; color: #713f12;
   background: linear-gradient(135deg, #fef3c7 0%, #fde68a 55%, #fcd34d 100%);
   box-shadow: var(--shadow);
+  display: flex; align-items: stretch; gap: 14px;
 }
+/* 이름 블록: 바 왼쪽에서 두 줄 높이를 다 차지하는 큰 글씨 (이름은 여기서만 보입니다) */
+.wallet-name {
+  flex: none; display: flex; align-items: center; gap: 6px;
+  font-size: 1.6rem; font-weight: 800; line-height: 1.1; white-space: nowrap;
+  /* 이름만 흰 글자 (낮·저녁 공통). 밝은 골드 배경에서도 읽히게 옅은 그림자만 둡니다 */
+  color: #fff; text-shadow: 0 1px 4px rgba(120, 72, 0, .5);
+}
+.wallet-lines { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .wallet b { font-size: 1.275rem; font-weight: 800; }
 .wallet .cash { color: #92600f; font-size: 0.75rem; font-weight: 600; }
 .kids { display: grid; gap: 14px; grid-template-columns: 1fr; }
@@ -310,8 +318,8 @@ body {
   .summary-list li { padding: 4px 0; }
   .wallets { gap: 10px; margin-bottom: 5px; }
   .wallet { padding: 5px 14px; }
+  .wallet-name { font-size: 1.4rem; }
   .kids { gap: 10px; }
-  .kid-col h3 { margin-bottom: 3px; }
 }
 
 /* ---------- 모바일 (아이폰 세로): 1열, 가로 스크롤 없음, 터치 영역 확보. 페이지 스크롤은 허용 ---------- */
@@ -365,3 +373,50 @@ body {
 #pin-panel .input-msg { font-size: 11px; }
 
 @media (min-width: 1280px) { body { max-width: none; padding-left: 12px; padding-right: 12px; } }
+
+/* ---------- 저녁 모드 (18:00~07:00, html.evening) ----------
+   레이아웃·위치·크기는 낮과 완전히 같고 색만 바뀝니다.
+   color-scheme은 only light 잠금을 유지합니다 (기기 강제 반전 차단용이고,
+   저녁 색은 아래에서 직접 지정하므로 충돌하지 않습니다). */
+html.evening {
+  --bg: #0d1526;
+  --card: #1d2a44;
+  --ink: #eef4ff;
+  --muted: #9db1cc;
+  --line: #33456b;
+  --ok: #2fbf71;
+  --shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  --shadow-sm: 0 3px 8px rgba(0, 0, 0, .38);
+}
+html.evening body {
+  background: linear-gradient(180deg, #131f38 0%, #1a2a49 28%, #1e2c42 68%, #101828 100%) fixed, var(--bg);
+}
+html.evening .tile-weather { --tile-bg: #16324f; --tile-accent: #38bdf8; }
+html.evening .tile-menu    { --tile-bg: #3d2c1c; --tile-accent: #fb923c; }
+html.evening .tile-tasks   { --tile-bg: #173527; --tile-accent: #4ade80; }
+html.evening .today-line { color: #a9bcd8; }
+html.evening .footer { color: #8498b5; }
+/* 예보 칸: 낮의 반투명 흰 배경은 밤에는 은은한 흰 틴트로 */
+html.evening .fc-cell { background: rgba(255, 255, 255, .08); }
+html.evening .fc-today { background: rgba(56, 189, 248, .22); }
+/* 메뉴 사진 자리: 어두운 웜브라운 */
+html.evening .menu-photo { background: #57402a; border-color: #7a5a36; }
+/* 지갑 바: 어두운 골드 (글자는 밝은 크림/골드) */
+html.evening .wallet {
+  border-color: #b45309; color: #fde9c8;
+  background: linear-gradient(135deg, #4a3517 0%, #5c421c 55%, #6e4f1e 100%);
+}
+html.evening .wallet .cash { color: #e8c88f; }
+html.evening .wallet .adj-note { color: #fcd34d; }
+/* 할 일 행: 딥 네이비 표면. 대기·완료 배경은 --card 기반 color-mix라 자동으로 어두워집니다 */
+html.evening .task { background: #22314e; border-color: #35496e; }
+html.evening .task-check { background: #22314e; border-color: #5a739e; }
+html.evening .task.is-pending .state { color: #fbbf24; }
+html.evening .task .pts-badge.zero,
+html.evening .sched-mgmt-row .pts-badge.zero { background: #3c4c6a; color: #c3d2e8; }
+/* 안내 배너·메모: 어두운 앰버 */
+html.evening .mode-banner { background: #4a3a12; color: #fcd34d; }
+html.evening .edit-note { background: #4a3a12; color: #fcd34d; }
+/* 입력 영역(한 줄 입력·오늘 항목 편집): 어두운 웜 톤 */
+html.evening .quick-input { background: #2f2a16; }
+html.evening .edit-form { background: #2f2a16; }

@@ -9,9 +9,16 @@ const CFG = (typeof window !== "undefined" && window.FD_CONFIG) || {
 };
 
 const CHILDREN = [
-  { key: "yerin", ko: "예린", en: "Ye-rin", emoji: "👧" },
-  { key: "ian", ko: "예준", en: "Ian", emoji: "👦" },
+  { key: "yerin", ko: "예린", en: "Ye-rin" },
+  { key: "ian", ko: "예준", en: "Ian" },
 ];
+
+/* 저녁 모드: 현지 시간 18:00~다음 날 07:00에는 어두운 테마 (html.evening 클래스).
+   색만 CSS에서 바뀌고 레이아웃은 낮과 동일합니다. */
+function isEvening(d) { const h = d.getHours(); return h >= 18 || h < 7; }
+function applyEveningMode() {
+  document.documentElement.classList.toggle("evening", isEvening(new Date()));
+}
 
 const I18N = {
   ko: {
@@ -672,9 +679,9 @@ async function renderAll() {
   // 지갑 (최근 부모 조정이 있으면 아이 화면에도 표시: 몰래 조정 방지)
   $("#wallets").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
-    return `<div class="wallet">${c.emoji} ${childName(c.key)} ${t("wallet")}: <b>${b.balance}</b>${t("pts")}
+    return `<div class="wallet"><div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1">${t("wallet")}: <b>${b.balance}</b>${t("pts")}</div>
       <div class="cash">${t("cashValue")} $${cash.total.toFixed(2)} · ${t("weekEarnedKid")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
-      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div>`;
+      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div></div>`;
   }).join("");
 
   // 오늘 항목 편집·삭제는 부모 모드에서 시각과 무관하게 언제든 가능합니다.
@@ -709,7 +716,7 @@ async function renderAll() {
         <button type="button" class="task-check${taskTapBusy.has(x.id) ? " is-busy" : ""}" data-check="${x.id}" aria-label="${checkAria}" ${x.status === "done" ? "disabled" : ""}>${x.status === "done" ? "✓" : x.status === "pending" ? CLOCK_SVG : ""}</button>
       </div>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
     }).join("");
-    return `<div class="kid-col"><h3>${c.emoji} ${childName(c.key)}</h3>${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
+    return `<div class="kid-col">${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
 
   syncParentBtn();
@@ -728,7 +735,7 @@ async function renderAll() {
   // 부모 패널
   $("#pending-list").innerHTML = pending.map(x => {
     const c = CHILDREN.find(v => v.key === x.child);
-    return `<li class="pending-row"><span>${c.emoji} ${childName(x.child)} · ${escapeHtml(x.title)} (${x.points}${t("pts")})</span><span class="spacer"></span>
+    return `<li class="pending-row"><span>${childName(x.child)} · ${escapeHtml(x.title)} (${x.points}${t("pts")})</span><span class="spacer"></span>
       <button class="btn btn-small btn-ok" data-approve="${x.id}">${t("approve")}</button>
       <button class="btn btn-small" data-reject="${x.id}">${t("reject")}</button></li>`;
   }).join("");
@@ -736,7 +743,7 @@ async function renderAll() {
 
   $("#payout-body").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
-    return `<div class="payout-card">${c.emoji} ${childName(c.key)} — ${t("balance")} <b>${b.balance}</b>${t("pts")} = <b>$${cash.total.toFixed(2)}</b>
+    return `<div class="payout-card">${childName(c.key)} — ${t("balance")} <b>${b.balance}</b>${t("pts")} = <b>$${cash.total.toFixed(2)}</b>
       ${cash.bonus ? `<span class="weather-sub">(incl. $${cash.bonus.toFixed(2)} ${t("bonus")})</span>` : ""}
       <div class="cash weather-sub">${t("weekEarned")}: ${b.week}${t("pts")}</div>
       <button class="btn btn-primary btn-small" data-payout="${c.key}" ${parentUnlocked && b.balance > 0 ? "" : "disabled"}>${t("payDone")}</button></div>`;
@@ -750,7 +757,7 @@ async function renderAll() {
   $("#adjust-body").innerHTML = CHILDREN.map(c => {
     const sign = adjSign[c.key] || 1;
     return `<form class="adjust-card" data-adj-form="${c.key}">
-      <div class="adj-head">${c.emoji} ${childName(c.key)} · ${t("balance")} <b>${bal[c.key].balance}</b>${t("pts")}</div>
+      <div class="adj-head">${childName(c.key)} · ${t("balance")} <b>${bal[c.key].balance}</b>${t("pts")}</div>
       <div class="adj-controls">
         <span class="adj-signs">
           <button type="button" class="btn btn-small ${sign > 0 ? "is-on-plus" : ""}" data-adj-sign="1" data-adj-child="${c.key}">${t("adjPlus")}</button>
@@ -1056,6 +1063,7 @@ function bindUI() {
 }
 
 async function boot() {
+  applyEveningMode();
   applyI18n();
   const banner = $("#mode-banner");
   if (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY) {
@@ -1077,6 +1085,10 @@ async function boot() {
   await renderAll();
   // 편집 폼이 열려 있는 동안은 자동 새로고침으로 폼이 날아가지 않게 합니다.
   setInterval(() => { renderWeather(); if (editingTaskId == null) renderAll(); }, 5 * 60 * 1000);
+  // 저녁 모드 경계(18:00/07:00)를 새로고침 없이 넘기도록 1분마다 확인하고,
+  // 화면이 다시 보일 때도(키오스크 절전 복귀 등) 즉시 다시 맞춥니다.
+  setInterval(applyEveningMode, 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) applyEveningMode(); });
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
@@ -1091,4 +1103,5 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.SupaStore = SupaStore;
   module.exports.forecastDays = forecastDays;
   module.exports.weatherText = weatherText;
+  module.exports.isEvening = isEvening;
 }

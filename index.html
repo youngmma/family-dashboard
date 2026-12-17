@@ -8,7 +8,12 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=23">
+<link rel="stylesheet" href="css/style.css?v=24">
+<script>
+/* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
+   이후 경계 전환·화면 복귀 시 갱신은 js/app.js가 맡습니다. */
+(function () { var h = new Date().getHours(); if (h >= 18 || h < 7) document.documentElement.classList.add("evening"); })();
+</script>
 </head>
 <body>
 <header class="topbar">
@@ -72,8 +77,8 @@
     <p class="section-desc" data-i18n="descQuickInput">오늘 저녁 메뉴나 오늘만 할 일을 한 줄로 올리는 곳이에요. 내일은 원래 일과표로 돌아가요.</p>
     <div class="chips" id="cat-chips" role="group" aria-label="category">
       <button type="button" class="chip is-on" data-cat="menu">🍲 <span data-i18n="catMenu">오늘 저녁 메뉴</span></button>
-      <button type="button" class="chip" data-cat="yerin">👧 <span data-i18n="catYerin">예린 할 일</span></button>
-      <button type="button" class="chip" data-cat="ian">👦 <span data-i18n="catIan">예준 할 일</span></button>
+      <button type="button" class="chip" data-cat="yerin"><span data-i18n="catYerin">예린 할 일</span></button>
+      <button type="button" class="chip" data-cat="ian"><span data-i18n="catIan">예준 할 일</span></button>
     </div>
     <div class="chips is-disabled" id="diff-chips" role="group" aria-label="difficulty" aria-disabled="true">
       <button type="button" class="chip" data-diff="1"><span data-i18n="easy">쉬움</span> 1<span data-i18n="pts">점</span></button>
@@ -119,8 +124,8 @@
   <h3>📅 <span data-i18n="schedMgmtTitle">일과표 관리</span></h3>
   <p class="section-desc" data-i18n="descSchedMgmt">요일별 기본 일과표를 고치는 곳이에요. 바꾼 내용은 내일부터 적용돼요. 오늘 일정은 항목의 ✎로 따로 바꿔주세요.</p>
   <div class="chips" id="sched-child-chips" role="group" aria-label="child">
-    <button type="button" class="chip is-on" data-schild="yerin">👧 예린</button>
-    <button type="button" class="chip" data-schild="ian">👦 예준</button>
+    <button type="button" class="chip is-on" data-schild="yerin">예린</button>
+    <button type="button" class="chip" data-schild="ian">예준</button>
   </div>
   <div class="chips" id="sched-day-chips" role="group" aria-label="weekday">
     <button type="button" class="chip" data-sday="1">월</button>
@@ -149,8 +154,8 @@
 
 <footer class="footer">© 2026 Young Ma Studio</footer>
 
-<script src="js/config.js?v=23"></script>
-<script src="js/app.js?v=23"></script>
+<script src="js/config.js?v=24"></script>
+<script src="js/app.js?v=24"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
