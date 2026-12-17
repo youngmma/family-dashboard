@@ -85,6 +85,16 @@
   <p id="input-msg" class="input-msg" role="status"></p>
 </section>
 
+<!-- 부모 PIN 입력 (prompt() 대신 인라인: 키오스크 WebView에서 prompt가 막히는 문제 회피) -->
+<section class="parent-panel" id="pin-panel" hidden>
+  <h2>🔒 부모 모드 PIN</h2>
+  <form id="pin-form" class="input-form">
+    <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN 4자리" maxlength="12">
+    <button class="btn btn-primary" type="submit">열기</button>
+  </form>
+  <p id="pin-msg" class="input-msg" role="status"></p>
+</section>
+
 <!-- 부모 모드 패널 -->
 <section class="parent-panel" id="parent-panel" hidden>
   <h2>🔒 <span data-i18n="parentPanel">부모 모드</span></h2>

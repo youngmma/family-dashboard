@@ -465,14 +465,22 @@ function bindUI() {
       try { sessionStorage.removeItem("fd_parent"); } catch {}
       $("#parent-panel").hidden = true; renderAll(); return;
     }
-    const pin = prompt(t("pinPrompt"));
-    if (pin === null) return;
-    if (pin !== String(CFG.PARENT_PIN)) { alert(t("pinWrong")); return; }
-    parentUnlocked = true;
-    try { sessionStorage.setItem("fd_parent", "1"); } catch {}
-    $("#parent-panel").hidden = false; renderAll();
+    const pp = $("#pin-panel");
+    pp.hidden = !pp.hidden;
+    if (!pp.hidden) { const inp = $("#pin-input"); if (inp) inp.focus(); }
   });
   if (parentUnlocked) $("#parent-panel").hidden = false;
+
+  $("#pin-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const pin = $("#pin-input").value.trim();
+    if (pin !== String(CFG.PARENT_PIN)) { flash($("#pin-msg"), t("pinWrong")); $("#pin-input").value = ""; return; }
+    parentUnlocked = true;
+    try { sessionStorage.setItem("fd_parent", "1"); } catch {}
+    $("#pin-panel").hidden = true;
+    $("#pin-input").value = "";
+    $("#parent-panel").hidden = false; renderAll();
+  });
 
   document.querySelectorAll("#cat-chips .chip").forEach(ch => ch.addEventListener("click", () => {
     document.querySelectorAll("#cat-chips .chip").forEach(x => x.classList.remove("is-on"));
