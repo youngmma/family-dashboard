@@ -68,6 +68,7 @@ body {
   --tile-bg: #fdf2f8; --tile-accent: #f472b6;
   display: flex; flex-direction: row; align-items: center; gap: 8px 16px;
   padding: 10px 18px;
+  position: relative;
 }
 .tile-parents[hidden] { display: none; }
 .tile-parents h2 { margin: 0; flex: none; font-size: 1rem; }
@@ -94,8 +95,9 @@ body {
   cursor: pointer; border-radius: 50%; padding: 0; line-height: 1;
 }
 .kid-del:active { transform: scale(.9); }
-/* 한마디 쓰기 버튼: 섹션 맨 위 오른쪽에 작게 */
-.kid-write-btn { flex: none; margin-left: auto; font-size: 0.72rem; padding: 4px 10px; min-height: 32px; border-radius: 999px; }
+/* 한마디 쓰기 버튼: 섹션 맨 위 오른쪽 구석에 작게 고정 (내용 양과 무관하게 항상 같은 자리) */
+.kid-write-btn { position: absolute; top: 10px; right: 14px; font-size: 0.72rem; padding: 4px 10px; min-height: 32px; border-radius: 999px; z-index: 2; }
+.tile-parents .parents-lines { padding-right: 118px; }
 /* 아이들 한마디 입력 창 (삭제 확인 창과 같은 배경 방식, 배경 탭 = 취소) */
 .kidmsg-dialog { text-align: left; }
 .kidmsg-dialog h2 { text-align: center; }
