@@ -977,7 +977,7 @@ async function renderWeather() {
       <div class="wx-now">
         <span class="wx-emoji">${desc.emoji}</span>
         <span class="wx-temp">${Math.round(j.current.temperature_2m)}<span class="wx-unit">°F</span></span>
-        <span class="wx-meta"><span class="wx-desc">${desc.text}</span><br><span class="wx-hilo">최고 ${Math.round(j.daily.temperature_2m_max[0])}° · 최저 ${Math.round(j.daily.temperature_2m_min[0])}°</span></span>
+        <span class="wx-meta"><span class="wx-desc">${desc.text}</span><br><span class="wx-hilo">Max ${Math.round(j.daily.temperature_2m_max[0])}° · Min ${Math.round(j.daily.temperature_2m_min[0])}°</span></span>
       </div>`;
     renderWeatherAlert(weatherAlert((j.daily.weather_code || [])[0], (j.daily.temperature_2m_min || [])[0]));
     if (fc) {
