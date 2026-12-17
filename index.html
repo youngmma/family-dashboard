@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 <header class="topbar">
@@ -39,17 +39,16 @@
     <p id="menu-empty" class="empty" data-i18n="menuEmpty">아직 오늘 메뉴가 없어요. 부모 모드에서 올려주세요.</p>
   </section>
 
-  <!-- 타일 3: 오늘 일정 -->
-  <section class="tile tile-schedule">
-    <h2>🕒 <span data-i18n="todaySchedule">오늘 일정</span></h2>
-    <div id="schedule-body"></div>
+  <!-- 타일 3: 예린 오늘 일정 -->
+  <section class="tile tile-schedule tile-schedule-yerin">
+    <h2>👧 <span data-i18n="scheduleYerin">예린 오늘 일정</span></h2>
+    <div id="schedule-yerin"></div>
   </section>
 
-  <!-- 타일 4: 마감 D-day -->
-  <section class="tile tile-deadlines">
-    <h2>⏰ <span data-i18n="deadlines">마감 D-day</span></h2>
-    <ul id="deadline-list" class="plain-list"></ul>
-    <p id="deadline-empty" class="empty" data-i18n="deadlineEmpty">등록된 마감이 없어요.</p>
+  <!-- 타일 4: 예준 오늘 일정 -->
+  <section class="tile tile-schedule tile-schedule-ian">
+    <h2>👦 <span data-i18n="scheduleIan">예준 오늘 일정</span></h2>
+    <div id="schedule-ian"></div>
   </section>
 
   <!-- 타일 5: 오늘 할 일·공부 -->
@@ -120,19 +119,41 @@
   <ul id="adjust-history" class="plain-list"></ul>
   <p id="adjust-empty" class="empty" data-i18n="adjEmpty">조정 기록이 없어요.</p>
 
-  <h3>⏰ <span data-i18n="deadlineAddTitle">마감 추가</span></h3>
-  <p class="section-desc" data-i18n="descDeadlineAdd">숙제 마감이나 행사 날짜를 넣어두면 D-day로 보여요.</p>
-  <form id="deadline-form" class="deadline-form">
-    <input id="deadline-title" type="text" data-i18n-ph="deadlineTitlePh" placeholder="마감 이름" maxlength="60">
-    <input id="deadline-date" type="date">
-    <button class="btn btn-primary" type="submit" data-i18n="add">추가</button>
+  <h3>📅 <span data-i18n="schedMgmtTitle">일과표 관리</span></h3>
+  <p class="section-desc" data-i18n="descSchedMgmt">요일별 기본 일과표를 고치는 곳이에요. 바꾼 내용은 내일부터 적용돼요. 오늘 일정은 항목의 ✎로 따로 바꿔주세요.</p>
+  <div class="chips" id="sched-child-chips" role="group" aria-label="child">
+    <button type="button" class="chip is-on" data-schild="yerin">👧 예린</button>
+    <button type="button" class="chip" data-schild="ian">👦 예준</button>
+  </div>
+  <div class="chips" id="sched-day-chips" role="group" aria-label="weekday">
+    <button type="button" class="chip" data-sday="1">월</button>
+    <button type="button" class="chip" data-sday="2">화</button>
+    <button type="button" class="chip" data-sday="3">수</button>
+    <button type="button" class="chip" data-sday="4">목</button>
+    <button type="button" class="chip" data-sday="5">금</button>
+    <button type="button" class="chip" data-sday="6">토</button>
+    <button type="button" class="chip" data-sday="7">일</button>
+  </div>
+  <div id="sched-mgmt-list"></div>
+  <form id="sched-add-form" class="sched-add-form">
+    <input name="sf-title" type="text" placeholder="제목" maxlength="80" autocomplete="off">
+    <input name="sf-time" type="text" placeholder="시간 (예: 3:30)" maxlength="20" autocomplete="off">
+    <select name="sf-points" aria-label="점수">
+      <option value="0">0점 (체크만)</option>
+      <option value="1">1점</option>
+      <option value="2" selected>2점</option>
+      <option value="3">3점</option>
+    </select>
+    <button class="btn btn-primary" type="submit">추가</button>
   </form>
+
+  <button id="parent-exit-btn" class="btn parent-exit" type="button">🔓 <span data-i18n="parentExit">부모 모드 나가기</span></button>
 </section>
 
 <footer class="footer">© 2026 Young Ma Studio</footer>
 
-<script src="js/config.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/config.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

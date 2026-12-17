@@ -15,10 +15,11 @@ const CHILDREN = [
 
 const I18N = {
   ko: {
-    parentMode: "부모 모드", weatherSummary: "날씨 · 오늘 핵심", todayMenu: "오늘 메뉴",
+    parentMode: "부모 모드", parentExit: "부모 모드 나가기", weatherSummary: "날씨 · 오늘 핵심", todayMenu: "오늘 메뉴",
     menuEmpty: "아직 오늘 메뉴가 없어요. 부모 모드에서 올려주세요.",
-    todaySchedule: "오늘 일정", deadlines: "마감 D-day", deadlineEmpty: "등록된 마감이 없어요.",
-    deadlineTitlePh: "마감 이름", add: "추가", todayTasks: "오늘 할 일 · 공부",
+    todaySchedule: "오늘 일정", scheduleYerin: "예린 오늘 일정", scheduleIan: "예준 오늘 일정",
+    scheduleEmpty: "오늘은 일정이 없어요.",
+    todayTasks: "오늘 할 일 · 공부",
     quickInput: "한 줄 입력", catMenu: "오늘 메뉴", catYerin: "예린 할 일", catIan: "예준 할 일",
     easy: "쉬움", normal: "보통", hard: "어려움", checkOnly: "체크만", pts: "점",
     inputPh: "한 줄로 입력하세요", post: "올리기", parentPanel: "부모 모드",
@@ -31,7 +32,7 @@ const I18N = {
     demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
     pinPrompt: "부모 PIN을 입력하세요", pinWrong: "PIN이 틀렸어요.",
     summaryMenu: "오늘 메뉴 {n}개", summaryTasks: "할 일 {done}/{total} 완료",
-    summaryPending: "승인 대기 {n}건", summaryDeadline: "가장 가까운 마감: {title} {d}",
+    summaryPending: "승인 대기 {n}건",
     today: "오늘", tomorrow: "내일", daysLeft: "일 남음", daysAgo: "일 지남",
     noSchedule: "오늘은 일과표가 없어요.", balance: "잔고",
     edit: "편집", save: "저장", cancel: "취소",
@@ -43,19 +44,20 @@ const I18N = {
     descQuickInput: "오늘 메뉴나 오늘만 할 일을 한 줄로 올리는 곳이에요. 내일은 원래 일과표로 돌아가요.",
     descAdj: "보너스를 주거나 잘못 쌓인 포인트를 바로잡는 곳이에요. 사유를 적으면 아이 화면에도 그대로 보여요.",
     descAdjHistory: "부모가 더하거나 뺀 내역이에요.",
-    descDeadlineAdd: "숙제 마감이나 행사 날짜를 넣어두면 D-day로 보여요.",
-    deadlineAddTitle: "마감 추가",
     adjTitle: "부모 조정", adjHistoryTitle: "최근 조정 기록",
+    schedMgmtTitle: "일과표 관리",
+    descSchedMgmt: "요일별 기본 일과표를 고치는 곳이에요. 바꾼 내용은 내일부터 적용돼요. 오늘 일정은 항목의 ✎로 따로 바꿔주세요.",
     adjPlus: "보너스 +", adjMinus: "차감 −", adjReasonPh: "사유를 꼭 적어주세요",
     adjApply: "적용", adjEmpty: "조정 기록이 없어요.", adjLabel: "부모 조정",
     adjNeedReason: "사유를 입력하세요.", adjNeedPoints: "점수를 입력하세요.",
     adjOverBalance: "잔액보다 많이 차감할 수 없어요.", adjApplied: "조정했어요!",
   },
   en: {
-    parentMode: "Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Today's Menu",
+    parentMode: "Parent Mode", parentExit: "Exit Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Today's Menu",
     menuEmpty: "No menu yet today. Add it in Parent Mode.",
-    todaySchedule: "Today's Schedule", deadlines: "Deadlines D-day", deadlineEmpty: "No deadlines saved.",
-    deadlineTitlePh: "Deadline name", add: "Add", todayTasks: "Today's Tasks · Study",
+    todaySchedule: "Today's Schedule", scheduleYerin: "Ye-rin's Schedule Today", scheduleIan: "Ian's Schedule Today",
+    scheduleEmpty: "No schedule today.",
+    todayTasks: "Today's Tasks · Study",
     quickInput: "One-Line Input", catMenu: "Today's Menu", catYerin: "Ye-rin's Task", catIan: "Ian's Task",
     easy: "Easy", normal: "Normal", hard: "Hard", checkOnly: "Check only", pts: "pts",
     inputPh: "Type one line", post: "Post", parentPanel: "Parent Mode",
@@ -68,7 +70,7 @@ const I18N = {
     demoBanner: "Demo mode: saved on this device only. (Supabase not configured)",
     pinPrompt: "Enter parent PIN", pinWrong: "Wrong PIN.",
     summaryMenu: "{n} menu item(s) today", summaryTasks: "Tasks {done}/{total} done",
-    summaryPending: "{n} waiting for approval", summaryDeadline: "Next deadline: {title} {d}",
+    summaryPending: "{n} waiting for approval",
     today: "Today", tomorrow: "Tomorrow", daysLeft: "days left", daysAgo: "days ago",
     noSchedule: "No schedule today.", balance: "Balance",
     edit: "Edit", save: "Save", cancel: "Cancel",
@@ -80,9 +82,9 @@ const I18N = {
     descQuickInput: "Post today's menu or a one-day-only task in one line. Tomorrow the regular schedule returns.",
     descAdj: "Give a bonus or fix points added by mistake. The reason you write shows on your child's screen too.",
     descAdjHistory: "Points parents added or took away.",
-    descDeadlineAdd: "Add a homework deadline or event date and it shows as a D-day countdown.",
-    deadlineAddTitle: "Add a Deadline",
     adjTitle: "Parent Adjustment", adjHistoryTitle: "Recent Adjustments",
+    schedMgmtTitle: "Schedule Manager",
+    descSchedMgmt: "Edit the base weekday schedules here. Changes apply from tomorrow. For today's items, use the ✎ on each item instead.",
     adjPlus: "Bonus +", adjMinus: "Deduct −", adjReasonPh: "Reason (required)",
     adjApply: "Apply", adjEmpty: "No adjustments yet.", adjLabel: "Parent adjustment",
     adjNeedReason: "Please enter a reason.", adjNeedPoints: "Please enter points.",
@@ -135,9 +137,18 @@ function ddayLabel(dueStr, todayStr, t) {
   if (diff > 0) return { text: `D-${diff}`, soon: diff <= 3 };
   return { text: `D+${-diff}`, soon: false };
 }
+// "3:30", "6:20-6:50" 같은 시간 표기를 분으로 변환 (일과표 시간순 정렬용. 아이들 일과는 오후 기준)
+function timeToMinutes(label) {
+  const m = String(label || "").match(/(\d{1,2}):(\d{2})/);
+  if (!m) return 9999;
+  let h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h < 12) h += 12;
+  return h * 60 + min;
+}
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr };
+  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr, timeToMinutes };
 }
 
 /* ---------- 저장소: 데모(localStorage) ---------- */
@@ -150,14 +161,48 @@ class DemoStore {
     try { raw = localStorage.getItem(DEMO_KEY); } catch { raw = null; }
     if (raw) { this.data = JSON.parse(raw); }
     if (!this.data || !Array.isArray(this.data.schedules)) {
-      this.data = { schedules: seedRows || [], menus: [], tasks: [], ledger: [], payouts: [], deadlines: [], adjustments: [], seq: 1 };
+      this.data = { schedules: [], menus: [], tasks: [], ledger: [], payouts: [], deadlines: [], adjustments: [], seq: 1 };
+      this.data.schedules = (seedRows || []).map(r => ({ id: this.nextId(), ...r }));
       this.save();
     }
     if (!Array.isArray(this.data.adjustments)) { this.data.adjustments = []; this.save(); }
+    // 일과표 항목에 id가 없으면 부여 (일과표 관리의 편집/삭제 식별용)
+    if (this.data.schedules.some(s => s.id == null)) {
+      for (const s of this.data.schedules) if (s.id == null) s.id = this.nextId();
+      this.save();
+    }
   }
   save() { try { localStorage.setItem(DEMO_KEY, JSON.stringify(this.data)); } catch {} }
   nextId() { return this.data.seq++; }
   async getSchedules(weekday) { return this.data.schedules.filter(s => s.weekday === weekday).sort((a, b) => a.sort - b.sort); }
+  // 일과표 관리: 같은 아이·요일 그룹의 sort를 시간순으로 다시 매깁니다.
+  reindexSchedules(child, weekday) {
+    const group = this.data.schedules.filter(s => s.child === child && s.weekday === weekday)
+      .sort((a, b) => timeToMinutes(a.time_label) - timeToMinutes(b.time_label) || a.sort - b.sort);
+    group.forEach((s, i) => { s.sort = i + 1; });
+  }
+  async addSchedule(row) {
+    const item = { id: this.nextId(), category: row.points > 0 ? "study" : "routine", sort: 0, ...row };
+    this.data.schedules.push(item);
+    this.reindexSchedules(row.child, row.weekday);
+    this.save();
+    return item;
+  }
+  async updateSchedule(id, fields) {
+    const s = this.data.schedules.find(x => x.id === id);
+    if (s) {
+      Object.assign(s, fields);
+      s.category = s.points > 0 ? "study" : "routine";
+      this.reindexSchedules(s.child, s.weekday);
+      this.save();
+    }
+  }
+  async deleteSchedule(id) {
+    const s = this.data.schedules.find(x => x.id === id);
+    this.data.schedules = this.data.schedules.filter(x => x.id !== id);
+    if (s) this.reindexSchedules(s.child, s.weekday);
+    this.save();
+  }
   async getTasks(dateStr) { return this.data.tasks.filter(t => t.date === dateStr); }
   async insertTasks(rows) {
     for (const r of rows) {
@@ -216,6 +261,35 @@ class SupaStore {
   async init() {}
   async getSchedules(weekday) {
     return this.req(`weekday_schedules?weekday=eq.${weekday}&order=sort.asc`);
+  }
+  // 일과표 관리: 추가/수정 시 같은 아이·요일 그룹의 sort를 시간순으로 재정렬합니다.
+  async addSchedule(row) {
+    const group = (await this.getSchedules(row.weekday)).filter(s => s.child === row.child);
+    const item = { child: row.child, weekday: row.weekday, time_label: row.time_label, title: row.title, points: row.points, category: row.points > 0 ? "study" : "routine", sort: 0 };
+    const ordered = [...group, item].sort((a, b) => timeToMinutes(a.time_label) - timeToMinutes(b.time_label) || (a.sort || 0) - (b.sort || 0));
+    item.sort = ordered.indexOf(item) + 1;
+    const out = await this.req("weekday_schedules", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(item) });
+    for (const s of group) {
+      const idx = ordered.indexOf(s) + 1;
+      if (idx !== s.sort) await this.req(`weekday_schedules?id=eq.${s.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ sort: idx }) });
+    }
+    return out && out[0];
+  }
+  async updateSchedule(id, fields) {
+    const rows = await this.req(`weekday_schedules?id=eq.${id}`);
+    const cur = rows && rows[0];
+    if (!cur) return;
+    const next = { title: fields.title, time_label: fields.time_label, points: fields.points, category: fields.points > 0 ? "study" : "routine" };
+    await this.req(`weekday_schedules?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(next) });
+    const group = (await this.getSchedules(cur.weekday)).filter(s => s.child === cur.child);
+    const ordered = [...group].sort((a, b) => timeToMinutes(a.time_label) - timeToMinutes(b.time_label) || (a.sort || 0) - (b.sort || 0));
+    for (const s of ordered) {
+      const idx = ordered.indexOf(s) + 1;
+      if (idx !== s.sort) await this.req(`weekday_schedules?id=eq.${s.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ sort: idx }) });
+    }
+  }
+  async deleteSchedule(id) {
+    await this.req(`weekday_schedules?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   }
   async getTasks(dateStr) { return this.req(`tasks?task_date=eq.${dateStr}&order=id.asc`); }
   async insertTasks(rows) {
@@ -284,6 +358,9 @@ let inputCat = "menu";
 let inputDiff = 2;
 let editingTaskId = null; // 부모 모드에서 인라인 편집 중인 오늘 항목 id
 let adjSign = { yerin: 1, ian: 1 }; // 부모 조정 폼의 +/- 토글 상태 (아이별)
+let schedChild = "yerin";           // 일과표 관리: 선택된 아이
+let schedWeekday = null;            // 일과표 관리: 선택된 요일 (null이면 오늘 요일)
+let editingSchedId = null;          // 일과표 관리: 편집 중인 항목 id
 let parentUnlocked = false;
 try { parentUnlocked = sessionStorage.getItem("fd_parent") === "1"; } catch {}
 
@@ -410,6 +487,65 @@ function weatherText(code) {
   return hit ? { emoji: hit[1], text: hit[2] } : { emoji: "🌤️", text: "" };
 }
 
+/* ---------- 일과표 관리 (부모 모드) ---------- */
+async function renderSchedMgmt() {
+  const list = $("#sched-mgmt-list");
+  if (!list || !store) return;
+  if (schedWeekday == null) schedWeekday = todayInfo().weekday;
+  document.querySelectorAll("#sched-child-chips .chip").forEach(ch => ch.classList.toggle("is-on", ch.dataset.schild === schedChild));
+  document.querySelectorAll("#sched-day-chips .chip").forEach(ch => ch.classList.toggle("is-on", Number(ch.dataset.sday) === schedWeekday));
+  if (!parentUnlocked) { list.innerHTML = ""; return; }
+  const rows = (await store.getSchedules(schedWeekday)).filter(s => s.child === schedChild)
+    .sort((a, b) => timeToMinutes(a.time_label) - timeToMinutes(b.time_label) || a.sort - b.sort);
+  list.innerHTML = rows.length ? rows.map(s => {
+    if (editingSchedId === s.id) {
+      const opts = [0, 1, 2, 3].map(p => `<option value="${p}" ${p === s.points ? "selected" : ""}>${p}${t("pts")}</option>`).join("");
+      return `<form class="edit-form" data-sched-form="${s.id}">
+          <input name="sf-title" type="text" value="${escapeHtml(s.title)}" placeholder="${t("editTitlePh")}" maxlength="80" autocomplete="off">
+          <input name="sf-time" type="text" value="${escapeHtml(s.time_label || "")}" placeholder="${t("editTimePh")}" maxlength="20" autocomplete="off">
+          <label class="edit-pts">${t("editPtsLabel")} <select name="sf-points">${opts}</select></label>
+          <span class="edit-actions">
+            <button class="btn btn-small btn-ok" type="submit">${t("save")}</button>
+            <button class="btn btn-small" type="button" data-sched-cancel="1">${t("cancel")}</button>
+          </span>
+        </form>`;
+    }
+    return `<div class="sched-mgmt-row">
+        <span class="time">${escapeHtml(s.time_label || "")}</span>
+        <span class="title">${escapeHtml(s.title)}</span>
+        <span class="pts-badge ${s.points ? "" : "zero"}">${s.points ? s.points + t("pts") : "✓"}</span>
+        <span class="task-actions"><button type="button" class="btn btn-small" data-sched-edit="${s.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-sched-del="${s.id}" title="삭제">✕</button></span>
+      </div>`;
+  }).join("") : `<p class="empty">${t("scheduleEmpty")}</p>`;
+
+  list.querySelectorAll("[data-sched-edit]").forEach(el => el.addEventListener("click", () => {
+    editingSchedId = Number(el.dataset.schedEdit);
+    renderSchedMgmt();
+  }));
+  list.querySelectorAll("[data-sched-del]").forEach(el => el.addEventListener("click", async () => {
+    const id = Number(el.dataset.schedDel);
+    if (editingSchedId === id) editingSchedId = null;
+    await store.deleteSchedule(id); // 원본 일과표에서 삭제. 오늘 이미 만들어진 항목은 그대로.
+    renderSchedMgmt();
+  }));
+  list.querySelectorAll("[data-sched-cancel]").forEach(el => el.addEventListener("click", () => {
+    editingSchedId = null;
+    renderSchedMgmt();
+  }));
+  list.querySelectorAll("[data-sched-form]").forEach(f => f.addEventListener("submit", async e => {
+    e.preventDefault();
+    const title = f.querySelector("[name='sf-title']").value.trim();
+    if (!title) return;
+    const time_label = f.querySelector("[name='sf-time']").value.trim();
+    let points = Number(f.querySelector("[name='sf-points']").value);
+    if (!Number.isFinite(points)) points = 0;
+    points = Math.min(3, Math.max(0, Math.round(points)));
+    await store.updateSchedule(Number(f.dataset.schedForm), { title, time_label, points });
+    editingSchedId = null;
+    renderSchedMgmt();
+  }));
+}
+
 async function renderAll() {
   const { dateStr, weekday } = todayInfo();
   const days = lang === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["월", "화", "수", "목", "금", "토", "일"];
@@ -417,7 +553,6 @@ async function renderAll() {
 
   const tasks = await ensureTodayTasks();
   const menus = await store.getMenus(dateStr);
-  const deadlines = await store.getDeadlines();
   const bal = await balances();
 
   // 메뉴
@@ -425,29 +560,15 @@ async function renderAll() {
   menuList.innerHTML = menus.map(m => `<li>🍽️ ${escapeHtml(m.text)}${parentUnlocked ? ` <button class="btn btn-small" data-del-menu="${m.id}" title="삭제">✕</button>` : ""}</li>`).join("");
   $("#menu-empty").hidden = menus.length > 0;
 
-  // 일정: 오늘 일과표 타임라인 (완료 항목은 흐리게)
-  const schedBody = $("#schedule-body");
-  if (weekday <= 5) {
-    let html = `<div class="sched-cols">`;
-    for (const c of CHILDREN) {
-      const items = tasks.filter(x => x.child === c.key && x.source === "schedule");
-      html += `<div><h3>${c.emoji} ${childName(c.key)}</h3>` +
-        items.map(x => `<div class="sched-item ${x.status === "done" ? "is-done" : ""}"><span class="t">${escapeHtml(x.time_label || "")}</span><span>${escapeHtml(x.title)}</span></div>`).join("") +
-        `</div>`;
-    }
-    schedBody.innerHTML = html + `</div>`;
-  } else {
-    schedBody.innerHTML = `<p class="empty">${t("noSchedule")}</p>`;
+  // 일정: 아이별 타일 (오늘 일과표 타임라인, 완료 항목은 흐리게)
+  for (const c of CHILDREN) {
+    const schedBody = $(`#schedule-${c.key}`);
+    if (!schedBody) continue;
+    const items = weekday <= 5 ? tasks.filter(x => x.child === c.key && x.source === "schedule") : [];
+    schedBody.innerHTML = items.length
+      ? items.map(x => `<div class="sched-item ${x.status === "done" ? "is-done" : ""}"><span class="t">${escapeHtml(x.time_label || "")}</span><span>${escapeHtml(x.title)}</span></div>`).join("")
+      : `<p class="empty">${t("scheduleEmpty")}</p>`;
   }
-
-  // 마감
-  const dl = $("#deadline-list");
-  dl.innerHTML = deadlines.map(d => {
-    const dd = ddayLabel(d.due_date, dateStr, t);
-    return `<li><span class="dday ${dd.soon ? "soon" : ""}">${dd.text}</span>${escapeHtml(d.title)} <span class="weather-sub">(${d.due_date})</span>${parentUnlocked ? ` <button class="btn btn-small" data-del-deadline="${d.id}">✕</button>` : ""}</li>`;
-  }).join("");
-  $("#deadline-empty").hidden = deadlines.length > 0;
-  // 마감 추가 폼은 부모 패널 안에 있어 부모 모드에서만 보입니다.
 
   // 지갑 (최근 부모 조정이 있으면 아이 화면에도 표시: 몰래 조정 방지)
   $("#wallets").innerHTML = CHILDREN.map(c => {
@@ -489,6 +610,8 @@ async function renderAll() {
     return `<div class="kid-col"><h3>${c.emoji} ${childName(c.key)}</h3>${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
 
+  syncParentBtn();
+
   // 부모 패널의 일정 변경 안내 (마감 없음: 언제든 변경 가능)
   const anytimeNote = $("#edit-anytime-note");
   if (anytimeNote) {
@@ -503,10 +626,6 @@ async function renderAll() {
   sums.push(t("summaryMenu").replace("{n}", menus.length));
   if (tasks.length) sums.push(t("summaryTasks").replace("{done}", doneCount).replace("{total}", tasks.length));
   if (pending.length) sums.push(t("summaryPending").replace("{n}", pending.length));
-  if (deadlines.length) {
-    const d0 = deadlines[0];
-    sums.push(t("summaryDeadline").replace("{title}", d0.title).replace("{d}", ddayLabel(d0.due_date, dateStr, t).text));
-  }
   $("#summary-list").innerHTML = sums.map(s => `<li>${escapeHtml(s)}</li>`).join("");
 
   // 부모 패널
@@ -554,11 +673,12 @@ async function renderAll() {
     `<li>${childName(a.child)} · <b>${fmtAdjPoints(a.points)}</b> · ${escapeHtml(a.reason)} <span class="weather-sub">(${adjDateStr(a)})</span></li>`).join("");
   $("#adjust-empty").hidden = adjDesc.length > 0;
 
+  await renderSchedMgmt();
+
   document.querySelectorAll("[data-task]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.task))));
   document.querySelectorAll("[data-approve]").forEach(el => el.addEventListener("click", () => onApprove(Number(el.dataset.approve))));
   document.querySelectorAll("[data-reject]").forEach(el => el.addEventListener("click", () => onReject(Number(el.dataset.reject))));
   document.querySelectorAll("[data-payout]").forEach(el => el.addEventListener("click", () => onPayout(el.dataset.payout)));
-  document.querySelectorAll("[data-del-deadline]").forEach(el => el.addEventListener("click", async () => { await store.deleteDeadline(Number(el.dataset.delDeadline)); renderAll(); }));
   document.querySelectorAll("[data-del-menu]").forEach(el => el.addEventListener("click", async () => { await store.deleteMenu(Number(el.dataset.delMenu)); renderAll(); }));
   document.querySelectorAll("[data-del-task]").forEach(el => el.addEventListener("click", async () => { await onDeleteTask(Number(el.dataset.delTask)); }));
   document.querySelectorAll("[data-edit-task]").forEach(el => el.addEventListener("click", () => {
@@ -677,18 +797,33 @@ async function onAdjust(child, form) {
 
 function flash(el, msg) { el.textContent = msg; setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600); }
 
+function syncParentBtn() {
+  const btn = $("#parent-btn");
+  if (!btn) return;
+  btn.innerHTML = parentUnlocked
+    ? `🔓 <span>${t("parentExit")}</span>`
+    : `🔒 <span>${t("parentMode")}</span>`;
+}
+function lockParent() {
+  parentUnlocked = false;
+  editingTaskId = null;
+  editingSchedId = null;
+  try { sessionStorage.removeItem("fd_parent"); } catch {}
+  $("#parent-panel").hidden = true;
+  $("#pin-panel").hidden = true;
+  syncParentBtn();
+  renderAll();
+}
+
 function bindUI() {
   $("#parent-btn").addEventListener("click", () => {
-    if (parentUnlocked) {
-      parentUnlocked = false;
-      editingTaskId = null;
-      try { sessionStorage.removeItem("fd_parent"); } catch {}
-      $("#parent-panel").hidden = true; renderAll(); return;
-    }
+    if (parentUnlocked) { lockParent(); return; }
     const pp = $("#pin-panel");
     pp.hidden = !pp.hidden;
     if (!pp.hidden) { const inp = $("#pin-input"); if (inp) inp.focus(); }
   });
+  const exitBtn = $("#parent-exit-btn");
+  if (exitBtn) exitBtn.addEventListener("click", lockParent);
   if (parentUnlocked) $("#parent-panel").hidden = false;
 
   $("#pin-form").addEventListener("submit", e => {
@@ -699,7 +834,7 @@ function bindUI() {
     try { sessionStorage.setItem("fd_parent", "1"); } catch {}
     $("#pin-panel").hidden = true;
     $("#pin-input").value = "";
-    $("#parent-panel").hidden = false; renderAll();
+    $("#parent-panel").hidden = false; syncParentBtn(); renderAll();
   });
 
   document.querySelectorAll("#cat-chips .chip").forEach(ch => ch.addEventListener("click", () => {
@@ -727,15 +862,33 @@ function bindUI() {
     renderAll();
   });
 
-  $("#deadline-form").addEventListener("submit", async e => {
+  // 일과표 관리: 아이·요일 칩과 추가 폼
+  document.querySelectorAll("#sched-child-chips .chip").forEach(ch => ch.addEventListener("click", () => {
+    schedChild = ch.dataset.schild;
+    editingSchedId = null;
+    renderSchedMgmt();
+  }));
+  document.querySelectorAll("#sched-day-chips .chip").forEach(ch => ch.addEventListener("click", () => {
+    schedWeekday = Number(ch.dataset.sday);
+    editingSchedId = null;
+    renderSchedMgmt();
+  }));
+  const schedAddForm = $("#sched-add-form");
+  if (schedAddForm) schedAddForm.addEventListener("submit", async e => {
     e.preventDefault();
     if (!parentUnlocked) return;
-    const title = $("#deadline-title").value.trim();
-    const due = $("#deadline-date").value;
-    if (!title || !due) return;
-    await store.addDeadline(title, due);
-    $("#deadline-title").value = ""; $("#deadline-date").value = "";
-    renderAll();
+    const titleEl = schedAddForm.querySelector("[name='sf-title']");
+    const timeEl = schedAddForm.querySelector("[name='sf-time']");
+    const title = titleEl.value.trim();
+    if (!title) return;
+    const time_label = timeEl.value.trim();
+    let points = Number(schedAddForm.querySelector("[name='sf-points']").value);
+    if (!Number.isFinite(points)) points = 0;
+    points = Math.min(3, Math.max(0, Math.round(points)));
+    if (schedWeekday == null) schedWeekday = todayInfo().weekday;
+    await store.addSchedule({ child: schedChild, weekday: schedWeekday, title, time_label, points });
+    titleEl.value = ""; timeEl.value = "";
+    renderSchedMgmt();
   });
 }
 

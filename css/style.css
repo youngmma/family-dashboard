@@ -44,7 +44,8 @@ body {
 .tile-weather   { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
 .tile-menu      { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
 .tile-schedule  { --tile-bg: #f1ecff; --tile-accent: #a78bfa; }
-.tile-deadlines { --tile-bg: #ffeef7; --tile-accent: #f472b6; }
+.tile-schedule-yerin { --tile-bg: #fcecf7; --tile-accent: #d8a7e8; }
+.tile-schedule-ian   { --tile-bg: #e9f0fe; --tile-accent: #a5b8f3; }
 .tile-tasks     { --tile-bg: #ecfdf1; --tile-accent: #4ade80; }
 .tile h2 { margin: 0 0 12px; font-size: 1.45rem; font-weight: 800; }
 .plain-list { list-style: none; margin: 0; padding: 0; }
@@ -74,17 +75,10 @@ body {
 .summary-list { margin: 10px 0 0; padding-left: 20px; font-size: 1.08rem; font-weight: 600; }
 .summary-list li { padding: 2px 0; }
 
-.sched-cols { display: grid; gap: 12px; grid-template-columns: 1fr; }
-@media (min-width: 560px) { .sched-cols { grid-template-columns: 1fr 1fr; } }
-.sched-cols h3, .kid-col h3 { margin: 0 0 8px; font-size: 1.2rem; font-weight: 800; }
+.kid-col h3 { margin: 0 0 8px; font-size: 1.2rem; font-weight: 800; }
 .sched-item { display: flex; gap: 8px; padding: 3px 0; font-size: 1.02rem; }
 .sched-item .t { color: var(--muted); min-width: 74px; }
 .sched-item.is-done { opacity: .45; text-decoration: line-through; }
-
-.dday { font-weight: 800; color: var(--accent); margin-right: 8px; }
-.dday.soon { color: #dc2626; }
-.deadline-form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.deadline-form input { flex: 1 1 130px; padding: 10px; font-size: 1rem; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
 
 .wallets { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .wallet {
@@ -189,3 +183,103 @@ body {
 .adj-controls input[name="adj-reason"] { flex: 1 1 180px; padding: 10px; font-size: 1.05rem; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
 .adjust-card .input-msg { margin-top: 6px; }
 .footer { text-align: center; color: #7c8aa5; padding: 22px 0 8px; font-size: .9rem; }
+
+.parent-exit { width: 100%; margin-top: 20px; font-size: 1.15rem; }
+
+/* 일과표 관리 */
+.sched-mgmt-row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px dashed var(--line); font-size: 1.08rem; }
+.sched-mgmt-row .time { color: var(--muted); font-weight: 600; min-width: 70px; }
+.sched-mgmt-row .title { flex: 1; font-weight: 600; }
+.sched-mgmt-row .task-actions { flex-direction: row; }
+.sched-mgmt-row .pts-badge {
+  background: linear-gradient(135deg, #fde047, #fbbf24); color: #713f12; border-radius: 999px;
+  padding: 4px 12px; font-weight: 800; font-size: .95rem; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(245, 158, 11, .45);
+}
+.sched-mgmt-row .pts-badge::before { content: "★ "; }
+.sched-mgmt-row .pts-badge.zero { background: #cbd5e1; color: #475569; box-shadow: none; }
+.sched-mgmt-row .pts-badge.zero::before { content: ""; }
+.sched-add-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sched-add-form input {
+  flex: 1 1 130px; padding: 10px; font-size: 1.05rem; border: 2px solid var(--line);
+  border-radius: 14px; background: var(--card); color: var(--ink); min-width: 0;
+}
+.sched-add-form select {
+  padding: 9px; font-size: 1rem; border: 2px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink);
+}
+
+/* ---------- 부모 패널: 보드를 밀지 않는 오버레이 (자체 스크롤) ---------- */
+#pin-panel {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(430px, 94vw); max-height: 92dvh; overflow-y: auto;
+  z-index: 60; margin-top: 0; -webkit-overflow-scrolling: touch;
+}
+#parent-panel {
+  position: fixed; inset: 10px; overflow-y: auto;
+  z-index: 55; margin-top: 0; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+}
+@media (min-width: 1000px) {
+  #parent-panel { left: 50%; right: auto; width: 960px; transform: translateX(-50%); }
+}
+
+/* ---------- 한 화면 고정 (태블릿 가로 우선, 폰 세로는 자연 스크롤 유지) ---------- */
+@media (min-width: 760px) {
+  body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar, .mode-banner { flex: none; }
+  .grid {
+    flex: 1 1 auto; min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+  .footer { flex: none; padding: 8px 0 2px; }
+  .tile { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .tile > h2 { flex: none; }
+  /* 넘치는 타일은 타일 안에서만 스크롤 */
+  .tile-weather { overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .tile-weather > * { flex: none; }
+  #menu-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  #schedule-yerin, #schedule-ian {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+  }
+  .wallets { flex: none; }
+  .kids { flex: 1 1 auto; min-height: 0; }
+  .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  /* 좁은 높이에서도 한 화면에 들어오도록 살짝 압축 */
+  .tile { padding: 14px 16px; }
+  .tile h2 { font-size: 1.3rem; margin-bottom: 8px; }
+  .wx-temp { font-size: 2.7rem; }
+  .wx-emoji { font-size: 2.6rem; }
+  .fc-cell { padding: 6px 2px; }
+  .fc-emoji { font-size: 1.6rem; }
+  .task { min-height: 54px; padding: 10px 12px; margin: 5px 0; }
+}
+
+/* ---------- 모바일 (아이폰 세로): 1열, 가로 스크롤 없음, 터치 영역 확보. 페이지 스크롤은 허용 ---------- */
+@media (max-width: 759px) {
+  body { padding: 10px; overflow-x: hidden; }
+  .topbar h1 { font-size: 1.55rem; }
+  .today-line { font-size: 1rem; }
+  .tile { padding: 14px; min-width: 0; }
+  .btn-small { min-height: 44px; padding: 8px 14px; }
+  .task-actions .btn { min-width: 44px; min-height: 44px; }
+  .task .time { min-width: 56px; }
+  /* 5일 예보 칸 축소 (깨짐 방지) */
+  .weather-forecast { gap: 4px; }
+  .fc-cell { padding: 6px 0; border-radius: 12px; }
+  .fc-label { font-size: .8rem; }
+  .fc-date { font-size: .66rem; }
+  .fc-emoji { font-size: 1.35rem; line-height: 1.2; }
+  .fc-temps { font-size: .85rem; }
+  .wx-temp { font-size: 2.6rem; }
+  .wx-emoji { font-size: 2.4rem; }
+  .wx-now { gap: 10px; }
+  /* 부모 패널: 화면 꽉 채움 + 입력 확대 방지 */
+  #parent-panel { inset: 0; border-radius: 0; border: none; }
+  .parent-panel input, .parent-panel select { font-size: 16px; }
+  #pin-input { font-size: 16px; }
+  .chip { min-height: 48px; padding: 10px 14px; }
+  .adj-controls input[name="adj-points"] { width: 80px; }
+  .sched-mgmt-row .time { min-width: 56px; }
+  .sched-add-form input { flex-basis: 110px; }
+}
