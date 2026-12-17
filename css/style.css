@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
 :root {
-  color-scheme: light; /* 아이들 보드는 기기 다크모드와 무관하게 항상 밝은 테마 */
+  color-scheme: only light; /* 아이들 보드는 기기 다크모드와 무관하게 항상 밝은 테마 */
   --bg: #fff7e6; --card: #ffffff; --ink: #26314d; --muted: #64748b;
   --accent: #2563eb; --accent2: #f59e0b; --ok: #22a355; --line: #e7e0cf;
   --radius: 26px;
