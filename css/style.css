@@ -108,6 +108,26 @@ body {
 .task.is-done .title { text-decoration: line-through; }
 .task .state { font-size: .92rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
 
+/* 오늘 항목 편집 (부모 모드) */
+.task-row { display: flex; gap: 8px; align-items: stretch; }
+.task-row .task { flex: 1; }
+.task-actions { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.edit-note { font-size: 1rem; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
+.edit-form {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%;
+  padding: 12px; margin: 7px 0; border: 2px solid var(--accent); border-radius: 20px; background: #fff8e6;
+}
+.edit-form input[type="text"] {
+  flex: 1 1 140px; padding: 10px; font-size: 1.05rem; border: 2px solid var(--line);
+  border-radius: 14px; background: var(--card); color: var(--ink);
+}
+.edit-form .edit-pts { font-size: 1rem; font-weight: 700; }
+.edit-form select {
+  padding: 9px; font-size: 1rem; border: 2px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink);
+}
+.edit-form .edit-actions { display: flex; gap: 6px; margin-left: auto; }
+
 .quick-input {
   margin-top: 16px; background: #fff8e6; border: 3px solid var(--accent);
   border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);

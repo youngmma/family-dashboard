@@ -34,6 +34,10 @@ const I18N = {
     summaryPending: "승인 대기 {n}건", summaryDeadline: "가장 가까운 마감: {title} {d}",
     today: "오늘", tomorrow: "내일", daysLeft: "일 남음", daysAgo: "일 지남",
     noSchedule: "오늘은 일과표가 없어요.", balance: "잔고",
+    edit: "편집", save: "저장", cancel: "취소",
+    editTitlePh: "제목", editTimePh: "시간 (예: 3:30)", editPtsLabel: "점수",
+    editOpen: "오늘 일정 변경 마감 {time} (첫 일정 30분 전)",
+    editClosed: "오늘 일정 변경 마감 (첫 일정 30분 전)",
   },
   en: {
     parentMode: "Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Today's Menu",
@@ -55,6 +59,10 @@ const I18N = {
     summaryPending: "{n} waiting for approval", summaryDeadline: "Next deadline: {title} {d}",
     today: "Today", tomorrow: "Tomorrow", daysLeft: "days left", daysAgo: "days ago",
     noSchedule: "No schedule today.", balance: "Balance",
+    edit: "Edit", save: "Save", cancel: "Cancel",
+    editTitlePh: "Title", editTimePh: "Time (e.g. 3:30)", editPtsLabel: "Points",
+    editOpen: "Today's schedule edits close at {time} (30 min before the first item)",
+    editClosed: "Today's schedule edits are closed (30 min before the first item)",
   },
 };
 
@@ -97,6 +105,45 @@ function mondayOfWeekStr(dateStr) {
   d.setDate(d.getDate() - shift);
   return dateToStr(d);
 }
+// time_label 의 시작 시각을 자정 기준 분으로 변환. 못 읽으면 null.
+// 일과표 라벨은 '3:30', '6:20-6:50' 같은 12시간 표기 (오후 기준) 입니다.
+// '오후 3:30' / '3:30 PM' 표기가 있으면 그 표기를 우선합니다.
+function parseTimeLabelStart(label) {
+  if (!label) return null;
+  const s = String(label).trim();
+  const m = s.match(/(\d{1,2})(?::(\d{2}))?/);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = m[2] ? Number(m[2]) : 0;
+  if (h > 24 || min > 59) return null;
+  const isAM = /오전|AM/i.test(s), isPM = /오후|PM/i.test(s);
+  if (isAM) { if (h === 12) h = 0; }
+  else if (isPM) { if (h < 12) h += 12; }
+  else if (h >= 1 && h <= 11) h += 12; // 표기 없으면 오후로 간주 ('3:30' → 15:30)
+  return h * 60 + min;
+}
+
+// 분(자정 기준)을 '오후 2:30' 형식으로
+function formatTimeKo(minutes) {
+  const h24 = Math.floor(minutes / 60), min = minutes % 60;
+  const ap = h24 < 12 ? "오전" : "오후";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${ap} ${h12}:${pad2(min)}`;
+}
+
+// 오늘 일정 변경 마감 계산: 일정 항목(source='schedule') 중 가장 이른 시작 시각 - 30분.
+// 일정 항목이 없으면 hasSchedule=false (마감 없음). now는 todayInfo()의 now(Date) 기준.
+function editCutoff(tasks, now) {
+  const starts = (tasks || [])
+    .filter(x => x.source === "schedule")
+    .map(x => parseTimeLabelStart(x.time_label))
+    .filter(v => v !== null);
+  if (!starts.length) return { hasSchedule: false, locked: false, cutoffMinutes: null };
+  const cutoffMinutes = Math.min(...starts) - 30;
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return { hasSchedule: true, locked: nowMinutes >= cutoffMinutes, cutoffMinutes };
+}
+
 function ddayLabel(dueStr, todayStr, t) {
   const diff = Math.round((new Date(dueStr + "T12:00:00") - new Date(todayStr + "T12:00:00")) / 86400000);
   if (diff === 0) return { text: "D-Day", soon: true };
@@ -105,7 +152,7 @@ function ddayLabel(dueStr, todayStr, t) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr };
+  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr, parseTimeLabelStart, formatTimeKo, editCutoff };
 }
 
 /* ---------- 저장소: 데모(localStorage) ---------- */
@@ -140,6 +187,10 @@ class DemoStore {
   }
   async setTaskStatus(id, status) {
     const t = this.data.tasks.find(x => x.id === id); if (t) { t.status = status; this.save(); }
+  }
+  async updateTask(id, fields) {
+    const t = this.data.tasks.find(x => x.id === id);
+    if (t) { Object.assign(t, fields); this.save(); }
   }
   async getMenus(dateStr) { return this.data.menus.filter(m => m.date === dateStr); }
   async addMenu(dateStr, text) { this.data.menus.push({ id: this.nextId(), date: dateStr, text }); this.save(); }
@@ -197,6 +248,10 @@ class SupaStore {
   async setTaskStatus(id, status) {
     await this.req(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status }) });
   }
+  async updateTask(id, fields) {
+    await this.req(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ title: fields.title, time_label: fields.time_label, points: fields.points }) });
+  }
   async getMenus(dateStr) {
     const rows = await this.req(`menus?menu_date=eq.${dateStr}&order=id.asc`);
     return rows.map(r => ({ id: r.id, date: r.menu_date, text: r.text }));
@@ -228,6 +283,7 @@ let store = null;
 const lang = "ko"; // 한글 전용 (토글 없음)
 let inputCat = "menu";
 let inputDiff = 2;
+let editingTaskId = null; // 부모 모드에서 인라인 편집 중인 오늘 항목 id
 let parentUnlocked = false;
 try { parentUnlocked = sessionStorage.getItem("fd_parent") === "1"; } catch {}
 
@@ -356,20 +412,54 @@ async function renderAll() {
       <div class="cash">${t("cashValue")} $${cash.total.toFixed(2)} · ${t("weekEarned")} ${b.week}${t("pts")}</div></div>`;
   }).join("");
 
+  // 오늘 일정 변경 마감 (첫 일정 30분 전). 일정 항목이 없는 날은 마감 없음.
+  const cutoff = editCutoff(tasks, now);
+  const canEditToday = parentUnlocked && !cutoff.locked;
+
   // 체크리스트
   $("#kids").innerHTML = CHILDREN.map(c => {
     const items = tasks.filter(x => x.child === c.key);
     const rows = items.map(x => {
+      // 편집·삭제: 부모 모드 + 마감 전 + 아직 시작 안 한(todo) 항목만. 일정·입력 항목 모두 오늘분만 대상.
+      const editable = canEditToday && x.status === "todo";
+      if (editingTaskId === x.id && editable) {
+        const opts = [0, 1, 2, 3].map(p => `<option value="${p}" ${p === x.points ? "selected" : ""}>${p}${t("pts")}</option>`).join("");
+        return `<form class="edit-form" data-edit-form="${x.id}">
+          <input name="ef-title" type="text" value="${escapeHtml(x.title)}" placeholder="${t("editTitlePh")}" maxlength="80" autocomplete="off">
+          <input name="ef-time" type="text" value="${escapeHtml(x.time_label || "")}" placeholder="${t("editTimePh")}" maxlength="20" autocomplete="off">
+          <label class="edit-pts">${t("editPtsLabel")} <select name="ef-points">${opts}</select></label>
+          <span class="edit-actions">
+            <button class="btn btn-small btn-ok" type="submit">${t("save")}</button>
+            <button class="btn btn-small" type="button" data-edit-cancel="1">${t("cancel")}</button>
+          </span>
+        </form>`;
+      }
       const state = x.status === "pending" ? t("statePending") : x.status === "done" ? t("stateDone") : "";
-      return `<button type="button" class="task ${x.status === "pending" ? "is-pending" : ""} ${x.status === "done" ? "is-done" : ""}" data-task="${x.id}" ${x.status === "done" ? "disabled" : ""}>
+      return `<div class="task-row"><button type="button" class="task ${x.status === "pending" ? "is-pending" : ""} ${x.status === "done" ? "is-done" : ""}" data-task="${x.id}" ${x.status === "done" ? "disabled" : ""}>
         <span class="time">${escapeHtml(x.time_label || "")}</span>
         <span class="title">${escapeHtml(x.title)}</span>
         <span class="state">${state}</span>
         <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
-      </button>${parentUnlocked && x.source === "input" ? `<button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button>` : ""}`;
+      </button>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
     }).join("");
     return `<div class="kid-col"><h3>${c.emoji} ${childName(c.key)}</h3>${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
+
+  // 일정 변경 마감 안내: 타일(잠긴 뒤) + 부모 패널(마감 시각/마감 안내)
+  const tileNote = $("#edit-note");
+  if (tileNote) {
+    tileNote.hidden = !(cutoff.hasSchedule && cutoff.locked);
+    if (cutoff.hasSchedule && cutoff.locked) tileNote.textContent = "🔒 " + t("editClosed");
+  }
+  const panelNote = $("#edit-cutoff-note");
+  if (panelNote) {
+    panelNote.hidden = !(parentUnlocked && cutoff.hasSchedule);
+    if (parentUnlocked && cutoff.hasSchedule) {
+      panelNote.textContent = cutoff.locked
+        ? "🔒 " + t("editClosed")
+        : "🕒 " + t("editOpen").replace("{time}", formatTimeKo(cutoff.cutoffMinutes));
+    }
+  }
 
   // 핵심 요약
   const doneCount = tasks.filter(x => x.status === "done").length;
@@ -411,7 +501,16 @@ async function renderAll() {
   document.querySelectorAll("[data-payout]").forEach(el => el.addEventListener("click", () => onPayout(el.dataset.payout)));
   document.querySelectorAll("[data-del-deadline]").forEach(el => el.addEventListener("click", async () => { await store.deleteDeadline(Number(el.dataset.delDeadline)); renderAll(); }));
   document.querySelectorAll("[data-del-menu]").forEach(el => el.addEventListener("click", async () => { await store.deleteMenu(Number(el.dataset.delMenu)); renderAll(); }));
-  document.querySelectorAll("[data-del-task]").forEach(el => el.addEventListener("click", async () => { await store.deleteTask(Number(el.dataset.delTask)); renderAll(); }));
+  document.querySelectorAll("[data-del-task]").forEach(el => el.addEventListener("click", async () => { await onDeleteTask(Number(el.dataset.delTask)); }));
+  document.querySelectorAll("[data-edit-task]").forEach(el => el.addEventListener("click", () => {
+    editingTaskId = Number(el.dataset.editTask);
+    renderAll().then(() => { const inp = document.querySelector(".edit-form input[name='ef-title']"); if (inp) { inp.focus(); inp.select(); } });
+  }));
+  document.querySelectorAll("[data-edit-cancel]").forEach(el => el.addEventListener("click", () => { editingTaskId = null; renderAll(); }));
+  document.querySelectorAll("[data-edit-form]").forEach(f => f.addEventListener("submit", async e => {
+    e.preventDefault();
+    await onEditSave(Number(f.dataset.editForm), f);
+  }));
 }
 
 function escapeHtml(s) {
@@ -446,6 +545,36 @@ async function onReject(id) {
   await store.setTaskStatus(id, "todo");
   renderAll();
 }
+// 오늘 항목 편집 가능 여부 재확인 (렌더 시점과 실제 조작 시점 사이에 마감/상태가 바뀔 수 있어 조작 직전에도 검사)
+async function todayEditGuard(id) {
+  if (!parentUnlocked) return null;
+  const { dateStr, now } = todayInfo();
+  const tasks = await store.getTasks(dateStr);
+  const task = tasks.find(x => x.id === id);
+  if (!task || task.status !== "todo") return null;
+  if (editCutoff(tasks, now).locked) return null;
+  return task;
+}
+async function onDeleteTask(id) {
+  const task = await todayEditGuard(id);
+  if (!task) { renderAll(); return; }
+  if (editingTaskId === id) editingTaskId = null;
+  await store.deleteTask(id); // 오늘분(tasks)만 삭제. weekday_schedules 원본은 그대로.
+  renderAll();
+}
+async function onEditSave(id, form) {
+  const task = await todayEditGuard(id);
+  if (!task) { editingTaskId = null; renderAll(); return; }
+  const title = form.querySelector("[name='ef-title']").value.trim();
+  if (!title) return;
+  const time_label = form.querySelector("[name='ef-time']").value.trim();
+  let points = Number(form.querySelector("[name='ef-points']").value);
+  if (!Number.isFinite(points)) points = task.points;
+  points = Math.min(3, Math.max(0, Math.round(points)));
+  await store.updateTask(id, { title, time_label, points }); // 오늘분만 갱신
+  editingTaskId = null;
+  renderAll();
+}
 async function onPayout(child) {
   if (!parentUnlocked) return;
   const bal = await balances();
@@ -462,6 +591,7 @@ function bindUI() {
   $("#parent-btn").addEventListener("click", () => {
     if (parentUnlocked) {
       parentUnlocked = false;
+      editingTaskId = null;
       try { sessionStorage.removeItem("fd_parent"); } catch {}
       $("#parent-panel").hidden = true; renderAll(); return;
     }
@@ -539,7 +669,8 @@ async function boot() {
   bindUI();
   await renderWeather();
   await renderAll();
-  setInterval(() => { renderWeather(); renderAll(); }, 5 * 60 * 1000);
+  // 편집 폼이 열려 있는 동안은 자동 새로고침으로 폼이 날아가지 않게 합니다.
+  setInterval(() => { renderWeather(); if (editingTaskId == null) renderAll(); }, 5 * 60 * 1000);
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
@@ -552,4 +683,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports.DemoStore = DemoStore;
   module.exports.SupaStore = SupaStore;
+  module.exports.parseTimeLabelStart = parseTimeLabelStart;
+  module.exports.formatTimeKo = formatTimeKo;
+  module.exports.editCutoff = editCutoff;
 }
