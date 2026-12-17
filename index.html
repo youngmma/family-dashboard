@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=38">
+<link rel="stylesheet" href="css/style.css?v=40">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -35,23 +35,21 @@
 <div id="mode-banner" class="mode-banner" hidden></div>
 
 <main class="grid">
-  <!-- 타일 1: 날씨·오늘 일정 -->
+  <!-- 타일 1: 날씨 -->
   <section class="tile tile-weather">
-    <div class="wx-split">
-      <div class="wx-left">
-        <h2>🌤️ <span data-i18n="weatherSummary">날씨</span> <span id="weather-alert" class="weather-alert" hidden></span><span id="dust-alert" class="weather-alert dust-alert" hidden></span></h2>
-        <div id="weather-body" class="weather-body">…</div>
-        <div id="weather-forecast" class="weather-forecast"></div>
-      </div>
-      <div class="wx-right">
-        <h2>📅 <span data-i18n="todaySchedule">오늘 일정</span><span id="today-line" class="today-line"></span></h2>
-        <ul id="day-events-list" class="day-events-list"></ul>
-        <p id="day-events-empty" class="empty" data-i18n="scheduleEmpty">오늘은 일정이 없어요.</p>
-      </div>
-    </div>
+    <h2>🌤️ <span data-i18n="weatherSummary">날씨</span> <span id="weather-alert" class="weather-alert" hidden></span><span id="dust-alert" class="weather-alert dust-alert" hidden></span></h2>
+    <div id="weather-body" class="weather-body">…</div>
+    <div id="weather-forecast" class="weather-forecast"></div>
   </section>
 
-  <!-- 타일 2: 오늘 저녁 메뉴 -->
+  <!-- 타일 2: 오늘 일정 -->
+  <section class="tile tile-schedule">
+    <h2>📅 <span data-i18n="todaySchedule">오늘 일정</span><span id="today-line" class="today-line"></span></h2>
+    <ul id="day-events-list" class="day-events-list"></ul>
+    <p id="day-events-empty" class="empty" data-i18n="scheduleEmpty">오늘은 일정이 없어요.</p>
+  </section>
+
+  <!-- 타일 3: 오늘 저녁 메뉴 -->
   <section class="tile tile-menu">
     <h2>🍲 <span data-i18n="todayMenu">오늘 저녁 메뉴</span></h2>
     <ul id="menu-list" class="plain-list"></ul>
@@ -65,7 +63,7 @@
     <div id="parents-lines" class="parents-lines"></div>
   </section>
 
-  <!-- 타일 3: 오늘 할 일·공부 -->
+  <!-- 타일 4: 오늘 할 일·공부 -->
   <section class="tile tile-tasks">
     <h2>⭐ <span data-i18n="todayTasks">오늘 할 일 · 공부</span></h2>
     <div class="wallets" id="wallets"></div>
@@ -234,9 +232,9 @@
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=38"></script>
-<script src="js/photos.js?v=38"></script>
-<script src="js/app.js?v=38"></script>
+<script src="js/config.js?v=40"></script>
+<script src="js/photos.js?v=40"></script>
+<script src="js/app.js?v=40"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

@@ -35,7 +35,7 @@ body {
 .verse-ref { color: var(--muted); font-weight: 500; font-size: 0.62rem; }
 /* 부모 모드 버튼은 작게 (헤더 한 줄 높이에 맞춤) */
 #parent-btn { min-height: 38px; padding: 5px 12px; font-size: 0.7rem; flex: none; }
-/* 날짜는 날씨 타일 제목 옆으로 이동 */
+/* 날짜는 오늘 일정 타일 제목 옆에 붙습니다 */
 .today-line { color: var(--muted); font-size: 0.78rem; font-weight: 600; margin-left: 8px; white-space: nowrap; }
 .btn {
   border: 2px solid var(--line); background: var(--card); color: var(--ink);
@@ -63,6 +63,7 @@ body {
   min-width: 0; /* 그리드 칸이 내용 최소 너비에 끌려 넓어지지 않게 */
 }
 .tile-weather   { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
+.tile-schedule  { --tile-bg: #f0eafd; --tile-accent: #8b5cf6; }
 .tile-menu      { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
 .tile-tasks     { --tile-bg: #ecfdf1; --tile-accent: #4ade80; }
 /* 부모님 말씀: 상단 행에서 메뉴 왼쪽에 붙는 타일 (코멘트 없으면 숨김, 태블릿 배치 규칙은 한 화면 고정 블록에서) */
@@ -129,10 +130,7 @@ body {
 /* 5일 예보 레일: 균등 5칸, 오늘 칸만 타일 액센트로 강조 */
 .weather-forecast { display: flex; gap: 8px; margin-top: 14px; }
 .fc-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255, 255, 255, .65); border: 2px solid transparent; border-radius: 16px; padding: 10px 2px; }
-/* 날씨 타일 좌우 분리: 왼쪽 절반 날씨, 오른쪽 절반 오늘 일정 (day_events) */
-.wx-split { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.wx-left, .wx-right { min-width: 0; }
-.wx-right { border-top: 1px dashed var(--line); padding-top: 10px; }
+/* 날씨와 오늘 일정은 각각 독립 타일입니다 (.tile-weather / .tile-schedule) */
 .day-events-list { list-style: none; margin: 0; padding: 0; }
 .day-events-list li { display: flex; gap: 8px; padding: 3px 0; font-size: 0.84rem; font-weight: 600; min-width: 0; }
 .day-events-list .ev-time { color: var(--muted); font-weight: 700; min-width: 62px; flex: none; font-variant-numeric: tabular-nums; }
@@ -448,17 +446,11 @@ body {
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
   }
-  body:has(#parent-panel:not([hidden])) .tile-weather { grid-column: 1 / 3; grid-row: 1; }
+  body:has(#parent-panel:not([hidden])) .tile-weather { grid-column: 1 / 2; grid-row: 1; }
+  body:has(#parent-panel:not([hidden])) .tile-schedule { grid-column: 2 / 3; grid-row: 1; }
   body:has(#parent-panel:not([hidden])) .tile-parents { grid-column: 1 / 2; grid-row: 2; }
   body:has(#parent-panel:not([hidden])) .tile-menu { grid-column: 2 / 3; grid-row: 2; }
   body:has(#parent-panel:not([hidden])) .grid:not(.has-notes) .tile-menu { grid-column: 1 / 3; }
-  body:has(#parent-panel:not([hidden])) .wx-split { flex-direction: column; }
-  body:has(#parent-panel:not([hidden])) .wx-left,
-  body:has(#parent-panel:not([hidden])) .wx-right { flex: none; width: 100%; }
-  body:has(#parent-panel:not([hidden])) .wx-right {
-    flex: 1 1 auto; min-height: 0;
-    border-left: none; border-top: 1px dashed var(--line); padding-left: 0; padding-top: 6px; margin-top: 6px;
-  }
   body:has(#parent-panel:not([hidden])) #wallets,
   body:has(#parent-panel:not([hidden])) #kids { display: contents; }
   body:has(#parent-panel:not([hidden])) .tile-tasks .wallet { flex: none; width: 100%; margin: 0; }
@@ -472,7 +464,8 @@ body {
   body:has(#parent-panel:not([hidden])) .tile-tasks .kid-col { flex: 1 1 0; min-height: 96px; }
   body:has(#parent-panel:not([hidden])) .tile-tasks .wallet { padding: 6px 12px; }
   body:has(#parent-panel:not([hidden])) .wallet-photo { width: 44px; height: 44px; }
-  body:has(#parent-panel:not([hidden])) .tile-weather { max-height: 24dvh; }
+  body:has(#parent-panel:not([hidden])) .tile-weather,
+  body:has(#parent-panel:not([hidden])) .tile-schedule { max-height: 24dvh; }
 }
 
 /* ---------- 한 화면 고정 (태블릿 가로 우선, 폰 세로는 자연 스크롤 유지) ---------- */
@@ -482,12 +475,13 @@ body {
   .mode-banner { margin-top: 6px; }
   .grid {
     flex: 1 1 auto; min-height: 0; gap: 6px; margin-top: 6px;
-    /* 상단 행은 4열 기준: 날씨(2) + 부모님 말씀(1) + 메뉴(1). 할 일 타일이 나머지 높이를 전부 차지 */
+    /* 상단 행은 4열 기준: 날씨(1) + 오늘 일정(1) + 부모님 말씀(1) + 메뉴(1). 할 일 타일이 나머지 높이를 전부 차지 */
     grid-template-columns: repeat(4, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
-  /* 상단 3타일은 행까지 명시합니다 (DOM 순서가 날씨·메뉴·부모님이라 자동 배치 커서에 밀리지 않게) */
-  .tile-weather { grid-column: 1 / 3; grid-row: 1; }
+  /* 상단 4타일은 행까지 명시합니다 (DOM 순서가 날씨·일정·메뉴·부모님이라 자동 배치 커서에 밀리지 않게) */
+  .tile-weather { grid-column: 1 / 2; grid-row: 1; }
+  .tile-schedule { grid-column: 2 / 3; grid-row: 1; }
   /* 부모님 말씀은 별도 행이 아니라 상단 행 안, 오늘 일정의 오른쪽·메뉴의 왼쪽 타일입니다 */
   .tile-parents { grid-column: 3 / 4; grid-row: 1; }
   .tile.tile-parents { flex-direction: column; align-items: stretch; gap: 4px; }
@@ -497,17 +491,13 @@ body {
   .footer { flex: none; padding: 4px 0 0; }
   .tile { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .tile > h2 { flex: none; }
-  /* 날씨 타일: 타일 전체는 스크롤하지 않고, 오른쪽 일정 절반 안에서만 세로 스크롤 */
-  .tile-weather { overflow: hidden; }
-  .wx-split { flex: 1 1 auto; min-height: 0; flex-direction: row; width: 100%; }
-  /* 정확히 반반: 간격 12px의 절반씩 빼고 고정합니다 (내용 최소 폭에 끌려 비율이 틀어지지 않게) */
-  .wx-left, .wx-right { flex: 0 0 calc(50% - 6px); min-width: 0; min-height: 0; }
-  .wx-left { overflow: hidden; }
-  .wx-right {
-    border-top: none; border-left: 1px dashed var(--line); padding-top: 0; padding-left: 14px;
+  /* 날씨·오늘 일정 타일: 타일 전체는 스크롤하지 않고, 일정이 길면 일정 목록 안에서만 세로 스크롤 */
+  .tile-weather, .tile-schedule { overflow: hidden; }
+  .day-events-list {
+    flex: 1 1 auto; min-height: 0;
     overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch;
   }
-  /* 왼쪽 절반 폭에 맞춘 예보: 5칸을 한 줄에 유지하되 칩 안 글자를 조여 전부 보이게 */
+  /* 1열 폭에 맞춘 예보: 5칸을 한 줄에 유지하되 칩 안 글자를 조여 전부 보이게 */
   .tile-weather .weather-forecast { flex-wrap: nowrap; gap: 4px; }
   .tile-weather .fc-cell { flex: 1 1 0; min-width: 0; padding: 3px 1px; gap: 1px; }
   .tile-weather .fc-label { font-size: 0.64rem; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -515,7 +505,7 @@ body {
   .tile-weather .fc-emoji { font-size: 1.1rem; line-height: 1.15; }
   .tile-weather .fc-temps { font-size: 0.7rem; }
   /* 첫 행 타일은 화면 높이의 27%를 넘지 않게 (기기 글자 확대에도 할 일 타일 보호) */
-  .tile-weather, .tile-menu { max-height: 27dvh; }
+  .tile-weather, .tile-schedule, .tile-menu { max-height: 27dvh; }
   .tile-menu .summary-list, .tile-menu .empty { flex: none; }
   #menu-list { flex: none; overflow: visible; flex-wrap: nowrap; }
   .wallets { flex: none; }
@@ -656,36 +646,43 @@ body {
    저녁 모드(html.evening) 규칙이 이 파일 뒤쪽에 있어 밤에는 저녁 팔레트가 우선합니다. */
 html.day-1 { --bg1: #aedcff; --bg2: #d8efff; --bg3: #fdf3d8; }
 html.day-1 .tile-weather { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
+html.day-1 .tile-schedule { --tile-bg: #f0eafd; --tile-accent: #8b5cf6; }
 html.day-1 .tile-menu    { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
 html.day-1 .tile-tasks   { --tile-bg: #ecfdf1; --tile-accent: #4ade80; }
 html.day-1 .tile-parents { --tile-bg: #fdf2f8; --tile-accent: #f472b6; }
 html.day-2 { --bg1: #ffd9c0; --bg2: #ffe9d6; --bg3: #fff3d6; }
 html.day-2 .tile-weather { --tile-bg: #fff1e2; --tile-accent: #f97316; }
+html.day-2 .tile-schedule { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
 html.day-2 .tile-menu    { --tile-bg: #ffe9ec; --tile-accent: #f43f5e; }
 html.day-2 .tile-tasks   { --tile-bg: #f2fbe9; --tile-accent: #84cc16; }
 html.day-2 .tile-parents { --tile-bg: #f5eafd; --tile-accent: #a855f7; }
 html.day-3 { --bg1: #b8ecdf; --bg2: #d9f7ee; --bg3: #fdf6d8; }
 html.day-3 .tile-weather { --tile-bg: #e0f7f4; --tile-accent: #14b8a6; }
+html.day-3 .tile-schedule { --tile-bg: #fdf2f8; --tile-accent: #f472b6; }
 html.day-3 .tile-menu    { --tile-bg: #fff6da; --tile-accent: #eab308; }
 html.day-3 .tile-tasks   { --tile-bg: #e9fbe7; --tile-accent: #22c55e; }
 html.day-3 .tile-parents { --tile-bg: #e3f0ff; --tile-accent: #3b82f6; }
 html.day-4 { --bg1: #d9ccff; --bg2: #eae4ff; --bg3: #fdeeda; }
 html.day-4 .tile-weather { --tile-bg: #efe9ff; --tile-accent: #8b5cf6; }
+html.day-4 .tile-schedule { --tile-bg: #e0f2fe; --tile-accent: #0284c7; }
 html.day-4 .tile-menu    { --tile-bg: #fff1de; --tile-accent: #f59e0b; }
 html.day-4 .tile-tasks   { --tile-bg: #e2f5f0; --tile-accent: #10b981; }
 html.day-4 .tile-parents { --tile-bg: #ffe4ef; --tile-accent: #ec4899; }
 html.day-5 { --bg1: #fde68a; --bg2: #fef3c7; --bg3: #ffeec2; }
 html.day-5 .tile-weather { --tile-bg: #e8f6ff; --tile-accent: #0ea5e9; }
+html.day-5 .tile-schedule { --tile-bg: #ccfbf1; --tile-accent: #0d9488; }
 html.day-5 .tile-menu    { --tile-bg: #ffedd5; --tile-accent: #ea580c; }
 html.day-5 .tile-tasks   { --tile-bg: #ecfccb; --tile-accent: #65a30d; }
 html.day-5 .tile-parents { --tile-bg: #fae8ff; --tile-accent: #c026d3; }
 html.day-6 { --bg1: #bfdbfe; --bg2: #dbeafe; --bg3: #ffe4e6; }
 html.day-6 .tile-weather { --tile-bg: #e0f2fe; --tile-accent: #0284c7; }
+html.day-6 .tile-schedule { --tile-bg: #ede9fe; --tile-accent: #7c3aed; }
 html.day-6 .tile-menu    { --tile-bg: #fef3c7; --tile-accent: #d97706; }
 html.day-6 .tile-tasks   { --tile-bg: #dcfce7; --tile-accent: #16a34a; }
 html.day-6 .tile-parents { --tile-bg: #ffe0f0; --tile-accent: #db2777; }
 html.day-7 { --bg1: #e9d5ff; --bg2: #f3e8ff; --bg3: #ffedd5; }
 html.day-7 .tile-weather { --tile-bg: #f0eaff; --tile-accent: #7c3aed; }
+html.day-7 .tile-schedule { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
 html.day-7 .tile-menu    { --tile-bg: #ffe8d6; --tile-accent: #f97316; }
 html.day-7 .tile-tasks   { --tile-bg: #e6fcf5; --tile-accent: #0d9488; }
 html.day-7 .tile-parents { --tile-bg: #ffe3ec; --tile-accent: #e11d48; }
@@ -750,6 +747,7 @@ html.evening body {
   background: linear-gradient(180deg, #131f38 0%, #1a2a49 28%, #1e2c42 68%, #101828 100%) fixed, var(--bg);
 }
 html.evening .tile-weather { --tile-bg: #16324f; --tile-accent: #38bdf8; }
+html.evening .tile-schedule { --tile-bg: #2a2145; --tile-accent: #a78bfa; }
 html.evening .tile-menu    { --tile-bg: #3d2c1c; --tile-accent: #fb923c; }
 html.evening .tile-tasks   { --tile-bg: #173527; --tile-accent: #4ade80; }
 html.evening .tile-parents { --tile-bg: #3a2233; --tile-accent: #f472b6; }
