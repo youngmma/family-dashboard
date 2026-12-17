@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=41">
+<link rel="stylesheet" href="css/style.css?v=42">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -62,10 +62,22 @@
     <p id="menu-empty" class="empty" data-i18n="menuEmpty">아직 오늘 저녁 메뉴가 없어요. 부모 모드에서 올려주세요.</p>
   </section>
 
-  <!-- 부모님 말씀: 부모 모드에서 아빠·엄마가 쓴 코멘트 (없으면 섹션 자체를 숨김) -->
-  <section class="tile tile-parents" id="parents-tile" hidden>
+  <!-- 장보기·준비물 리스트: 오른쪽 기둥에서 메뉴 타일 아래에 쌓입니다. 체크는 온 가족(PIN 없음), 추가·삭제는 부모 모드 -->
+  <section class="tile tile-list">
+    <h2>🛒 <span data-i18n="listTitle">장보기 · 준비물</span></h2>
+    <div id="list-groups" class="list-groups"></div>
+    <p id="list-msg" class="input-msg" role="status"></p>
+  </section>
+
+  <!-- 부모님 말씀 + 아이들 한마디: 부모 코멘트(작성자별 최신 1개) 아래에 아이 말이 항상 함께 뜹니다.
+       아이는 보드에서 PIN 없이 직접 쓰고 지울 수 있어 타일(쓰기 버튼)은 항상 보입니다 -->
+  <section class="tile tile-parents" id="parents-tile">
     <h2>💌 <span data-i18n="parentsNoteTitle">부모님 말씀</span></h2>
     <div id="parents-lines" class="parents-lines"></div>
+    <div id="kid-lines" class="kid-lines"></div>
+    <div class="kid-write-row">
+      <button class="btn btn-small" type="button" id="kidmsg-open">✏️ <span data-i18n="kidMsgWrite">한마디 쓰기</span></button>
+    </div>
   </section>
 
   <!-- 타일 4: 오늘 할 일·공부 -->
@@ -97,6 +109,27 @@
       <button class="btn btn-danger" type="button" id="confirm-yes">Yes</button>
       <button class="btn" type="button" id="confirm-no">No</button>
     </div>
+  </section>
+</div>
+
+<!-- 아이들 한마디 입력 창: 보드에서 PIN 없이 열립니다. 작성자 선택 + 최대 50자 (남은 글자 수 표시) -->
+<div class="confirm-backdrop kidmsg-backdrop" id="kidmsg-backdrop" hidden>
+  <section class="confirm-dialog kidmsg-dialog" role="dialog" aria-modal="true" aria-labelledby="kidmsg-title">
+    <h2 id="kidmsg-title">✏️ <span data-i18n="kidMsgWrite">한마디 쓰기</span></h2>
+    <div class="chips" id="kidmsg-author-chips" role="group" aria-label="author">
+      <button type="button" class="chip is-on" data-kauthor="yerin">예린</button>
+      <button type="button" class="chip" data-kauthor="ian">예준</button>
+    </div>
+    <form id="kidmsg-form" class="kidmsg-form">
+      <input id="kidmsg-text" type="text" autocomplete="off" maxlength="50"
+             data-i18n-ph="kidMsgPh" placeholder="부모님께 하고 싶은 말을 적어주세요">
+      <div class="kidmsg-meta"><span id="kidmsg-count" class="kidmsg-count"></span></div>
+      <div class="confirm-btns">
+        <button class="btn btn-primary" type="submit" data-i18n="kidMsgSave">올리기</button>
+        <button class="btn" type="button" id="kidmsg-cancel" data-i18n="cancel">취소</button>
+      </div>
+    </form>
+    <p id="kidmsg-msg" class="input-msg" role="status"></p>
   </section>
 </div>
 
@@ -147,11 +180,26 @@
   </form>
   <p id="note-msg" class="input-msg" role="status"></p>
   <div id="note-current"></div>
+  <div id="kidmsg-current"></div>
 
   <h3>🍚 <span data-i18n="menuMgmtTitle">오늘 저녁 메뉴 관리</span></h3>
   <p class="section-desc" data-i18n="descMenuMgmt">오늘 올린 메뉴를 지우는 곳이에요. 메뉴를 바꾸려면 여기서 지운 뒤, 위 한 줄 입력에서 새 메뉴를 올리세요.</p>
   <ul id="menu-mgmt-list" class="plain-list"></ul>
   <p id="menu-mgmt-empty" class="empty" data-i18n="menuMgmtEmpty">오늘 등록된 메뉴가 없어요.</p>
+
+  <h3>🛒 <span data-i18n="listMgmtTitle">장보기·준비물 리스트 관리</span></h3>
+  <p class="section-desc" data-i18n="descListMgmt">보드의 장보기·준비물 리스트에 항목을 넣고 지우는 곳이에요. 체크는 보드에서 온 가족이 바로 할 수 있어요.</p>
+  <div class="chips" id="list-section-chips" role="group" aria-label="section">
+    <button type="button" class="chip is-on" data-lsection="shopping">🛒 <span data-i18n="listShopping">장보기</span></button>
+    <button type="button" class="chip" data-lsection="prep">🎒 <span data-i18n="listPrep">준비물</span></button>
+  </div>
+  <form id="list-form" class="input-form">
+    <input id="list-text" type="text" autocomplete="off" maxlength="60"
+           data-i18n-ph="listAddPh" placeholder="리스트에 넣을 것을 적어주세요">
+    <button class="btn btn-primary" type="submit" data-i18n="post">올리기</button>
+  </form>
+  <p id="list-mgmt-msg" class="input-msg" role="status"></p>
+  <div id="list-mgmt-list"></div>
 
   <h3>📅 <span data-i18n="dayEventMgmtTitle">오늘 일정 관리</span></h3>
   <p class="section-desc" data-i18n="descDayEventMgmt">오늘 일정을 직접 넣는 곳이에요. 넣으면 보드의 오늘 일정에 바로 보여요. 잘못 넣은 일정은 아래에서 지울 수 있어요.</p>
@@ -245,9 +293,9 @@
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=41"></script>
-<script src="js/photos.js?v=41"></script>
-<script src="js/app.js?v=41"></script>
+<script src="js/config.js?v=42"></script>
+<script src="js/photos.js?v=42"></script>
+<script src="js/app.js?v=42"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

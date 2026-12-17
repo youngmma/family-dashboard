@@ -242,7 +242,8 @@ function slideshowPhotos() {
 function parentUiOpen() {
   const pp = document.querySelector("#parent-panel");
   const pin = document.querySelector("#pin-panel");
-  return !!parentUnlocked || !!(pp && !pp.hidden) || !!(pin && !pin.hidden);
+  const km = document.querySelector("#kidmsg-backdrop");
+  return !!parentUnlocked || !!(pp && !pp.hidden) || !!(pin && !pin.hidden) || !!(km && !km.hidden);
 }
 
 function ssShow(nextIdx) {
@@ -370,6 +371,15 @@ const I18N = {
     notePh: "아이들에게 전할 한마디를 적어주세요", noteSave: "저장", noteSaved: "저장했어요!",
     noteDelete: "지우기", noteEmpty: "아직 쓴 코멘트가 없어요.", noteNeedText: "내용을 입력하세요.",
     noteLoadFail: "부모님 말씀을 불러오지 못했어요. (테이블 준비 중)",
+    listTitle: "장보기 · 준비물", listShopping: "장보기", listPrep: "준비물",
+    listEmpty: "비어 있어요", listLoadFail: "리스트를 불러오지 못했어요. (테이블 준비 중)",
+    listMgmtTitle: "장보기·준비물 리스트 관리",
+    descListMgmt: "보드의 장보기·준비물 리스트에 항목을 넣고 지우는 곳이에요. 체크는 보드에서 온 가족이 바로 할 수 있어요.",
+    listAddPh: "리스트에 넣을 것을 적어주세요", listAdded: "리스트에 넣었어요!", listNeedText: "내용을 입력하세요.",
+    kidMsgTitle: "아이들 한마디", kidMsgWrite: "한마디 쓰기",
+    kidMsgPh: "부모님께 하고 싶은 말을 적어주세요", kidMsgSave: "올리기",
+    kidMsgNeedText: "내용을 입력하세요.", kidMsgSaved: "올렸어요!", kidMsgLeft: "{n}자 남음",
+    kidMsgEmpty: "아직 아이들 한마디가 없어요.", kidMsgLoadFail: "아이들 한마디를 불러오지 못했어요. (테이블 준비 중)",
     checkAriaUndo: "완료 취소", doneCanceled: "완료를 취소했어요",
     allDay: "종일",
     balanceTitle: "오늘 점수 균형",
@@ -453,6 +463,15 @@ const I18N = {
     notePh: "Write a note for the kids", noteSave: "Save", noteSaved: "Saved!",
     noteDelete: "Delete", noteEmpty: "No notes yet.", noteNeedText: "Please write something first.",
     noteLoadFail: "Could not load parents' notes. (Table not ready)",
+    listTitle: "Shopping · Prep List", listShopping: "Shopping", listPrep: "Prep",
+    listEmpty: "Empty", listLoadFail: "Could not load the list. (Table not ready)",
+    listMgmtTitle: "Shopping · Prep List",
+    descListMgmt: "Add or delete items on the board's shopping and prep list. Anyone can check items off right on the board.",
+    listAddPh: "Type what to add to the list", listAdded: "Added to the list!", listNeedText: "Please write something first.",
+    kidMsgTitle: "Kids' Messages", kidMsgWrite: "Write a message",
+    kidMsgPh: "Write a message for Mom and Dad", kidMsgSave: "Post",
+    kidMsgNeedText: "Please write something first.", kidMsgSaved: "Posted!", kidMsgLeft: "{n} left",
+    kidMsgEmpty: "No kids' messages yet.", kidMsgLoadFail: "Could not load kids' messages. (Table not ready)",
     checkAriaUndo: "Undo done", doneCanceled: "Marked as not done",
     allDay: "All day",
     balanceTitle: "Today's Points Balance",
@@ -586,7 +605,7 @@ class DemoStore {
     try { raw = localStorage.getItem(DEMO_KEY); } catch { raw = null; }
     if (raw) { this.data = JSON.parse(raw); }
     if (!this.data || !Array.isArray(this.data.schedules)) {
-      this.data = { schedules: [], menus: [], tasks: [], ledger: [], payouts: [], deadlines: [], adjustments: [], parentNotes: [], dayEvents: [], dailyPhotos: [], seq: 1 };
+      this.data = { schedules: [], menus: [], tasks: [], ledger: [], payouts: [], deadlines: [], adjustments: [], parentNotes: [], dayEvents: [], dailyPhotos: [], listItems: [], kidMessages: [], seq: 1 };
       this.data.schedules = (seedRows || []).map(r => ({ id: this.nextId(), ...r }));
       this.save();
     }
@@ -594,6 +613,8 @@ class DemoStore {
     if (!Array.isArray(this.data.parentNotes)) { this.data.parentNotes = []; this.save(); }
     if (!Array.isArray(this.data.dayEvents)) { this.data.dayEvents = []; this.save(); }
     if (!Array.isArray(this.data.dailyPhotos)) { this.data.dailyPhotos = []; this.save(); }
+    if (!Array.isArray(this.data.listItems)) { this.data.listItems = []; this.save(); }
+    if (!Array.isArray(this.data.kidMessages)) { this.data.kidMessages = []; this.save(); }
     // 일과표 항목에 id가 없으면 부여 (일과표 관리의 편집/삭제 식별용)
     if (this.data.schedules.some(s => s.id == null)) {
       for (const s of this.data.schedules) if (s.id == null) s.id = this.nextId();
@@ -715,6 +736,37 @@ class DemoStore {
     this.save();
   }
   async deleteParentNote(id) { this.data.parentNotes = this.data.parentNotes.filter(n => n.id !== id); this.save(); }
+  // 장보기·준비물 리스트 (데모): sort·id 순으로 반환
+  async getListItems() {
+    return [...this.data.listItems].sort((a, b) => (a.sort - b.sort) || (a.id - b.id))
+      .map(i => ({ id: i.id, section: i.section, title: i.title, done: !!i.done, sort: i.sort || 0 }));
+  }
+  async addListItem(section, title) {
+    const mine = this.data.listItems.filter(i => i.section === section);
+    const sort = mine.length ? Math.max(...mine.map(i => i.sort || 0)) + 1 : 1;
+    const item = { id: this.nextId(), section, title, done: false, sort, created_at: new Date().toISOString() };
+    this.data.listItems.push(item);
+    this.save();
+    return item;
+  }
+  async setListItemDone(id, done) {
+    const it = this.data.listItems.find(i => i.id === id);
+    if (it) { it.done = !!done; this.save(); }
+  }
+  async updateListItem(id, fields) {
+    const it = this.data.listItems.find(i => i.id === id);
+    if (it) { Object.assign(it, fields); this.save(); }
+  }
+  async deleteListItem(id) { this.data.listItems = this.data.listItems.filter(i => i.id !== id); this.save(); }
+  // 아이들 한마디 (데모): 최신순(id 내림차순)으로 반환
+  async getKidMessages() { return [...this.data.kidMessages].sort((a, b) => b.id - a.id); }
+  async addKidMessage(author, text) {
+    const msg = { id: this.nextId(), author, text, created_at: new Date().toISOString() };
+    this.data.kidMessages.push(msg);
+    this.save();
+    return msg;
+  }
+  async deleteKidMessage(id) { this.data.kidMessages = this.data.kidMessages.filter(m => m.id !== id); this.save(); }
   // 오늘 일정 (데모: 로컬 데이터에서 날짜로 필터)
   async getDayEvents(dateStr) {
     return this.data.dayEvents.filter(e => e.event_date === dateStr)
@@ -915,6 +967,36 @@ class SupaStore {
     await this.req("parent_notes", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ author, body }) });
   }
   async deleteParentNote(id) { await this.req(`parent_notes?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); }
+  // 장보기·준비물 리스트 (list_items 테이블이 없으면 req가 throw → 호출부에서 섹션만 비움)
+  async getListItems() {
+    const rows = await this.req("list_items?order=sort.asc,id.asc");
+    return rows.map(r => ({ id: r.id, section: r.section, title: r.title, done: !!r.done, sort: r.sort || 0 }));
+  }
+  async addListItem(section, title) {
+    const mine = (await this.getListItems()).filter(i => i.section === section);
+    const sort = mine.length ? Math.max(...mine.map(i => i.sort || 0)) + 1 : 1;
+    const out = await this.req("list_items", { method: "POST", headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ section, title, done: false, sort }) });
+    return out && out[0];
+  }
+  async setListItemDone(id, done) {
+    await this.req(`list_items?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ done: !!done }) });
+  }
+  async updateListItem(id, fields) {
+    await this.req(`list_items?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ title: fields.title }) });
+  }
+  async deleteListItem(id) { await this.req(`list_items?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); }
+  // 아이들 한마디 (kid_messages 테이블이 없으면 req가 throw → 호출부에서 영역만 비움)
+  async getKidMessages() {
+    const rows = await this.req("kid_messages?order=created_at.desc,id.desc&limit=30");
+    return rows.map(r => ({ id: r.id, author: r.author, text: r.text, created_at: r.created_at }));
+  }
+  async addKidMessage(author, text) {
+    const out = await this.req("kid_messages", { method: "POST", headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ author, text }) });
+    return out && out[0];
+  }
+  async deleteKidMessage(id) { await this.req(`kid_messages?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); }
   // 오늘 일정 (day_events 테이블이 없으면 req가 throw → 호출부에서 영역만 비움)
   async getDayEvents(dateStr) {
     const rows = await this.req(`day_events?event_date=eq.${dateStr}&order=sort.asc,id.asc`);
@@ -963,6 +1045,8 @@ let schedChild = "yerin";           // 일과표 관리: 선택된 아이
 let schedWeekday = null;            // 일과표 관리: 선택된 요일 (null이면 오늘 요일)
 let editingSchedId = null;          // 일과표 관리: 편집 중인 항목 id
 let noteAuthor = "dad";             // 부모님 말씀: 작성자 선택 (아빠/엄마)
+let listSection = "shopping";       // 리스트 관리: 선택된 그룹 (장보기/준비물)
+let kidMsgAuthor = "yerin";         // 아이들 한마디 입력 창: 작성자 선택 (예린/예준)
 let lastDay = null;                 // 마지막으로 렌더한 날짜 인덱스 (말씀·사진 교체 감지용)
 let parentUnlocked = false;
 try { parentUnlocked = sessionStorage.getItem("fd_parent") === "1"; } catch {}
@@ -1596,15 +1680,10 @@ function renderParentNotes(notes) {
   }
   const shown = ["dad", "mom"].filter(a => latest[a]);
   if (tile && lines) {
-    if (shown.length) {
-      lines.innerHTML = shown.map(a => `<p class="parent-line"><span class="parent-who">${a === "dad" ? t("noteDad") : t("noteMom")}</span>${escapeHtml(latest[a].body)}</p>`).join("");
-      tile.hidden = false;
-      if (grid) grid.classList.add("has-notes");
-    } else {
-      tile.hidden = true;
-      lines.innerHTML = "";
-      if (grid) grid.classList.remove("has-notes");
-    }
+    // 타일은 아이들 한마디 쓰기 버튼의 자리이기도 해서, 부모 코멘트가 없어도 숨기지 않습니다 (v42).
+    lines.innerHTML = shown.map(a => `<p class="parent-line"><span class="parent-who">${a === "dad" ? t("noteDad") : t("noteMom")}</span>${escapeHtml(latest[a].body)}</p>`).join("");
+    tile.hidden = false;
+    if (grid) grid.classList.toggle("has-notes", shown.length > 0);
   }
   const cur = $("#note-current");
   if (cur) {
@@ -1622,6 +1701,135 @@ function renderParentNotes(notes) {
       }));
     }
   }
+}
+
+/* ---------- 장보기·준비물 리스트 ----------
+   보드 오른쪽 기둥(메뉴 아래) 섹션. 항목 탭 = 체크 토글 (PIN 없음, 온 가족 가능).
+   추가·삭제는 부모 모드 전용입니다. items가 null이면 조회 실패(테이블 없음 등) → 안내만 표시합니다. */
+const LIST_SECTIONS = [
+  { key: "shopping", icon: "🛒", labelKey: "listShopping" },
+  { key: "prep", icon: "🎒", labelKey: "listPrep" },
+];
+let todayListCache = []; // 탭 토글이 재조회 없이 참조할 캐시 (renderAll이 갱신)
+
+function renderListItems(items) {
+  const box = $("#list-groups");
+  if (!box) return;
+  todayListCache = Array.isArray(items) ? items : [];
+  if (items === null) {
+    box.innerHTML = `<p class="empty">${t("listLoadFail")}</p>`;
+    return;
+  }
+  box.innerHTML = LIST_SECTIONS.map(s => {
+    const mine = todayListCache.filter(i => i.section === s.key);
+    const rows = mine.length ? mine.map(i => `
+      <button type="button" class="list-item${i.done ? " is-done" : ""}" data-list-toggle="${i.id}" aria-pressed="${i.done ? "true" : "false"}">
+        <span class="list-check" aria-hidden="true">${i.done ? "✓" : ""}</span>
+        <span class="list-title">${escapeHtml(i.title)}</span>
+      </button>`).join("")
+      : `<p class="empty list-group-empty">${t("listEmpty")}</p>`;
+    return `<div class="list-group"><div class="list-group-title">${s.icon} ${t(s.labelKey)}</div>${rows}</div>`;
+  }).join("");
+  box.querySelectorAll("[data-list-toggle]").forEach(el => el.addEventListener("click", () => onListToggle(Number(el.dataset.listToggle))));
+}
+
+async function onListToggle(id) {
+  if (!writeAllowed()) { flash($("#list-msg"), t("needUnlock")); return; }
+  const item = todayListCache.find(i => i.id === id);
+  if (!item) return;
+  const next = !item.done;
+  item.done = next; // 화면 먼저 반영
+  renderListItems(todayListCache);
+  try { await store.setListItemDone(id, next); }
+  catch { item.done = !next; renderListItems(todayListCache); flash($("#list-msg"), t("saveFailed")); return; }
+  renderAll(); // 패널 관리 목록과 정합성 재동기화
+}
+
+/* 부모 패널의 리스트 관리: 그룹별 목록 + 항목별 삭제 (기존 삭제 확인 창 사용). 이름 수정은 보드·패널 공통으로 제공하지 않고 삭제 후 재등록으로 합니다. */
+function renderListMgmt(items) {
+  const box = $("#list-mgmt-list");
+  if (!box) return;
+  if (!parentUnlocked) { box.innerHTML = ""; return; }
+  if (items === null) { box.innerHTML = `<p class="empty">${t("listLoadFail")}</p>`; return; }
+  const html = LIST_SECTIONS.map(s => {
+    const mine = items.filter(i => i.section === s.key);
+    if (!mine.length) return "";
+    return `<div class="list-group-title">${s.icon} ${t(s.labelKey)}</div>` + mine.map(i => `
+      <div class="menu-mgmt-row">
+        <span class="list-mgmt-state">${i.done ? "✓" : ""}</span>
+        <span class="menu-mgmt-name${i.done ? " is-done" : ""}">${escapeHtml(i.title)}</span>
+        <button class="btn btn-small" type="button" data-del-list="${i.id}">${t("delMenu")}</button>
+      </div>`).join("");
+  }).join("");
+  box.innerHTML = html || `<p class="empty">${t("listEmpty")}</p>`;
+  box.querySelectorAll("[data-del-list]").forEach(el => el.addEventListener("click", async () => {
+    if (!parentUnlocked) return;
+    const item = items.find(i => i.id === Number(el.dataset.delList));
+    if (!(await askDeleteConfirm(item ? item.title : ""))) return; // 확인 창에서 Yes를 눌렀을 때만 삭제
+    try { await store.deleteListItem(Number(el.dataset.delList)); } catch { /* 실패해도 아래 재렌더로 상태 확인 */ }
+    renderAll();
+  }));
+}
+
+/* ---------- 아이들 한마디 ----------
+   부모님 말씀 타일 아래에 항상 표시 (부모 말 유무 무관, 최신순 최대 4개).
+   쓰기·지우기 모두 보드에서 PIN 없이 합니다. 지우기는 기존 삭제 확인 창을 거칩니다.
+   msgs가 null이면 조회 실패(테이블 없음 등) → 보드에는 아무것도 그리지 않고 패널에만 안내를 남깁니다. */
+const KID_MSG_MAX = 50;
+const KID_MSG_SHOW = 4;
+
+function renderKidMessages(msgs) {
+  const lines = $("#kid-lines");
+  if (lines) {
+    const shown = Array.isArray(msgs) ? msgs.slice(0, KID_MSG_SHOW) : [];
+    lines.innerHTML = msgs === null ? "" : shown.map(m => `<p class="kid-line"><span class="kid-who kid-who-${m.author}">${escapeHtml(childName(m.author))}</span><span class="kid-text">${escapeHtml(m.text)}</span><button type="button" class="kid-del" data-del-kidmsg="${m.id}" title="삭제" aria-label="삭제">✕</button></p>`).join("");
+    lines.querySelectorAll("[data-del-kidmsg]").forEach(el => el.addEventListener("click", async () => {
+      if (!writeAllowed()) { flash($("#task-msg"), t("needUnlock")); return; }
+      const msg = (msgs || []).find(m => m.id === Number(el.dataset.delKidmsg));
+      if (!(await askDeleteConfirm(msg ? msg.text : ""))) return; // 확인 창에서 Yes를 눌렀을 때만 삭제
+      try { await store.deleteKidMessage(Number(el.dataset.delKidmsg)); } catch { /* 실패해도 아래 재렌더로 상태 확인 */ }
+      renderAll();
+    }));
+  }
+  // 부모 패널의 부모님 말씀 관리 아래: 아이 말 목록 + 삭제 (부모도 지울 수 있게)
+  const cur = $("#kidmsg-current");
+  if (cur) {
+    if (msgs === null) {
+      cur.innerHTML = `<p class="empty">${t("kidMsgLoadFail")}</p>`;
+    } else if (!msgs.length) {
+      cur.innerHTML = `<div class="today-mgmt-child">${t("kidMsgTitle")}</div><p class="empty">${t("kidMsgEmpty")}</p>`;
+    } else {
+      cur.innerHTML = `<div class="today-mgmt-child">${t("kidMsgTitle")}</div>` + msgs.slice(0, 10).map(m => `
+        <div class="note-current-row"><span class="kid-who kid-who-${m.author}">${escapeHtml(childName(m.author))}</span><span class="note-current-body">${escapeHtml(m.text)}</span><button class="btn btn-small" type="button" data-del-kidmsg-panel="${m.id}">${t("noteDelete")}</button></div>`).join("");
+      cur.querySelectorAll("[data-del-kidmsg-panel]").forEach(el => el.addEventListener("click", async () => {
+        if (!parentUnlocked) return;
+        const msg = msgs.find(m => m.id === Number(el.dataset.delKidmsgPanel));
+        if (!(await askDeleteConfirm(msg ? msg.text : ""))) return;
+        try { await store.deleteKidMessage(Number(el.dataset.delKidmsgPanel)); } catch { /* 실패해도 아래 재렌더로 상태 확인 */ }
+        renderAll();
+      }));
+    }
+  }
+}
+
+/* 아이들 한마디 입력 창 열기/닫기/글자 수 */
+function openKidMsgDialog() {
+  const bd = $("#kidmsg-backdrop");
+  if (!bd) return;
+  syncKidMsgCount();
+  bd.hidden = false;
+  const inp = $("#kidmsg-text");
+  if (inp) inp.focus();
+}
+function closeKidMsgDialog() {
+  const bd = $("#kidmsg-backdrop");
+  if (bd) bd.hidden = true;
+}
+function syncKidMsgCount() {
+  const inp = $("#kidmsg-text");
+  const cnt = $("#kidmsg-count");
+  if (!inp || !cnt) return;
+  cnt.textContent = t("kidMsgLeft").replace("{n}", Math.max(0, KID_MSG_MAX - inp.value.length));
 }
 
 async function renderAll() {
@@ -1645,6 +1853,14 @@ async function renderAll() {
   let parentNotes = null;
   try { parentNotes = await store.getParentNotes(); } catch { parentNotes = null; }
   renderParentNotes(parentNotes);
+  // 장보기·준비물 리스트 + 아이들 한마디: 전용 테이블이 없어도 보드 전체가 깨지지 않게 각각 방어합니다.
+  let listItems = null;
+  try { listItems = await store.getListItems(); } catch { listItems = null; }
+  renderListItems(listItems);
+  renderListMgmt(listItems);
+  let kidMsgs = null;
+  try { kidMsgs = await store.getKidMessages(); } catch { kidMsgs = null; }
+  renderKidMessages(kidMsgs);
   // 오늘의 사진: 테이블이 없거나 오늘 행이 없으면 조용히 기존 내장 사진으로 동작합니다.
   try { dailyPhotos = await store.getDailyPhotos(dateStr); } catch { dailyPhotos = null; }
   // 탭 처리가 재조회 없이 참조할 오늘 상태 캐시 (정합성은 이 renderAll과 주기 갱신이 담당)
@@ -2325,6 +2541,59 @@ function bindUI() {
     input.value = "";
     await renderAll();
     flash($("#note-msg"), t("noteSaved"));
+  });
+
+  // 장보기·준비물 리스트 관리: 그룹 칩 + 추가 폼 (부모 모드 전용)
+  document.querySelectorAll("#list-section-chips .chip").forEach(ch => ch.addEventListener("click", () => {
+    document.querySelectorAll("#list-section-chips .chip").forEach(x => x.classList.remove("is-on"));
+    ch.classList.add("is-on");
+    listSection = ch.dataset.lsection;
+  }));
+  const listForm = $("#list-form");
+  if (listForm) listForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!parentUnlocked) return;
+    const input = $("#list-text");
+    const title = input.value.trim();
+    if (!title) { flash($("#list-mgmt-msg"), t("listNeedText")); return; }
+    try { await store.addListItem(listSection, title); }
+    catch { flash($("#list-mgmt-msg"), t("saveFailed")); return; }
+    input.value = "";
+    await renderAll();
+    flash($("#list-mgmt-msg"), t("listAdded"));
+  });
+
+  // 아이들 한마디: 보드의 쓰기 버튼 (PIN 없음) + 입력 창 (작성자 칩·글자 수·저장/취소·배경 탭 닫기)
+  const kidOpen = $("#kidmsg-open");
+  if (kidOpen) kidOpen.addEventListener("click", () => {
+    if (!writeAllowed()) { flash($("#task-msg"), t("needUnlock")); return; }
+    openKidMsgDialog();
+  });
+  document.querySelectorAll("#kidmsg-author-chips .chip").forEach(ch => ch.addEventListener("click", () => {
+    document.querySelectorAll("#kidmsg-author-chips .chip").forEach(x => x.classList.remove("is-on"));
+    ch.classList.add("is-on");
+    kidMsgAuthor = ch.dataset.kauthor;
+  }));
+  const kidText = $("#kidmsg-text");
+  if (kidText) kidText.addEventListener("input", syncKidMsgCount);
+  const kidCancel = $("#kidmsg-cancel");
+  if (kidCancel) kidCancel.addEventListener("click", closeKidMsgDialog);
+  const kidBd = $("#kidmsg-backdrop");
+  if (kidBd) kidBd.addEventListener("click", e => { if (e.target === kidBd) closeKidMsgDialog(); });
+  const kidForm = $("#kidmsg-form");
+  if (kidForm) kidForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!writeAllowed()) { flash($("#kidmsg-msg"), t("needUnlock")); return; }
+    const input = $("#kidmsg-text");
+    const text = input.value.trim().slice(0, KID_MSG_MAX); // maxlength와 별개로 저장 단계에서도 50자 강제
+    if (!text) { flash($("#kidmsg-msg"), t("kidMsgNeedText")); return; }
+    try { await store.addKidMessage(kidMsgAuthor, text); }
+    catch { flash($("#kidmsg-msg"), t("saveFailed")); return; }
+    input.value = "";
+    syncKidMsgCount();
+    closeKidMsgDialog();
+    await renderAll();
+    flash($("#task-msg"), t("kidMsgSaved"));
   });
 
   // 오늘 일정 관리: 부모 모드에서 오늘 일정을 직접 추가

@@ -65,6 +65,7 @@ body {
 .tile-weather   { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
 .tile-schedule  { --tile-bg: #f0eafd; --tile-accent: #8b5cf6; }
 .tile-menu      { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
+.tile-list      { --tile-bg: #fefce8; --tile-accent: #ca8a04; }
 .tile-tasks     { --tile-bg: #ecfdf1; --tile-accent: #4ade80; }
 /* 부모님 말씀: 상단 행에서 메뉴 왼쪽에 붙는 타일 (코멘트 없으면 숨김, 태블릿 배치 규칙은 한 화면 고정 블록에서) */
 .tile.tile-parents {
@@ -81,6 +82,59 @@ body {
 .note-current-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 0.84rem; }
 .note-current-row .note-current-body { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; font-weight: 600; }
 .note-current-row .btn { flex: none; }
+/* 아이들 한마디: 부모님 말씀 타일 안에서 부모 말 아래에 붙는 줄들 + 쓰기 버튼 */
+.tile-parents { flex-wrap: wrap; }
+.kid-lines { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kid-lines:empty { display: none; }
+.kid-line { margin: 0; font-size: 0.9rem; font-weight: 600; min-width: 0; display: flex; align-items: baseline; gap: 2px; }
+.kid-who { font-weight: 800; margin-right: 6px; flex: none; }
+.kid-who-yerin { color: #d97706; }
+.kid-who-ian { color: #0d9488; }
+.kid-text { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.kid-del {
+  flex: none; align-self: center; width: 30px; height: 30px; min-width: 30px; min-height: 30px;
+  border: none; background: transparent; color: var(--muted); font-size: 0.8rem; font-weight: 800;
+  cursor: pointer; border-radius: 50%; padding: 0; line-height: 1;
+}
+.kid-del:active { transform: scale(.9); }
+.kid-write-row { flex: 1 1 100%; margin-top: 2px; }
+/* 아이들 한마디 입력 창 (삭제 확인 창과 같은 배경 방식, 배경 탭 = 취소) */
+.kidmsg-dialog { text-align: left; }
+.kidmsg-dialog h2 { text-align: center; }
+.kidmsg-form input[type="text"] {
+  width: 100%; padding: 12px; font-size: 1rem; border: 2px solid var(--line);
+  border-radius: 14px; background: var(--card); color: var(--ink);
+}
+.kidmsg-meta { display: flex; justify-content: flex-end; margin: 4px 0 12px; }
+.kidmsg-count { font-size: 0.75rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* 장보기·준비물 리스트 (보드): 그룹 제목 + 탭하면 체크되는 행 */
+.list-groups { min-height: 0; }
+.list-group { margin-bottom: 10px; }
+.list-group:last-child { margin-bottom: 0; }
+.list-group-title { font-size: 0.84rem; font-weight: 800; margin: 2px 0 4px; }
+.list-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+  padding: 7px 8px; margin: 3px 0; min-height: 44px;
+  border: 2px solid var(--line); border-radius: 14px;
+  background: rgba(255, 255, 255, .55); color: var(--ink);
+  font-family: inherit; font-size: 0.885rem; font-weight: 600; cursor: pointer;
+  box-shadow: var(--shadow-sm); transition: transform .08s ease;
+}
+.list-item:active { transform: scale(.98); }
+.list-check {
+  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  border: 3px solid #b6c6dd; background: #fff; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; font-weight: 800; line-height: 1;
+}
+.list-item.is-done .list-check { background: var(--ok); border-color: var(--ok); }
+.list-item .list-title { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.list-item.is-done .list-title { text-decoration: line-through; opacity: .5; }
+.list-group-empty { margin: 2px 0 4px; font-size: 0.78rem; }
+/* 부모 패널의 리스트 관리 행 */
+.list-mgmt-state { flex: none; width: 18px; text-align: center; color: var(--ok); font-weight: 800; }
+.menu-mgmt-name.is-done { text-decoration: line-through; opacity: .5; }
+#list-mgmt-list .list-group-title { margin-top: 10px; }
 .tile h2 { margin: 0 0 12px; font-size: 1.0874rem; font-weight: 800; }
 .plain-list { list-style: none; margin: 0; padding: 0; }
 .plain-list li { padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 0.84rem; }
@@ -456,13 +510,14 @@ body {
 @media (min-width: 760px) and (max-width: 1519px) {
   body:has(#parent-panel:not([hidden])) .grid {
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
   }
   body:has(#parent-panel:not([hidden])) .tile-weather { grid-column: 1 / 2; grid-row: 1; }
   body:has(#parent-panel:not([hidden])) .tile-schedule { grid-column: 2 / 3; grid-row: 1; }
   body:has(#parent-panel:not([hidden])) .tile-parents { grid-column: 1 / 2; grid-row: 2; }
   body:has(#parent-panel:not([hidden])) .tile-menu { grid-column: 2 / 3; grid-row: 2; }
-  body:has(#parent-panel:not([hidden])) .grid:not(.has-notes) .tile-menu { grid-column: 1 / 3; }
+  body:has(#parent-panel:not([hidden])) .tile-tasks { grid-column: 1 / 3; grid-row: 3; }
+  body:has(#parent-panel:not([hidden])) .tile-list { grid-column: 1 / 3; grid-row: 4; max-height: 24dvh; }
   body:has(#parent-panel:not([hidden])) #wallets,
   body:has(#parent-panel:not([hidden])) #kids { display: contents; }
   body:has(#parent-panel:not([hidden])) .tile-tasks .wallet { flex: none; width: 100%; margin: 0; }
@@ -498,8 +553,11 @@ body {
   .tile-parents { grid-column: 3 / 4; grid-row: 1; }
   .tile.tile-parents { flex-direction: column; align-items: stretch; gap: 4px; }
   .tile-menu { grid-column: 4 / 5; grid-row: 1; }
-  /* 코멘트가 없으면 부모님 타일이 숨고 메뉴 타일이 오른쪽 절반 전체를 채웁니다 (기존 빈 섹션 처리와 동일) */
-  .grid:not(.has-notes) .tile-menu { grid-column: 3 / 5; }
+  /* 오늘 할 일은 왼쪽 3열(날씨+일정+부모님 말씀 너비)만 차지하고,
+     오른쪽 1열은 기둥: 위 = 오늘 저녁 메뉴(1행), 아래 = 장보기·준비물 리스트(2행).
+     부모님 말씀이 없어도 기둥은 항상 1열을 유지합니다 (메뉴 확장 규칙은 v42에서 폐지) */
+  .tile-tasks { grid-column: 1 / 4; grid-row: 2; }
+  .tile-list { grid-column: 4 / 5; grid-row: 2; }
   .footer { flex: none; padding: 4px 0 0; }
   .tile { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .tile > h2 { flex: none; }
@@ -517,8 +575,15 @@ body {
   .tile-weather .fc-emoji { font-size: 1.1rem; line-height: 1.15; }
   .tile-weather .fc-temps { font-size: 0.7rem; }
   /* 첫 행 타일은 화면 높이의 27%를 넘지 않게 (기기 글자 확대에도 할 일 타일 보호) */
-  .tile-weather, .tile-schedule, .tile-menu { max-height: 27dvh; }
+  .tile-weather, .tile-schedule, .tile-menu, .tile-parents { max-height: 27dvh; }
+  /* 부모님 말씀 타일: 부모 말·쓰기 버튼은 고정하고, 아이 말이 길면 아이 말 영역 안에서만 스크롤 */
+  .tile-parents .parents-lines { flex: none; }
+  .tile-parents .kid-lines { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .tile-parents .kid-write-row { flex: none; }
   .tile-menu .summary-list, .tile-menu .empty { flex: none; }
+  /* 리스트 섹션: 항목이 길면 섹션 안에서만 세로 스크롤 (한 화면 고정 유지) */
+  .tile-list .list-groups { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .tile-list .input-msg { flex: none; }
   #menu-list { flex: none; overflow: visible; flex-wrap: nowrap; }
   .wallets { flex: none; }
   .kids { flex: 1 1 auto; min-height: 0; }
@@ -550,6 +615,13 @@ body {
 /* ---------- 모바일 (아이폰 세로): 1열, 가로 스크롤 없음, 터치 영역 확보. 페이지 스크롤은 허용 ---------- */
 @media (max-width: 759px) {
   body { padding: 10px; overflow-x: hidden; }
+  /* 폰 세로 순서: 상단 타일(날씨·일정·부모님 말씀) 다음에 메뉴 → 리스트 → 오늘 할 일 순으로 쌓습니다 */
+  .tile-weather { order: 1; }
+  .tile-schedule { order: 2; }
+  .tile-parents { order: 3; }
+  .tile-menu { order: 4; }
+  .tile-list { order: 5; }
+  .tile-tasks { order: 6; }
   .topbar { flex-wrap: wrap; }
   .topbar h1 { font-size: 1.1626rem; flex: 1 1 auto; min-width: 0; }
   /* 폰에서는 말씀만 둘째 줄 전체 폭으로 내려갑니다 (제목·버튼과 겹치지 않게) */
@@ -662,42 +734,49 @@ html.day-1 .tile-schedule { --tile-bg: #f0eafd; --tile-accent: #8b5cf6; }
 html.day-1 .tile-menu    { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
 html.day-1 .tile-tasks   { --tile-bg: #ecfdf1; --tile-accent: #4ade80; }
 html.day-1 .tile-parents { --tile-bg: #fdf2f8; --tile-accent: #f472b6; }
+html.day-1 .tile-list    { --tile-bg: #fefce8; --tile-accent: #ca8a04; }
 html.day-2 { --bg1: #ffd9c0; --bg2: #ffe9d6; --bg3: #fff3d6; }
 html.day-2 .tile-weather { --tile-bg: #fff1e2; --tile-accent: #f97316; }
 html.day-2 .tile-schedule { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
 html.day-2 .tile-menu    { --tile-bg: #ffe9ec; --tile-accent: #f43f5e; }
 html.day-2 .tile-tasks   { --tile-bg: #f2fbe9; --tile-accent: #84cc16; }
 html.day-2 .tile-parents { --tile-bg: #f5eafd; --tile-accent: #a855f7; }
+html.day-2 .tile-list    { --tile-bg: #e0f7f4; --tile-accent: #0d9488; }
 html.day-3 { --bg1: #b8ecdf; --bg2: #d9f7ee; --bg3: #fdf6d8; }
 html.day-3 .tile-weather { --tile-bg: #e0f7f4; --tile-accent: #14b8a6; }
 html.day-3 .tile-schedule { --tile-bg: #fdf2f8; --tile-accent: #f472b6; }
 html.day-3 .tile-menu    { --tile-bg: #fff6da; --tile-accent: #eab308; }
 html.day-3 .tile-tasks   { --tile-bg: #e9fbe7; --tile-accent: #22c55e; }
 html.day-3 .tile-parents { --tile-bg: #e3f0ff; --tile-accent: #3b82f6; }
+html.day-3 .tile-list    { --tile-bg: #f0eafd; --tile-accent: #8b5cf6; }
 html.day-4 { --bg1: #d9ccff; --bg2: #eae4ff; --bg3: #fdeeda; }
 html.day-4 .tile-weather { --tile-bg: #efe9ff; --tile-accent: #8b5cf6; }
 html.day-4 .tile-schedule { --tile-bg: #e0f2fe; --tile-accent: #0284c7; }
 html.day-4 .tile-menu    { --tile-bg: #fff1de; --tile-accent: #f59e0b; }
 html.day-4 .tile-tasks   { --tile-bg: #e2f5f0; --tile-accent: #10b981; }
 html.day-4 .tile-parents { --tile-bg: #ffe4ef; --tile-accent: #ec4899; }
+html.day-4 .tile-list    { --tile-bg: #ffe9ec; --tile-accent: #f43f5e; }
 html.day-5 { --bg1: #fde68a; --bg2: #fef3c7; --bg3: #ffeec2; }
 html.day-5 .tile-weather { --tile-bg: #e8f6ff; --tile-accent: #0ea5e9; }
 html.day-5 .tile-schedule { --tile-bg: #ccfbf1; --tile-accent: #0d9488; }
 html.day-5 .tile-menu    { --tile-bg: #ffedd5; --tile-accent: #ea580c; }
 html.day-5 .tile-tasks   { --tile-bg: #ecfccb; --tile-accent: #65a30d; }
 html.day-5 .tile-parents { --tile-bg: #fae8ff; --tile-accent: #c026d3; }
+html.day-5 .tile-list    { --tile-bg: #e3f0ff; --tile-accent: #3b82f6; }
 html.day-6 { --bg1: #bfdbfe; --bg2: #dbeafe; --bg3: #ffe4e6; }
 html.day-6 .tile-weather { --tile-bg: #e0f2fe; --tile-accent: #0284c7; }
 html.day-6 .tile-schedule { --tile-bg: #ede9fe; --tile-accent: #7c3aed; }
 html.day-6 .tile-menu    { --tile-bg: #fef3c7; --tile-accent: #d97706; }
 html.day-6 .tile-tasks   { --tile-bg: #dcfce7; --tile-accent: #16a34a; }
 html.day-6 .tile-parents { --tile-bg: #ffe0f0; --tile-accent: #db2777; }
+html.day-6 .tile-list    { --tile-bg: #e6f7fb; --tile-accent: #0891b2; }
 html.day-7 { --bg1: #e9d5ff; --bg2: #f3e8ff; --bg3: #ffedd5; }
 html.day-7 .tile-weather { --tile-bg: #f0eaff; --tile-accent: #7c3aed; }
 html.day-7 .tile-schedule { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
 html.day-7 .tile-menu    { --tile-bg: #ffe8d6; --tile-accent: #f97316; }
 html.day-7 .tile-tasks   { --tile-bg: #e6fcf5; --tile-accent: #0d9488; }
 html.day-7 .tile-parents { --tile-bg: #ffe3ec; --tile-accent: #e11d48; }
+html.day-7 .tile-list    { --tile-bg: #f2fbe9; --tile-accent: #84cc16; }
 
 /* ---------- 사진 모드 (유휴 시 전체화면 슬라이드쇼) ---------- */
 .slideshow { position: fixed; inset: 0; z-index: 100; background: #000; }
@@ -763,6 +842,7 @@ html.evening .tile-schedule { --tile-bg: #2a2145; --tile-accent: #a78bfa; }
 html.evening .tile-menu    { --tile-bg: #3d2c1c; --tile-accent: #fb923c; }
 html.evening .tile-tasks   { --tile-bg: #173527; --tile-accent: #4ade80; }
 html.evening .tile-parents { --tile-bg: #3a2233; --tile-accent: #f472b6; }
+html.evening .tile-list    { --tile-bg: #2e2a12; --tile-accent: #facc15; }
 html.evening .parent-who { color: #f9a8d4; }
 html.evening .verse-en { color: #cfe0ff; }
 html.evening .verse-ko { color: #a9bcd8; }
@@ -803,6 +883,11 @@ html.evening .friday-payout-card {
 }
 /* 할 일 행: 딥 네이비 표면. 대기·완료 배경은 --card 기반 color-mix라 자동으로 어두워집니다 */
 html.evening .task { background: #22314e; border-color: #35496e; }
+html.evening .list-item { background: rgba(255, 255, 255, .07); }
+html.evening .list-check { background: #22314e; border-color: #5a739e; }
+html.evening .list-item.is-done .list-check { background: var(--ok); border-color: var(--ok); }
+html.evening .kid-who-yerin { color: #fcd34d; }
+html.evening .kid-who-ian { color: #5eead4; }
 html.evening .task-check { background: #22314e; border-color: #5a739e; }
 html.evening .task.is-pending .state { color: #fbbf24; }
 html.evening .task .pts-badge.zero,

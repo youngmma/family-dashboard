@@ -97,6 +97,24 @@ create table if not exists public.day_events (
   created_at timestamptz not null default now()
 );
 
+-- 장보기·준비물 리스트 (v42): 보드 오른쪽 기둥의 리스트 섹션. 체크는 온 가족(PIN 없음), 추가·수정·삭제는 부모 모드.
+create table if not exists public.list_items (
+  id bigint generated always as identity primary key,
+  section text not null check (section in ('shopping','prep')),
+  title text not null,
+  done boolean not null default false,
+  sort int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- 아이들 한마디 (v42): 부모님 말씀 타일 아래에 아이가 직접 남기는 말. 보드에서 PIN 없이 쓰고 지웁니다 (최대 50자는 앱에서 강제).
+create table if not exists public.kid_messages (
+  id bigint generated always as identity primary key,
+  author text not null check (author in ('yerin','ian')),
+  text text not null,
+  created_at timestamptz not null default now()
+);
+
 -- 오늘의 사진: 자정 임포트가 날짜별 한 행을 채웁니다 (값은 이미지 data URI 또는 빈 값).
 -- 지갑 사진은 그날 이 사진을 우선 쓰고, 사진 모드는 이 사진들을 먼저 보여줍니다.
 create table if not exists public.daily_photos (
@@ -113,6 +131,8 @@ create index if not exists idx_ledger_child on public.point_ledger (child);
 create index if not exists idx_adjustments_child on public.adjustments (child);
 create index if not exists idx_parent_notes_created on public.parent_notes (created_at desc);
 create index if not exists idx_day_events_date on public.day_events (event_date, sort);
+create index if not exists idx_list_items_section on public.list_items (section, sort, id);
+create index if not exists idx_kid_messages_created on public.kid_messages (created_at desc);
 
 -- RLS: 켜되, 가족 전용 앱 전제로 anon 전체 허용 정책을 초안으로 둡니다.
 -- 앱 레벨 PIN/토큰이 실제 게이트입니다. 민감한 데이터는 이 DB에 넣지 마세요.
@@ -126,11 +146,13 @@ alter table public.deadlines enable row level security;
 alter table public.parent_notes enable row level security;
 alter table public.day_events enable row level security;
 alter table public.daily_photos enable row level security;
+alter table public.list_items enable row level security;
+alter table public.kid_messages enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['menus','weekday_schedules','tasks','point_ledger','payouts','adjustments','deadlines','parent_notes','day_events','daily_photos'] loop
+  foreach t in array array['menus','weekday_schedules','tasks','point_ledger','payouts','adjustments','deadlines','parent_notes','day_events','daily_photos','list_items','kid_messages'] loop
     execute format('drop policy if exists family_all on public.%I', t);
     execute format('create policy family_all on public.%I for all to anon using (true) with check (true)', t);
   end loop;
@@ -138,7 +160,7 @@ end $$;
 
 -- 테이블 권한: RLS 정책과 별개로 anon 롤에 GRANT 가 필요합니다 (없으면 401).
 grant usage on schema public to anon;
-grant select, insert, update, delete on public.menus, public.weekday_schedules, public.tasks, public.point_ledger, public.payouts, public.adjustments, public.deadlines, public.parent_notes, public.day_events, public.daily_photos to anon;
+grant select, insert, update, delete on public.menus, public.weekday_schedules, public.tasks, public.point_ledger, public.payouts, public.adjustments, public.deadlines, public.parent_notes, public.day_events, public.daily_photos, public.list_items, public.kid_messages to anon;
 grant usage, select on all sequences in schema public to anon;
 
 -- ────────────────────────────────────────────────────────────────
@@ -153,3 +175,7 @@ alter table public.weekday_schedules add column if not exists time_required bool
 alter table public.tasks add column if not exists time_required boolean not null default false;
 alter table public.tasks add column if not exists started_at timestamptz;
 alter table public.tasks add column if not exists ended_at timestamptz;
+
+-- 마이그레이션 (v42, 장보기·준비물 리스트 + 아이들 한마디): 위쪽 list_items / kid_messages 의
+-- create table 문과, 두 테이블에 대한 RLS enable·family_all 정책·GRANT만 실행하면 됩니다.
+-- 앱은 테이블이 없어도 깨지지 않게 방어되어 있어, 적용 전까지는 해당 섹션만 비어 보입니다.
