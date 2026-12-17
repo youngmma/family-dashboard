@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=31">
+<link rel="stylesheet" href="css/style.css?v=32">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -35,13 +35,12 @@
 <div id="mode-banner" class="mode-banner" hidden></div>
 
 <main class="grid">
-  <!-- 타일 1: 날씨·핵심 요약 -->
+  <!-- 타일 1: 날씨·오늘 일정 -->
   <section class="tile tile-weather">
     <div class="wx-split">
       <div class="wx-left">
-        <h2>🌤️ <span data-i18n="weatherSummary">날씨 · 오늘 핵심</span></h2>
+        <h2>🌤️ <span data-i18n="weatherSummary">날씨</span> <span id="weather-alert" class="weather-alert" hidden></span></h2>
         <div id="weather-body" class="weather-body">…</div>
-        <div id="weather-alert" class="weather-alert" hidden></div>
         <div id="weather-forecast" class="weather-forecast"></div>
       </div>
       <div class="wx-right">
@@ -201,9 +200,9 @@
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=31"></script>
-<script src="js/photos.js?v=31"></script>
-<script src="js/app.js?v=31"></script>
+<script src="js/config.js?v=32"></script>
+<script src="js/photos.js?v=32"></script>
+<script src="js/app.js?v=32"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

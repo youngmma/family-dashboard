@@ -65,7 +65,7 @@ body {
 .tile-weather   { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
 .tile-menu      { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
 .tile-tasks     { --tile-bg: #ecfdf1; --tile-accent: #4ade80; }
-/* 부모님 말씀: 날씨·메뉴 줄과 할 일 타일 사이의 얇은 전폭 섹션 (코멘트 없으면 숨김) */
+/* 부모님 말씀: 상단 행에서 메뉴 왼쪽에 붙는 타일 (코멘트 없으면 숨김, 태블릿 배치 규칙은 한 화면 고정 블록에서) */
 .tile.tile-parents {
   --tile-bg: #fdf2f8; --tile-accent: #f472b6;
   display: flex; flex-direction: row; align-items: center; gap: 8px 16px;
@@ -108,9 +108,10 @@ body {
 .section-desc { color: var(--muted); font-size: 0.7126rem; font-weight: 400; line-height: 1.45; margin: 2px 0 10px; }
 .weather-body { font-size: 1.2rem; font-weight: 800; }
 .weather-sub { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-/* 날씨 준비물 알림: 오늘 예보에 비·눈·한파가 있을 때만 한 줄로 뜹니다 */
+/* 날씨 준비물 알림: 오늘 예보에 비·눈·한파가 있을 때만, 날씨 타일 제목 "날씨" 바로 오른쪽 같은 줄에 알약으로 붙습니다 */
 .weather-alert {
-  margin-top: 6px; display: inline-block; font-size: 0.84rem; font-weight: 800;
+  display: inline-block; vertical-align: middle; margin-left: 4px;
+  font-size: 0.84rem; font-weight: 800;
   background: #fff7d6; border: 2px solid var(--accent2); color: #92400e;
   border-radius: 999px; padding: 5px 14px;
 }
@@ -400,13 +401,18 @@ body {
   .mode-banner { margin-top: 6px; }
   .grid {
     flex: 1 1 auto; min-height: 0; gap: 6px; margin-top: 6px;
-    /* 날씨·메뉴 행은 내용만큼만 얇게, 할 일 타일이 나머지 높이를 전부 차지 */
+    /* 상단 행은 4열 기준: 날씨(2) + 부모님 말씀(1) + 메뉴(1). 할 일 타일이 나머지 높이를 전부 차지 */
+    grid-template-columns: repeat(4, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
-  /* 부모님 말씀이 있을 때만 가운데 auto 행이 생깁니다 (없으면 할 일 타일이 그 높이를 그대로 차지) */
-  .grid.has-notes { grid-template-rows: auto auto minmax(0, 1fr); }
-  .tile-parents { grid-column: 1 / -1; }
-  .tile.tile-parents { flex-direction: row; }
+  /* 상단 3타일은 행까지 명시합니다 (DOM 순서가 날씨·메뉴·부모님이라 자동 배치 커서에 밀리지 않게) */
+  .tile-weather { grid-column: 1 / 3; grid-row: 1; }
+  /* 부모님 말씀은 별도 행이 아니라 상단 행 안, 오늘 일정의 오른쪽·메뉴의 왼쪽 타일입니다 */
+  .tile-parents { grid-column: 3 / 4; grid-row: 1; }
+  .tile.tile-parents { flex-direction: column; align-items: stretch; gap: 4px; }
+  .tile-menu { grid-column: 4 / 5; grid-row: 1; }
+  /* 코멘트가 없으면 부모님 타일이 숨고 메뉴 타일이 오른쪽 절반 전체를 채웁니다 (기존 빈 섹션 처리와 동일) */
+  .grid:not(.has-notes) .tile-menu { grid-column: 3 / 5; }
   .footer { flex: none; padding: 4px 0 0; }
   .tile { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .tile > h2 { flex: none; }

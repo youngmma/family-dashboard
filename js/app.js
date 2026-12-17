@@ -65,13 +65,17 @@ const VERSES = [
 /* 오늘의 말씀 (날짜 인덱스로 고른 그날의 구절). 헤더와 사진 모드 캡션이 함께 씁니다. */
 function todaysVerse() { return VERSES[daySerial(new Date()) % VERSES.length]; }
 
+/* 출처 분리: ref는 "Ephesians 4:32 · 에베소서 4:32" 형식이라 영문/한글 출처를 나눠 각 구절 바로 뒤에 붙입니다. */
+function verseRefs(v) { const p = v.ref.split(" · "); return { en: p[0], ko: p[1] || p[0] }; }
+
 function renderVerse() {
   const en = document.querySelector("#verse-en");
   const ko = document.querySelector("#verse-ko");
   if (!en || !ko) return;
   const v = todaysVerse();
-  en.textContent = v.en;
-  ko.innerHTML = `${escapeHtml(v.ko)} <span class="verse-ref">${escapeHtml(v.ref)}</span>`;
+  const refs = verseRefs(v);
+  en.innerHTML = `${escapeHtml(v.en)} <span class="verse-ref">(${escapeHtml(refs.en)})</span>`;
+  ko.innerHTML = `${escapeHtml(v.ko)} <span class="verse-ref">(${escapeHtml(refs.ko)})</span>`;
 }
 
 /* ---------- 기념일 카운터 (푸터 오른쪽 얇은 한 줄) ----------
@@ -126,12 +130,14 @@ function renderAnniv() {
   el.textContent = parts.join(" · ") + (dd.length ? " · " + dd.join(" · ") : "");
 }
 
-/* 푸터 왼쪽 라이브 시계 (기기 현지 시간, 시:분) */
+/* 푸터 왼쪽 라이브 시계 (기기 현지 시간, 12시간제 + 대문자 AM/PM. 예: "07:01 AM") */
 function renderClock() {
   const el = document.querySelector("#board-clock");
   if (!el) return;
   const d = new Date();
-  el.textContent = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const h24 = d.getHours();
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  el.textContent = `${pad2(h12)}:${pad2(d.getMinutes())} ${h24 < 12 ? "AM" : "PM"}`;
 }
 
 /* 오늘의 사진 (daily_photos): 자정 임포트가 채우는 그날 사진 한 세트.
@@ -209,7 +215,8 @@ function renderSsCaption() {
     ? `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${days[now.getDay()]}`
     : `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}`;
   const v = todaysVerse();
-  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${escapeHtml(v.en)} · ${escapeHtml(v.ko)} <span class="ss-ref">${escapeHtml(v.ref)}</span></div><div class="ss-bdays">${escapeHtml(parentBdayLine(dateToStr(now)))}</div>`;
+  const refs = verseRefs(v);
+  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${escapeHtml(v.en)} <span class="ss-ref">(${escapeHtml(refs.en)})</span> · ${escapeHtml(v.ko)} <span class="ss-ref">(${escapeHtml(refs.ko)})</span></div><div class="ss-bdays">${escapeHtml(parentBdayLine(dateToStr(now)))}</div>`;
 }
 
 function enterSlideshow() {
@@ -261,7 +268,7 @@ function initSlideshow() {
 
 const I18N = {
   ko: {
-    parentMode: "부모 모드", parentExit: "부모 모드 나가기", weatherSummary: "날씨 · 오늘 핵심", todayMenu: "오늘 저녁 메뉴",
+    parentMode: "부모 모드", parentExit: "부모 모드 나가기", weatherSummary: "날씨", todayMenu: "오늘 저녁 메뉴",
     menuEmpty: "아직 오늘 저녁 메뉴가 없어요. 부모 모드에서 올려주세요.",
     todaySchedule: "오늘 일정",
     scheduleEmpty: "오늘은 일정이 없어요.",
@@ -324,7 +331,7 @@ const I18N = {
     bdayDad: "아빠 생일", bdayMom: "엄마 생일",
   },
   en: {
-    parentMode: "Parent Mode", parentExit: "Exit Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Dinner Menu",
+    parentMode: "Parent Mode", parentExit: "Exit Parent Mode", weatherSummary: "Weather", todayMenu: "Dinner Menu",
     menuEmpty: "No dinner menu yet today. Add it in Parent Mode.",
     todaySchedule: "Today's Schedule",
     scheduleEmpty: "No schedule today.",
@@ -1717,7 +1724,7 @@ async function boot() {
   renderClock();
   await renderWeather();
   await renderAll();
-  // 푸터 시계는 1초마다 갱신합니다 (표시는 시:분).
+  // 푸터 시계는 1초마다 갱신합니다 (표시는 12시간제 시:분 + AM/PM).
   setInterval(renderClock, 1000);
   // 편집 폼이 열려 있는 동안은 자동 새로고침으로 폼이 날아가지 않게 합니다.
   setInterval(() => { renderWeather(); if (editingTaskId == null) renderAll(); }, 5 * 60 * 1000);
@@ -1751,6 +1758,7 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.daysSinceCount = daysSinceCount;
   module.exports.daysUntilAnniv = daysUntilAnniv;
   module.exports.todaysVerse = todaysVerse;
+  module.exports.verseRefs = verseRefs;
   module.exports.parentBdayLine = parentBdayLine;
   module.exports.isTomorrowPreviewTime = isTomorrowPreviewTime;
 }
