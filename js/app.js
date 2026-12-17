@@ -331,7 +331,7 @@ const I18N = {
     payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
     wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "이번 주 적립",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
-    stateTodo: "할 일", statePending: "엄마나 아빠의 승인을 기다리고 있어요 · 누르면 취소", stateDone: "완료 ✓", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
+    stateTodo: "To Do", statePending: "Waiting for Mom or Dad to approve · Tap to cancel", stateDone: "완료 ✓", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
     checkAriaTodo: "다 했어요", checkAriaPending: "엄마·아빠 확인 취소", checkAriaDone: "완료",
     posted: "올렸어요!", needUnlock: "이 기기에서는 입력이 잠겨 있어요. (주소의 토큰 확인)",
     demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
@@ -349,7 +349,7 @@ const I18N = {
     descQuickInput: "오늘 저녁 메뉴나 오늘만 할 일을 한 줄로 올리는 곳이에요. 내일은 원래 일과표로 돌아가요.",
     menuMgmtTitle: "오늘 저녁 메뉴 관리",
     descMenuMgmt: "오늘 올린 메뉴를 지우는 곳이에요. 메뉴를 바꾸려면 여기서 지운 뒤, 위 한 줄 입력에서 새 메뉴를 올리세요.",
-    menuMgmtEmpty: "오늘 등록된 메뉴가 없어요.", delMenu: "삭제",
+    menuMgmtEmpty: "오늘 등록된 메뉴가 없어요.", delMenu: "삭제", confirmDeleteQ: "정말 지울까요?",
     descAdj: "보너스를 주거나 잘못 쌓인 포인트를 바로잡는 곳이에요. 사유를 적으면 아이 화면에도 그대로 보여요.",
     descAdjHistory: "부모가 더하거나 뺀 내역이에요.",
     adjTitle: "부모 조정", adjHistoryTitle: "최근 조정 기록",
@@ -386,8 +386,8 @@ const I18N = {
     dayEventEmpty: "오늘 등록된 일정이 없어요.", dayEventAdded: "일정을 넣었어요!", dayEventNeedTitle: "일정 제목을 입력하세요.",
     editMinLabel: "타이머(분)", timerUnit: "분",
     timerDone: "⏰ {title} 시간이 다 됐어요! 다 했으면 체크를 눌러주세요.",
-    timerFinished: "시간 끝!", timerStop: "그만", timerStartLabel: "타이머 시작", timerRunningLabel: "타이머 진행 중",
-    editTimerReqLabel: "타이머 시간 확인", timerReqShort: "시간 확인", timerStartWord: "시작",
+    timerFinished: "시간 끝!", timerStop: "Stop", timerStartLabel: "타이머 시작", timerRunningLabel: "타이머 진행 중",
+    editTimerReqLabel: "타이머 시간 확인", timerReqShort: "시간 확인", timerStartWord: "Start",
     timerNeedStart: "타이머를 먼저 시작해주세요.", timerNotYet: "아직 시간이 안 됐어요. 타이머 시간이 끝나야 체크할 수 있어요.",
     timerLockedHint: "타이머 시간이 끝나야 체크할 수 있어요",
     timerReportStart: "시작", timerReportEnd: "마침",
@@ -425,7 +425,7 @@ const I18N = {
     descQuickInput: "Post today's menu or a one-day-only task in one line. Tomorrow the regular schedule returns.",
     menuMgmtTitle: "Today's Dinner Menu",
     descMenuMgmt: "Delete today's menu items here. To change the menu, delete it here, then post a new one in the one-line input above.",
-    menuMgmtEmpty: "No menu posted for today.", delMenu: "Delete",
+    menuMgmtEmpty: "No menu posted for today.", delMenu: "Delete", confirmDeleteQ: "Really delete this?",
     descAdj: "Give a bonus or fix points added by mistake. The reason you write shows on your child's screen too.",
     descAdjHistory: "Points parents added or took away.",
     adjTitle: "Parent Adjustment", adjHistoryTitle: "Recent Adjustments",
@@ -1196,6 +1196,8 @@ async function renderSchedMgmt() {
   }));
   list.querySelectorAll("[data-sched-del]").forEach(el => el.addEventListener("click", async () => {
     const id = Number(el.dataset.schedDel);
+    const item = rows.find(s => s.id === id);
+    if (!(await askDeleteConfirm(item ? item.title : ""))) return; // 확인 창에서 Yes를 눌렀을 때만 삭제
     if (editingSchedId === id) editingSchedId = null;
     await store.deleteSchedule(id); // 원본 일과표에서 삭제. 오늘 이미 만들어진 항목은 그대로.
     renderAll(); // 균형 카드(주간 합계·추천)도 현재 점수 기준으로 함께 갱신
@@ -1389,6 +1391,8 @@ function renderDayEventMgmt(events) {
   if (empty) empty.hidden = rows.length > 0;
   list.querySelectorAll("[data-del-dayevent]").forEach(el => el.addEventListener("click", async () => {
     if (!parentUnlocked) return;
+    const ev = rows.find(e => e.id === Number(el.dataset.delDayevent));
+    if (!(await askDeleteConfirm(ev ? ev.title : ""))) return; // 확인 창에서 Yes를 눌렀을 때만 삭제
     try { await store.deleteDayEvent(Number(el.dataset.delDayevent)); } catch { /* 실패해도 아래 재렌더로 상태 확인 */ }
     renderAll();
   }));
@@ -1463,6 +1467,8 @@ function renderParentNotes(notes) {
     } else {
       cur.innerHTML = shown.map(a => `<div class="note-current-row"><span class="parent-who">${a === "dad" ? t("noteDad") : t("noteMom")}</span><span class="note-current-body">${escapeHtml(latest[a].body)}</span><button class="btn btn-small" type="button" data-del-note="${latest[a].id}">${t("noteDelete")}</button></div>`).join("");
       cur.querySelectorAll("[data-del-note]").forEach(el => el.addEventListener("click", async () => {
+        const note = (notes || []).find(n => n.id === Number(el.dataset.delNote));
+        if (!(await askDeleteConfirm(note ? note.body : ""))) return; // 확인 창에서 Yes를 눌렀을 때만 삭제
         try { await store.deleteParentNote(Number(el.dataset.delNote)); } catch { /* 실패해도 아래 재렌더로 상태 확인 */ }
         renderAll();
       }));
@@ -1655,7 +1661,12 @@ async function renderAll() {
   document.querySelectorAll("[data-approve]").forEach(el => el.addEventListener("click", () => onApprove(Number(el.dataset.approve))));
   document.querySelectorAll("[data-reject]").forEach(el => el.addEventListener("click", () => onReject(Number(el.dataset.reject))));
   document.querySelectorAll("[data-payout]").forEach(el => el.addEventListener("click", () => onPayout(el.dataset.payout)));
-  document.querySelectorAll("[data-del-menu]").forEach(el => el.addEventListener("click", async () => { await store.deleteMenu(Number(el.dataset.delMenu)); renderAll(); }));
+  document.querySelectorAll("[data-del-menu]").forEach(el => el.addEventListener("click", async () => {
+    const row = el.closest("li");
+    const name = row ? (row.querySelector(".menu-name, .menu-mgmt-name")?.textContent || "") : "";
+    if (!(await askDeleteConfirm(name))) return; // 확인 창에서 Yes를 눌렀을 때만 삭제
+    await store.deleteMenu(Number(el.dataset.delMenu)); renderAll();
+  }));
   document.querySelectorAll("[data-del-task]").forEach(el => el.addEventListener("click", async () => { await onDeleteTask(Number(el.dataset.delTask)); }));
   document.querySelectorAll("[data-edit-task]").forEach(el => el.addEventListener("click", () => {
     editingTaskId = Number(el.dataset.editTask);
@@ -1965,6 +1976,7 @@ async function todayEditGuard(id) {
 async function onDeleteTask(id) {
   const task = await todayEditGuard(id);
   if (!task) { renderAll(); return; }
+  if (!(await askDeleteConfirm(task.title))) return; // 확인 창에서 Yes를 눌렀을 때만 삭제
   if (editingTaskId === id) editingTaskId = null;
   await store.deleteTask(id); // 오늘분(tasks)만 삭제. weekday_schedules 원본은 그대로.
   renderAll();
@@ -2029,6 +2041,23 @@ function syncParentBtn() {
     ? `🔓 <span>${t("parentExit")}</span>`
     : `🔒 <span>${t("parentMode")}</span>`;
 }
+/* 삭제 확인 창: X(삭제) 버튼을 눌러도 바로 지우지 않고 이 창에서 Yes를 눌렀을 때만 지웁니다.
+   배경 탭이나 No는 취소(false)로 닫힙니다. 모든 삭제 흐름이 이 함수 하나를 거칩니다. */
+let deleteConfirmResolve = null;
+function askDeleteConfirm(name) {
+  const bd = $("#confirm-backdrop");
+  if (!bd) return Promise.resolve(true); // 창이 없으면 기존 동작 유지 (방어)
+  if (deleteConfirmResolve) { const r = deleteConfirmResolve; deleteConfirmResolve = null; r(false); }
+  $("#confirm-name").textContent = name || "";
+  bd.hidden = false;
+  return new Promise(resolve => { deleteConfirmResolve = resolve; });
+}
+function settleDeleteConfirm(ok) {
+  const bd = $("#confirm-backdrop");
+  if (bd) bd.hidden = true;
+  if (deleteConfirmResolve) { const r = deleteConfirmResolve; deleteConfirmResolve = null; r(ok); }
+}
+
 function lockParent() {
   parentUnlocked = false;
   editingTaskId = null;
@@ -2083,6 +2112,12 @@ function bindUI() {
     pp.hidden = true;
     $("#pin-input").value = "";
   });
+
+  // 삭제 확인 창: Yes를 눌렀을 때만 삭제하고, No나 배경 탭은 지우지 않고 닫습니다.
+  const cYes = $("#confirm-yes"), cNo = $("#confirm-no"), cBd = $("#confirm-backdrop");
+  if (cYes) cYes.addEventListener("click", () => settleDeleteConfirm(true));
+  if (cNo) cNo.addEventListener("click", () => settleDeleteConfirm(false));
+  if (cBd) cBd.addEventListener("click", e => { if (e.target === cBd) settleDeleteConfirm(false); });
 
   document.querySelectorAll("#cat-chips .chip").forEach(ch => ch.addEventListener("click", () => {
     document.querySelectorAll("#cat-chips .chip").forEach(x => x.classList.remove("is-on"));

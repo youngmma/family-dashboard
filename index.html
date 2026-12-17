@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=37">
+<link rel="stylesheet" href="css/style.css?v=38">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -84,6 +84,18 @@
   </form>
   <p id="pin-msg" class="input-msg" role="status"></p>
 </section>
+
+<!-- 삭제 확인 창: X를 눌러도 바로 지우지 않고, Yes를 눌렀을 때만 지웁니다. 배경 탭·No는 취소 -->
+<div class="confirm-backdrop" id="confirm-backdrop" hidden>
+  <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-q">
+    <h2 id="confirm-q" data-i18n="confirmDeleteQ">정말 지울까요?</h2>
+    <p class="confirm-name" id="confirm-name"></p>
+    <div class="confirm-btns">
+      <button class="btn btn-danger" type="button" id="confirm-yes">Yes</button>
+      <button class="btn" type="button" id="confirm-no">No</button>
+    </div>
+  </section>
+</div>
 
 <!-- 부모 모드 패널 -->
 <section class="parent-panel" id="parent-panel" hidden>
@@ -217,9 +229,9 @@
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=37"></script>
-<script src="js/photos.js?v=37"></script>
-<script src="js/app.js?v=37"></script>
+<script src="js/config.js?v=38"></script>
+<script src="js/photos.js?v=38"></script>
+<script src="js/app.js?v=38"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
