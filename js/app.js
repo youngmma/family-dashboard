@@ -822,8 +822,7 @@ function bindUI() {
     pp.hidden = !pp.hidden;
     if (!pp.hidden) { const inp = $("#pin-input"); if (inp) inp.focus(); }
   });
-  const exitBtn = $("#parent-exit-btn");
-  if (exitBtn) exitBtn.addEventListener("click", lockParent);
+  document.querySelectorAll(".parent-exit-btn").forEach(b => b.addEventListener("click", lockParent));
   if (parentUnlocked) $("#parent-panel").hidden = false;
 
   $("#pin-form").addEventListener("submit", e => {
