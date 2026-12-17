@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=35">
+<link rel="stylesheet" href="css/style.css?v=36">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -194,11 +194,13 @@
     <button type="button" class="chip" data-sday="7">일</button>
   </div>
   <div id="sched-mgmt-list"></div>
+  <p id="sched-msg" class="input-msg" role="status"></p>
   <form id="sched-add-form" class="sched-add-form">
     <input name="sf-title" type="text" placeholder="제목" maxlength="80" autocomplete="off">
     <input name="sf-time" type="text" placeholder="시간 (예: 3:30)" maxlength="20" autocomplete="off">
     <input name="sf-points" type="number" min="0" max="20" step="1" value="2" aria-label="점수 (0~20)">
     <input name="sf-minutes" type="number" min="0" max="600" step="1" value="0" aria-label="타이머 시간 (분)">
+    <label class="sched-timereq"><input type="checkbox" name="sf-timereq"> <span data-i18n="editTimerReqLabel">타이머 시간 확인</span></label>
     <button class="btn btn-primary" type="submit">추가</button>
   </form>
 
@@ -215,9 +217,9 @@
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=35"></script>
-<script src="js/photos.js?v=35"></script>
-<script src="js/app.js?v=35"></script>
+<script src="js/config.js?v=36"></script>
+<script src="js/photos.js?v=36"></script>
+<script src="js/app.js?v=36"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

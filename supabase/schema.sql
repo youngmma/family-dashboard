@@ -22,6 +22,7 @@ create table if not exists public.weekday_schedules (
   category text not null default 'routine' check (category in ('study','routine')),
   points int not null default 0 check (points between 0 and 20),
   minutes int not null default 0 check (minutes between 0 and 600),  -- 연습 타이머 시간(분). 0이면 타이머 없음
+  time_required boolean not null default false,  -- 타이머 시간 확인: 켜면 정해진 시간을 채워야 체크 가능 + 시작·마침 보고
   sort int not null default 0
 );
 
@@ -32,6 +33,9 @@ create table if not exists public.tasks (
   title text not null,
   points int not null default 0 check (points between 0 and 20),
   minutes int not null default 0 check (minutes between 0 and 600),  -- 연습 타이머 시간(분). 일과표에서 복사됨
+  time_required boolean not null default false,  -- 타이머 시간 확인 (일과표에서 복사됨)
+  started_at timestamptz,  -- 타이머 시작 시각 (시간 확인 항목만 기록)
+  ended_at timestamptz,    -- 체크한 순간의 마침 시각 (시간 확인 항목만 기록)
   status text not null default 'todo' check (status in ('todo','pending','done')),
   source text not null default 'schedule' check (source in ('schedule','input','manual')),
   time_label text not null default '',
@@ -142,3 +146,10 @@ grant usage, select on all sequences in schema public to anon;
 -- 앱은 이 컬럼이 없어도 깨지지 않게 방어되어 있어, 적용 전까지는 타이머만 안 보입니다.
 alter table public.weekday_schedules add column if not exists minutes int not null default 0 check (minutes between 0 and 600);
 alter table public.tasks add column if not exists minutes int not null default 0 check (minutes between 0 and 600);
+
+-- 마이그레이션 (v36, 타이머 시간 확인): 아래 네 줄을 실행하면 됩니다.
+-- 앱은 이 컬럼이 없어도 깨지지 않게 방어되어 있습니다.
+alter table public.weekday_schedules add column if not exists time_required boolean not null default false;
+alter table public.tasks add column if not exists time_required boolean not null default false;
+alter table public.tasks add column if not exists started_at timestamptz;
+alter table public.tasks add column if not exists ended_at timestamptz;

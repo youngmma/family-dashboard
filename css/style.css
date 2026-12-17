@@ -243,6 +243,16 @@ body {
   background: #e0f2fe; color: #0369a1; border-radius: 999px;
   padding: 4px 10px; font-weight: 800; font-size: 0.7126rem; white-space: nowrap;
 }
+/* 시간 확인이 켜진 항목의 배지: 일반 타이머와 구분되게 붉은 계열로 */
+.timer-badge.req { background: #fee2e2; color: #b91c1c; }
+/* 부모 보고용 시작·마침 시각 (승인 대기 행·보드 행 공용) */
+.timer-report { font-size: 0.72rem; font-weight: 700; color: #0369a1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pending-row .timer-report { white-space: normal; }
+/* 체크 잠금 (시간 확인 타이머가 끝나기 전) */
+.task-check.is-locked { opacity: .45; }
+/* 편집 폼의 시간 확인 토글 */
+.edit-timereq input[type="checkbox"], .sched-timereq input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+.sched-timereq { display: inline-flex; align-items: center; gap: 5px; font-size: 0.7874rem; font-weight: 700; }
 /* 오늘 일정 관리 (부모 패널): 시간 입력은 좁게, 목록 시간 칸은 일정 타일과 같은 폭 */
 #dayevent-time { flex: 0 0 170px; }
 #dayevent-mgmt-list .ev-time { color: var(--muted); font-weight: 700; min-width: 62px; flex: none; font-variant-numeric: tabular-nums; }
@@ -335,7 +345,7 @@ body {
 .balance-rec-title { font-weight: 800; margin: 10px 0 2px; }
 .balance-rec-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
 .balance-rec-row .time { color: var(--muted); font-weight: 600; min-width: 62px; flex: none; }
-.balance-rec-name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: break-word; }
+.balance-rec-name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: break-word; word-break: keep-all; }
 .balance-rec-row .pts-badge {
   background: linear-gradient(135deg, #fde047, #fbbf24); color: #713f12; border-radius: 999px;
   padding: 4px 12px; font-weight: 800; font-size: 0.7126rem; white-space: nowrap;
@@ -563,6 +573,11 @@ body {
   .chip { min-height: 48px; padding: 10px 14px; }
   .edit-form input[type="text"], .edit-form input[type="number"], .edit-form select { font-size: 16px; }
   .ev-rec-pts input[type="number"] { font-size: 16px; }
+  /* 일정 추천 행: 좁은 화면에서는 제목을 전체 폭 한 줄로 올리고, 시간·점수 입력·버튼은 아래 줄에 둡니다.
+     (한 줄로 욱여넣으면 제목이 한 글자씩 세로로 깨지고 버튼이 화면 밖으로 잘렸습니다) */
+  .event-rec-card .balance-rec-row { flex-wrap: wrap; row-gap: 6px; }
+  .event-rec-card .balance-rec-name { order: -1; flex: 1 1 100%; min-width: 0; word-break: keep-all; }
+  .event-rec-card .balance-rec-row .btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
   .adj-controls input[name="adj-points"] { width: 80px; }
   .menu-photo { width: 48px; height: 48px; }
   .sched-mgmt-row .time { min-width: 56px; }
@@ -739,6 +754,8 @@ html.evening .timer-start { background: #173a52; border-color: #38bdf8; color: #
 html.evening .timer-left { color: #7dd3fc; }
 html.evening .timer-done { color: #fbbf24; }
 html.evening .timer-badge { background: #173a52; color: #bae6fd; }
+html.evening .timer-badge.req { background: #451a1a; color: #fca5a5; }
+html.evening .timer-report { color: #7dd3fc; }
 html.evening .friday-payout-card {
   background: linear-gradient(135deg, #4a3517 0%, #6e4f1e 100%); color: #fde9c8;
 }

@@ -186,7 +186,7 @@ function slideshowAlbum() {
 /* 큰 사진(합계 약 12MB)은 GitHub 푸시 한도 때문에 3개 파일로 나눠져 있습니다 (js/photos-full-1~3.js).
    보드 부팅을 막지 않게 부팅 뒤에 3개를 모두 불러와 window.KID_PHOTOS_FULL로 합치고,
    하나라도 로드에 실패하면 합치지 않아 slideshowAlbum()이 기존 360 크롭으로 폴백합니다 (슬라이드쇼 전용). */
-const FULL_PHOTO_FILES = ["js/photos-full-1.js?v=35", "js/photos-full-2.js?v=35", "js/photos-full-3.js?v=35"];
+const FULL_PHOTO_FILES = ["js/photos-full-1.js?v=36", "js/photos-full-2.js?v=36", "js/photos-full-3.js?v=36"];
 let fullPhotosRequested = false;
 function ensureFullPhotos() {
   if (fullPhotosRequested || typeof document === "undefined") return;
@@ -354,7 +354,7 @@ const I18N = {
     descAdjHistory: "부모가 더하거나 뺀 내역이에요.",
     adjTitle: "부모 조정", adjHistoryTitle: "최근 조정 기록",
     schedMgmtTitle: "일과표 관리",
-    descSchedMgmt: "요일별 기본 일과표를 고치는 곳이에요. 바꾼 내용은 내일부터 적용돼요. 오늘 일정은 항목의 ✎로 따로 바꿔주세요.",
+    descSchedMgmt: "요일별 기본 일과표를 고치는 곳이에요. 점수·타이머를 바꾸면 오늘 이미 나온 같은 항목(아직 안 한 것만)에도 바로 적용되고, 다른 요일에도 그대로 이어져요.",
     adjPlus: "보너스 +", adjMinus: "차감 −", adjReasonPh: "사유를 꼭 적어주세요",
     adjApply: "적용", adjEmpty: "조정 기록이 없어요.", adjLabel: "부모 조정",
     adjNeedReason: "사유를 입력하세요.", adjNeedPoints: "점수를 입력하세요.",
@@ -387,6 +387,11 @@ const I18N = {
     editMinLabel: "타이머(분)", timerUnit: "분",
     timerDone: "⏰ {title} 시간이 다 됐어요! 다 했으면 체크를 눌러주세요.",
     timerFinished: "시간 끝!", timerStop: "그만", timerStartLabel: "타이머 시작", timerRunningLabel: "타이머 진행 중",
+    editTimerReqLabel: "타이머 시간 확인", timerReqShort: "시간 확인", timerStartWord: "시작",
+    timerNeedStart: "타이머를 먼저 시작해주세요.", timerNotYet: "아직 시간이 안 됐어요. 타이머 시간이 끝나야 체크할 수 있어요.",
+    timerLockedHint: "타이머 시간이 끝나야 체크할 수 있어요",
+    timerReportStart: "시작", timerReportEnd: "마침",
+    propagatedDays: "다른 날에도 적용했어요", propagatedToday: "오늘 항목에도 적용했어요",
     dustAlertBad: "오늘 미세먼지 나쁨 · 마스크 챙기기",
   },
   en: {
@@ -425,7 +430,7 @@ const I18N = {
     descAdjHistory: "Points parents added or took away.",
     adjTitle: "Parent Adjustment", adjHistoryTitle: "Recent Adjustments",
     schedMgmtTitle: "Schedule Manager",
-    descSchedMgmt: "Edit the base weekday schedules here. Changes apply from tomorrow. For today's items, use the ✎ on each item instead.",
+    descSchedMgmt: "Edit the base weekday schedules here. Changing points or the timer also updates today's matching item (only if not done yet) and carries to other days.",
     adjPlus: "Bonus +", adjMinus: "Deduct −", adjReasonPh: "Reason (required)",
     adjApply: "Apply", adjEmpty: "No adjustments yet.", adjLabel: "Parent adjustment · 부모 조정",
     adjNeedReason: "Please enter a reason.", adjNeedPoints: "Please enter points.",
@@ -458,6 +463,11 @@ const I18N = {
     editMinLabel: "Timer (min)", timerUnit: " min",
     timerDone: "⏰ Time's up for {title}! Tap the check when you're done.",
     timerFinished: "Time's up!", timerStop: "Stop", timerStartLabel: "Start timer", timerRunningLabel: "Timer running",
+    editTimerReqLabel: "Timer check required", timerReqShort: "check req.", timerStartWord: "Start",
+    timerNeedStart: "Please start the timer first.", timerNotYet: "Not yet. You can check when the timer finishes.",
+    timerLockedHint: "You can check when the timer finishes",
+    timerReportStart: "started", timerReportEnd: "finished",
+    propagatedDays: "Applied to other days too", propagatedToday: "Applied to today's item too",
     dustAlertBad: "Poor air today · Wear a mask",
   },
 };
@@ -544,6 +554,19 @@ class DemoStore {
       for (const s of this.data.schedules) if (s.id == null) s.id = this.nextId();
       this.save();
     }
+    // 타이머 시간 확인(v36) 이전에 저장된 데이터 정규화: 없는 필드는 기본값으로 채웁니다.
+    let dirty = false;
+    for (const s of this.data.schedules) {
+      if (s.minutes === undefined) { s.minutes = 0; dirty = true; }
+      if (s.time_required === undefined) { s.time_required = false; dirty = true; }
+    }
+    for (const tk of this.data.tasks) {
+      if (tk.minutes === undefined) { tk.minutes = 0; dirty = true; }
+      if (tk.time_required === undefined) { tk.time_required = false; dirty = true; }
+      if (tk.started_at === undefined) { tk.started_at = null; dirty = true; }
+      if (tk.ended_at === undefined) { tk.ended_at = null; dirty = true; }
+    }
+    if (dirty) this.save();
   }
   save() { try { localStorage.setItem(DEMO_KEY, JSON.stringify(this.data)); } catch {} }
   nextId() { return this.data.seq++; }
@@ -555,7 +578,7 @@ class DemoStore {
     group.forEach((s, i) => { s.sort = i + 1; });
   }
   async addSchedule(row) {
-    const item = { id: this.nextId(), category: row.points > 0 ? "study" : "routine", sort: 0, minutes: 0, ...row };
+    const item = { id: this.nextId(), category: row.points > 0 ? "study" : "routine", sort: 0, minutes: 0, time_required: false, ...row };
     this.data.schedules.push(item);
     this.reindexSchedules(row.child, row.weekday);
     this.save();
@@ -576,21 +599,47 @@ class DemoStore {
     if (s) this.reindexSchedules(s.child, s.weekday);
     this.save();
   }
+  // 오늘 항목 편집 전파: 같은 아이·같은 제목의 일과표 행 전체(모든 요일)에 점수·분·시간 확인을 반영. 반영한 행 수 반환.
+  async updateScheduleByTitle(child, title, fields) {
+    let n = 0;
+    for (const s of this.data.schedules) {
+      if (s.child === child && s.title === title) {
+        Object.assign(s, fields);
+        s.category = s.points > 0 ? "study" : "routine";
+        n++;
+      }
+    }
+    if (n) this.save();
+    return n;
+  }
+  // 일과표 편집 전파: 오늘 이미 생성된 같은 항목이 아직 todo일 때만 반영 (완료·승인된 항목은 건드리지 않음). 반영했으면 true.
+  async updateTodayTaskByTitle(child, dateStr, title, fields) {
+    const t = this.data.tasks.find(x => x.child === child && x.date === dateStr && x.title === title);
+    if (!t || t.status !== "todo") return false;
+    Object.assign(t, fields);
+    this.save();
+    return true;
+  }
   async getTasks(dateStr) { return this.data.tasks.filter(t => t.date === dateStr); }
   async insertTasks(rows) {
     for (const r of rows) {
       if (!this.data.tasks.some(t => t.child === r.child && t.date === r.date && t.title === r.title)) {
-        this.data.tasks.push({ id: this.nextId(), status: "todo", source: "schedule", time_label: "", ...r });
+        this.data.tasks.push({ id: this.nextId(), status: "todo", source: "schedule", time_label: "", minutes: 0, time_required: false, started_at: null, ended_at: null, ...r });
       }
     }
     this.save();
   }
   async addTask(row) {
-    const task = { id: this.nextId(), status: "todo", source: "input", time_label: "", ...row };
+    const task = { id: this.nextId(), status: "todo", source: "input", time_label: "", minutes: 0, time_required: false, started_at: null, ended_at: null, ...row };
     this.data.tasks.push(task); this.save(); return task;
   }
   async setTaskStatus(id, status) {
     const t = this.data.tasks.find(x => x.id === id); if (t) { t.status = status; this.save(); }
+  }
+  // 타이머 시작·마침 기록 (started_at/ended_at 패치)
+  async setTaskTimerState(id, patch) {
+    const t = this.data.tasks.find(x => x.id === id);
+    if (t) { Object.assign(t, patch); this.save(); }
   }
   async updateTask(id, fields) {
     const t = this.data.tasks.find(x => x.id === id);
@@ -659,17 +708,25 @@ class SupaStore {
     const txt = await res.text();
     return txt ? JSON.parse(txt) : null;
   }
-  /* minutes 컬럼 방어: 컬럼이 아직 없는 DB에서는 minutes를 넣은 쓰기가 400으로 실패하므로,
-     실패하면 minutes만 빼고 한 번 재시도합니다 (컬럼 적용 전에는 타이머가 안 보일 뿐 앱은 정상 동작). */
+  /* 선택 컬럼 방어: minutes/time_required/started_at/ended_at 컬럼이 아직 없는 DB에서는
+     그 컬럼을 넣은 쓰기가 400으로 실패하므로, 실패하면 선택 컬럼만 빼고 한 번 재시도합니다
+     (컬럼 적용 전에는 타이머 기능만 안 보일 뿐 앱은 정상 동작). */
   async reqMin(path, opts, body) {
     try {
       return await this.req(path, { ...opts, body: JSON.stringify(body) });
     } catch (e) {
-      const strip = r => { if (r && typeof r === "object" && "minutes" in r) { const { minutes, ...rest } = r; return rest; } return r; };
-      if (Array.isArray(body) && body.some(r => r && typeof r === "object" && "minutes" in r)) {
+      const OPT = ["minutes", "time_required", "started_at", "ended_at"];
+      const strip = r => {
+        if (!r || typeof r !== "object") return r;
+        const rest = { ...r };
+        for (const k of OPT) delete rest[k];
+        return rest;
+      };
+      const hasOpt = r => r && typeof r === "object" && OPT.some(k => k in r);
+      if (Array.isArray(body) && body.some(hasOpt)) {
         return this.req(path, { ...opts, body: JSON.stringify(body.map(strip)) });
       }
-      if (body && typeof body === "object" && "minutes" in body) {
+      if (hasOpt(body)) {
         return this.req(path, { ...opts, body: JSON.stringify(strip(body)) });
       }
       throw e;
@@ -678,12 +735,12 @@ class SupaStore {
   async init() {}
   async getSchedules(weekday) {
     const rows = await this.req(`weekday_schedules?weekday=eq.${weekday}&order=sort.asc`);
-    return rows.map(r => ({ minutes: 0, ...r })); // 컬럼이 없으면 타이머 없음(0분)으로 정규화
+    return rows.map(r => ({ minutes: 0, time_required: false, ...r })); // 컬럼이 없으면 타이머 없음으로 정규화
   }
   // 일과표 관리: 추가/수정 시 같은 아이·요일 그룹의 sort를 시간순으로 재정렬합니다.
   async addSchedule(row) {
     const group = (await this.getSchedules(row.weekday)).filter(s => s.child === row.child);
-    const item = { child: row.child, weekday: row.weekday, time_label: row.time_label, title: row.title, points: row.points, minutes: row.minutes || 0, category: row.points > 0 ? "study" : "routine", sort: 0 };
+    const item = { child: row.child, weekday: row.weekday, time_label: row.time_label, title: row.title, points: row.points, minutes: row.minutes || 0, time_required: !!row.time_required, category: row.points > 0 ? "study" : "routine", sort: 0 };
     const ordered = [...group, item].sort((a, b) => timeToMinutes(a.time_label) - timeToMinutes(b.time_label) || (a.sort || 0) - (b.sort || 0));
     item.sort = ordered.indexOf(item) + 1;
     const out = await this.reqMin("weekday_schedules", { method: "POST", headers: { Prefer: "return=representation" } }, item);
@@ -697,7 +754,7 @@ class SupaStore {
     const rows = await this.req(`weekday_schedules?id=eq.${id}`);
     const cur = rows && rows[0];
     if (!cur) return;
-    const next = { title: fields.title, time_label: fields.time_label, points: fields.points, minutes: fields.minutes || 0, category: fields.points > 0 ? "study" : "routine" };
+    const next = { title: fields.title, time_label: fields.time_label, points: fields.points, minutes: fields.minutes || 0, time_required: !!fields.time_required, category: fields.points > 0 ? "study" : "routine" };
     await this.reqMin(`weekday_schedules?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" } }, next);
     const group = (await this.getSchedules(cur.weekday)).filter(s => s.child === cur.child);
     const ordered = [...group].sort((a, b) => timeToMinutes(a.time_label) - timeToMinutes(b.time_label) || (a.sort || 0) - (b.sort || 0));
@@ -709,9 +766,25 @@ class SupaStore {
   async deleteSchedule(id) {
     await this.req(`weekday_schedules?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
   }
+  // 오늘 항목 편집 전파: 같은 아이·같은 제목의 일과표 행 전체(모든 요일)에 반영. 반영한 행 수 반환.
+  async updateScheduleByTitle(child, title, fields) {
+    const body = { points: fields.points, minutes: fields.minutes || 0, time_required: !!fields.time_required, category: fields.points > 0 ? "study" : "routine" };
+    const out = await this.reqMin(`weekday_schedules?child=eq.${child}&title=eq.${encodeURIComponent(title)}`,
+      { method: "PATCH", headers: { Prefer: "return=representation" } }, body);
+    return Array.isArray(out) ? out.length : 0;
+  }
+  // 일과표 편집 전파: 오늘 이미 생성된 같은 항목이 아직 todo일 때만 반영 (완료·승인된 항목은 건드리지 않음). 반영했으면 true.
+  async updateTodayTaskByTitle(child, dateStr, title, fields) {
+    const rows = await this.req(`tasks?task_date=eq.${dateStr}&child=eq.${child}&title=eq.${encodeURIComponent(title)}`);
+    const cur = rows && rows[0];
+    if (!cur || cur.status !== "todo") return false;
+    await this.reqMin(`tasks?id=eq.${cur.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" } },
+      { points: fields.points, minutes: fields.minutes || 0, time_required: !!fields.time_required });
+    return true;
+  }
   async getTasks(dateStr) {
     const rows = await this.req(`tasks?task_date=eq.${dateStr}&order=id.asc`);
-    return rows.map(r => ({ minutes: 0, ...r })); // 컬럼이 없으면 타이머 없음(0분)으로 정규화
+    return rows.map(r => ({ minutes: 0, time_required: false, started_at: null, ended_at: null, ...r })); // 컬럼이 없으면 타이머 없음으로 정규화
   }
   async insertTasks(rows) {
     if (!rows.length) return;
@@ -719,22 +792,29 @@ class SupaStore {
       method: "POST",
       headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
     }, rows.map(r => ({
-      child: r.child, task_date: r.date, title: r.title, points: r.points, minutes: r.minutes || 0,
+      child: r.child, task_date: r.date, title: r.title, points: r.points, minutes: r.minutes || 0, time_required: !!r.time_required,
       status: "todo", source: r.source || "schedule", time_label: r.time_label || "",
     })));
   }
   async addTask(row) {
     const out = await this.reqMin("tasks", {
       method: "POST", headers: { Prefer: "return=representation" },
-    }, { child: row.child, task_date: row.date, title: row.title, points: row.points, minutes: row.minutes || 0, status: "todo", source: "input", time_label: row.time_label || "" });
+    }, { child: row.child, task_date: row.date, title: row.title, points: row.points, minutes: row.minutes || 0, time_required: !!row.time_required, status: "todo", source: "input", time_label: row.time_label || "" });
     return out && out[0];
   }
   async setTaskStatus(id, status) {
     await this.req(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status }) });
   }
+  // 타이머 시작·마침 기록: 컬럼이 없는 DB에서는 조용히 무시합니다 (이 기기의 화면 상태로 계속 동작).
+  async setTaskTimerState(id, patch) {
+    try {
+      await this.req(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(patch) });
+    } catch { /* 타이머 컬럼 미적용 DB: 무시 */ }
+  }
   async updateTask(id, fields) {
-    await this.reqMin(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" } },
-      { title: fields.title, time_label: fields.time_label, points: fields.points, minutes: fields.minutes || 0 });
+    const body = { title: fields.title, time_label: fields.time_label, points: fields.points, minutes: fields.minutes || 0 };
+    if ("time_required" in fields) body.time_required = !!fields.time_required;
+    await this.reqMin(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" } }, body);
   }
   async getMenus(dateStr) {
     const rows = await this.req(`menus?menu_date=eq.${dateStr}&order=id.asc`);
@@ -836,7 +916,7 @@ async function ensureTodayTasks() {
     const rows = [];
     for (const c of CHILDREN) {
       const sched = (await store.getSchedules(weekday)).filter(s => s.child === c.key);
-      for (const s of sched) rows.push({ child: c.key, date: dateStr, title: s.title, points: s.points, minutes: s.minutes || 0, time_label: s.time_label, source: "schedule" });
+      for (const s of sched) rows.push({ child: c.key, date: dateStr, title: s.title, points: s.points, minutes: s.minutes || 0, time_required: !!s.time_required, time_label: s.time_label, source: "schedule" });
     }
     if (rows.length) { await store.insertTasks(rows); tasks = await store.getTasks(dateStr); }
   }
@@ -1043,7 +1123,7 @@ async function renderBalance(tasks, weekday, dateStr) {
     if (!cands.length) {
       html += `<p class="empty">${t("balNoCand")}</p>`;
     } else {
-      balancePicks = bestCombo(cands, diff).map(s => ({ child: lag.key, title: s.title, points: s.points, minutes: s.minutes || 0, time_label: s.time_label || "" }));
+      balancePicks = bestCombo(cands, diff).map(s => ({ child: lag.key, title: s.title, points: s.points, minutes: s.minutes || 0, time_required: !!s.time_required, time_label: s.time_label || "" }));
       const pickSum = balancePicks.reduce((s, p) => s + p.points, 0);
       html += `<div class="balance-rec-title">${t("balRecommend").replace("{name}", childName(lag.key))} · ${pickSum}${t("pts")}</div>`;
       html += balancePicks.map((p, i) => `<div class="balance-rec-row"><span class="time">${escapeHtml(p.time_label)}</span><span class="balance-rec-name">${escapeHtml(p.title)}</span><span class="pts-badge">${p.points}${t("pts")}</span><button class="btn btn-small btn-ok" type="button" data-bal-add="${i}">${t("balAdd")}</button></div>`).join("");
@@ -1063,7 +1143,7 @@ async function renderBalance(tasks, weekday, dateStr) {
     const pick = balancePicks[Number(el.dataset.balAdd)];
     if (!pick) return;
     el.disabled = true;
-    await store.addTask({ child: pick.child, date: dateStr, title: pick.title, points: pick.points, minutes: pick.minutes || 0, time_label: pick.time_label });
+    await store.addTask({ child: pick.child, date: dateStr, title: pick.title, points: pick.points, minutes: pick.minutes || 0, time_required: !!pick.time_required, time_label: pick.time_label });
     renderAll();
   }));
   const allBtn = body.querySelector("[data-bal-add-all]");
@@ -1071,7 +1151,7 @@ async function renderBalance(tasks, weekday, dateStr) {
     if (!parentUnlocked) return;
     allBtn.disabled = true;
     for (const pick of balancePicks) {
-      await store.addTask({ child: pick.child, date: dateStr, title: pick.title, points: pick.points, minutes: pick.minutes || 0, time_label: pick.time_label });
+      await store.addTask({ child: pick.child, date: dateStr, title: pick.title, points: pick.points, minutes: pick.minutes || 0, time_required: !!pick.time_required, time_label: pick.time_label });
     }
     renderAll();
   });
@@ -1094,6 +1174,7 @@ async function renderSchedMgmt() {
           <input name="sf-time" type="text" value="${escapeHtml(s.time_label || "")}" placeholder="${t("editTimePh")}" maxlength="20" autocomplete="off">
           <label class="edit-pts">${t("editPtsLabel")} <input type="number" name="sf-points" min="0" max="20" step="1" value="${s.points}"></label>
           <label class="edit-pts">${t("editMinLabel")} <input type="number" name="sf-minutes" min="0" max="600" step="1" value="${s.minutes || 0}"></label>
+          <label class="edit-pts edit-timereq"><input type="checkbox" name="sf-timereq" ${s.time_required ? "checked" : ""}> ${t("editTimerReqLabel")}</label>
           <span class="edit-actions">
             <button class="btn btn-small btn-ok" type="submit">${t("save")}</button>
             <button class="btn btn-small" type="button" data-sched-cancel="1">${t("cancel")}</button>
@@ -1104,7 +1185,7 @@ async function renderSchedMgmt() {
         <span class="time">${escapeHtml(s.time_label || "")}</span>
         <span class="title">${escapeHtml(s.title)}</span>
         <span class="pts-badge ${s.points ? "" : "zero"}">${s.points ? s.points + t("pts") : "✓"}</span>${s.minutes > 0 ? `
-        <span class="timer-badge">⏱ ${s.minutes}${t("timerUnit")}</span>` : ""}
+        <span class="timer-badge${s.time_required ? " req" : ""}">⏱ ${s.minutes}${t("timerUnit")}${s.time_required ? ` · ${t("timerReqShort")}` : ""}</span>` : ""}
         <span class="task-actions"><button type="button" class="btn btn-small" data-sched-edit="${s.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-sched-del="${s.id}" title="삭제">✕</button></span>
       </div>`;
   }).join("") : `<p class="empty">${t("scheduleEmpty")}</p>`;
@@ -1134,9 +1215,21 @@ async function renderSchedMgmt() {
     let minutes = Number(f.querySelector("[name='sf-minutes']").value);
     if (!Number.isFinite(minutes)) minutes = 0;
     minutes = Math.min(600, Math.max(0, Math.round(minutes)));
-    await store.updateSchedule(Number(f.dataset.schedForm), { title, time_label, points, minutes });
+    const treqEl = f.querySelector("[name='sf-timereq']");
+    const time_required = !!(treqEl && treqEl.checked);
+    const sid = Number(f.dataset.schedForm);
+    // 전파용으로 바꾸기 전 행(아이·제목)을 먼저 확보합니다 (제목을 바꿔도 오늘 항목은 옛 제목으로 찾습니다).
+    let orig = null;
+    try { orig = (await store.getSchedules(schedWeekday)).find(s => s.id === sid) || null; } catch { orig = null; }
+    await store.updateSchedule(sid, { title, time_label, points, minutes, time_required });
+    // 전파: 오늘 이미 생성된 같은 항목이 아직 todo이면 점수·분·시간 확인을 함께 반영 (완료·승인된 항목은 제외).
+    let appliedToday = false;
+    if (orig) {
+      try { appliedToday = await store.updateTodayTaskByTitle(orig.child, todayInfo().dateStr, orig.title, { points, minutes, time_required }); } catch { appliedToday = false; }
+    }
     editingSchedId = null;
-    renderAll(); // 균형 카드(주간 합계·추천)도 현재 점수 기준으로 함께 갱신
+    await renderAll(); // 균형 카드(주간 합계·추천)도 현재 점수 기준으로 함께 갱신
+    if (appliedToday) { const sm = $("#sched-msg"); if (sm) flash(sm, t("propagatedToday")); }
   }));
 }
 
@@ -1450,6 +1543,7 @@ async function renderAll() {
           <input name="ef-time" type="text" value="${escapeHtml(x.time_label || "")}" placeholder="${t("editTimePh")}" maxlength="20" autocomplete="off">
           <label class="edit-pts">${t("editPtsLabel")} <input type="number" name="ef-points" min="0" max="20" step="1" value="${x.points}"></label>
           <label class="edit-pts">${t("editMinLabel")} <input type="number" name="ef-minutes" min="0" max="600" step="1" value="${x.minutes || 0}"></label>
+          <label class="edit-pts edit-timereq"><input type="checkbox" name="ef-timereq" ${x.time_required ? "checked" : ""}> ${t("editTimerReqLabel")}</label>
           <span class="edit-actions">
             <button class="btn btn-small btn-ok" type="submit">${t("save")}</button>
             <button class="btn btn-small" type="button" data-edit-cancel="1">${t("cancel")}</button>
@@ -1466,7 +1560,7 @@ async function renderAll() {
         <span class="state">${state}</span>
         <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
         <span class="timer-area" data-timer-area="${x.id}">${timerAreaHtml(x)}</span>
-        <button type="button" class="task-check${taskTapBusy.has(x.id) ? " is-busy" : ""}" data-check="${x.id}" aria-label="${checkAria}" ${x.status === "done" && x.points > 0 ? "disabled" : ""}>${x.status === "done" ? "✓" : x.status === "pending" ? CLOCK_SVG : ""}</button>
+        <button type="button" class="task-check${taskTapBusy.has(x.id) ? " is-busy" : ""}${checkLocked(x) ? " is-locked" : ""}" data-check="${x.id}" aria-label="${checkAria}" ${checkLocked(x) ? `title="${t("timerLockedHint")}"` : ""} ${(x.status === "done" && x.points > 0) || checkLocked(x) ? "disabled" : ""}>${x.status === "done" ? "✓" : x.status === "pending" ? CLOCK_SVG : ""}</button>
       </div>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
     }).join("");
     const badge = celebrate[c.key]
@@ -1491,7 +1585,8 @@ async function renderAll() {
   // 부모 패널
   $("#pending-list").innerHTML = pending.map(x => {
     const c = CHILDREN.find(v => v.key === x.child);
-    return `<li class="pending-row"><span>${childName(x.child)} · ${escapeHtml(x.title)} (${x.points}${t("pts")})</span><span class="spacer"></span>
+    const rep = timerReportText(x); // 시간 확인 항목이면 시작·마침 시간을 함께 보고
+    return `<li class="pending-row"><span>${childName(x.child)} · ${escapeHtml(x.title)} (${x.points}${t("pts")})${rep ? `<br><span class="timer-report">${escapeHtml(rep)}</span>` : ""}</span><span class="spacer"></span>
       <button class="btn btn-small btn-ok" data-approve="${x.id}">${t("approve")}</button>
       <button class="btn btn-small" data-reject="${x.id}">${t("reject")}</button></li>`;
   }).join("");
@@ -1602,8 +1697,85 @@ function fmtTimerLeft(ms) {
   return h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${m}:${pad2(s)}`;
 }
 
+/* ---------- 타이머 시간 확인 (time_required: 어떤 항목에든 붙는 일반 타이머 + 부모 보고) ----------
+   부모가 "타이머 시간 확인"을 켠 항목은 시작 시각(started_at)이 저장소에 기록되고,
+   정해진 분이 지나야만 체크가 풀립니다. 체크하는 순간의 마침 시각(ended_at)도 기록되어
+   부모가 승인 대기·현황에서 "3:45 PM 시작 · 4:00 PM 마침 (15분)" 형태로 볼 수 있습니다. */
+function isTimedTask(x) { return !!(x && x.time_required && x.minutes > 0); }
+function timerElapsed(x, nowMs) {
+  if (!isTimedTask(x) || !x.started_at) return false;
+  const start = Date.parse(x.started_at);
+  if (!Number.isFinite(start)) return false;
+  return (nowMs === undefined ? Date.now() : nowMs) - start >= x.minutes * 60000;
+}
+function timerRunning(x) { return isTimedTask(x) && x.status === "todo" && !!x.started_at && !timerElapsed(x); }
+// 체크가 잠겨 있는 상태: 시간 확인 항목인데 아직 시작 안 했거나 시간이 안 된 경우
+function checkLocked(x, nowMs) { return isTimedTask(x) && x.status === "todo" && !timerElapsed(x, nowMs); }
+
+function fmtTimeOfDay(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "";
+  const opts = { hour: "numeric", minute: "2-digit", hour12: true };
+  try { return d.toLocaleTimeString("en-US", { ...opts, timeZone: CFG.TIMEZONE }); }
+  catch { return d.toLocaleTimeString("en-US", opts); }
+}
+// 부모 보고 문구: "⏱ 3:45 PM 시작 · 4:00 PM 마침 (15분)" (마침 전이면 시작만)
+function timerReportText(x) {
+  if (!x || !x.started_at) return "";
+  const s = fmtTimeOfDay(x.started_at);
+  if (!s) return "";
+  let out = `⏱ ${s} ${t("timerReportStart")}`;
+  if (x.ended_at) {
+    const e = fmtTimeOfDay(x.ended_at);
+    if (e) out += ` · ${e} ${t("timerReportEnd")} (${x.minutes}${t("timerUnit")})`;
+  }
+  return out;
+}
+
+const timerElapsedNotified = new Set(); // 시간이 다 됐다고 이미 안내한 항목 (중복 안내 방지)
+
+async function startTimedTimer(id) {
+  const task = todayTasksCache.find(x => x.id === id);
+  if (!task || !isTimedTask(task) || task.status !== "todo" || task.started_at) return;
+  if (!writeAllowed()) { flash($("#input-msg"), t("needUnlock")); return; }
+  const iso = new Date().toISOString();
+  task.started_at = iso; // 화면 먼저 반영, 저장은 뒤에서
+  timerElapsedNotified.delete(id);
+  paintTimerArea(task);
+  paintTaskRow(task, false);
+  try { await store.setTaskTimerState(id, { started_at: iso }); } catch { /* 저장 실패해도 이 기기에서는 계속 동작 */ }
+}
+async function stopTimedTimer(id) {
+  const task = todayTasksCache.find(x => x.id === id);
+  if (!task || !task.started_at) return;
+  task.started_at = null; // 처음 상태로: 체크는 다시 잠깁니다
+  timerElapsedNotified.delete(id);
+  paintTimerArea(task);
+  paintTaskRow(task, false);
+  try { await store.setTaskTimerState(id, { started_at: null }); } catch { /* 무시 */ }
+}
+
 // 행 안 타이머 영역 내용 (상태별): 시작 버튼 / 남은 시간+그만 버튼 / 시간 끝 표시
 function timerAreaHtml(x) {
+  // 시간 확인 항목: 시작 전 → 시작 버튼 / 진행 중 → 남은 시간+그만 / 경과 → 시간 끝 / 대기·완료 → 시작·마침 보고
+  if (isTimedTask(x)) {
+    if (x.status === "todo") {
+      if (!x.started_at) {
+        return `<button type="button" class="btn btn-small timer-start" data-tt-start="${x.id}" aria-label="${t("timerStartLabel")}">⏱ ${x.minutes}${t("timerUnit")} ${t("timerStartWord")}</button>`;
+      }
+      if (!timerElapsed(x)) {
+        const leftMs = Date.parse(x.started_at) + x.minutes * 60000 - Date.now();
+        return `<span class="timer-left" data-timer-left="${x.id}" aria-label="${t("timerRunningLabel")}">${fmtTimerLeft(leftMs)}</span><button type="button" class="btn btn-small timer-stop" data-tt-stop="${x.id}">${t("timerStop")}</button>`;
+      }
+      return `<span class="timer-done">⏰ ${t("timerFinished")}</span>`;
+    }
+    if ((x.status === "pending" || x.status === "done") && x.started_at) {
+      const rep = timerReportText(x);
+      return rep ? `<span class="timer-report">${escapeHtml(rep)}</span>` : "";
+    }
+    return "";
+  }
   const tm = practiceTimers.get(x.id);
   if (tm && tm.finished) {
     return `<span class="timer-done">⏰ ${t("timerFinished")}</span><button type="button" class="btn btn-small timer-stop" data-timer-stop="${x.id}">${t("timerStop")}</button>`;
@@ -1628,11 +1800,13 @@ function bindTimerButtons(scope) {
   if (!scope) return;
   scope.querySelectorAll("[data-timer-start]").forEach(el => el.addEventListener("click", () => startPracticeTimer(Number(el.dataset.timerStart))));
   scope.querySelectorAll("[data-timer-stop]").forEach(el => el.addEventListener("click", () => stopPracticeTimer(Number(el.dataset.timerStop))));
+  scope.querySelectorAll("[data-tt-start]").forEach(el => el.addEventListener("click", () => startTimedTimer(Number(el.dataset.ttStart))));
+  scope.querySelectorAll("[data-tt-stop]").forEach(el => el.addEventListener("click", () => stopTimedTimer(Number(el.dataset.ttStop))));
 }
 
 function startPracticeTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
-  if (!task || !(task.minutes > 0) || task.status !== "todo") return;
+  if (!task || !(task.minutes > 0) || task.status !== "todo" || isTimedTask(task)) return;
   practiceTimers.set(id, { endAt: Date.now() + task.minutes * 60000, finished: false });
   paintTimerArea(task);
 }
@@ -1643,7 +1817,6 @@ function stopPracticeTimer(id) {
 }
 // 250ms 간격: 남은 시간을 갱신하고, 끝나면 알림 상태로 바꿉니다. 항목이 오늘 목록에서 사라지면 정리합니다.
 function tickPracticeTimers() {
-  if (!practiceTimers.size) return;
   for (const [id, tm] of practiceTimers) {
     const task = todayTasksCache.find(x => x.id === id);
     if (!task || task.status !== "todo") { practiceTimers.delete(id); continue; }
@@ -1657,10 +1830,26 @@ function tickPracticeTimers() {
       if (left) left.textContent = fmtTimerLeft(tm.endAt - Date.now());
     }
   }
+  // 시간 확인 타이머: started_at 기준으로 남은 시간을 갱신하고, 경과하면 체크 잠금을 풉니다.
+  for (const task of todayTasksCache) {
+    if (!isTimedTask(task) || task.status !== "todo" || !task.started_at) continue;
+    if (timerElapsed(task)) {
+      if (!timerElapsedNotified.has(task.id)) {
+        timerElapsedNotified.add(task.id);
+        paintTimerArea(task);
+        paintTaskRow(task, taskTapBusy.has(task.id));
+        const msg = $("#task-msg");
+        if (msg) flash(msg, t("timerDone").replace("{title}", task.title));
+      }
+    } else {
+      const left = document.querySelector(`[data-timer-left="${task.id}"]`);
+      if (left) left.textContent = fmtTimerLeft(Date.parse(task.started_at) + task.minutes * 60000 - Date.now());
+    }
+  }
 }
 function anyTimerRunning() {
   for (const tm of practiceTimers.values()) if (!tm.finished) return true;
-  return false;
+  return todayTasksCache.some(x => timerRunning(x));
 }
 
 /* ---------- 동작 ---------- */
@@ -1692,8 +1881,12 @@ function paintTaskRow(task, busy) {
   if (st) st.textContent = task.status === "pending" ? t("statePending") : task.status === "done" ? t("stateDone") : t("stateTodo");
   btn.innerHTML = task.status === "done" ? "✓" : task.status === "pending" ? CLOCK_SVG : "";
   btn.setAttribute("aria-label", task.status === "pending" ? t("checkAriaPending") : task.status === "done" ? (task.points > 0 ? t("checkAriaDone") : t("checkAriaUndo")) : t("checkAriaTodo"));
-  btn.disabled = task.status === "done" && task.points > 0; // 0점 완료는 다시 눌러 취소할 수 있게 열어 둠
+  const locked = checkLocked(task); // 시간 확인 타이머가 끝나기 전에는 체크 잠금
+  btn.disabled = (task.status === "done" && task.points > 0) || locked; // 0점 완료는 다시 눌러 취소할 수 있게 열어 둠
+  btn.classList.toggle("is-locked", locked);
+  if (locked) btn.title = t("timerLockedHint"); else btn.removeAttribute("title");
   btn.classList.toggle("is-busy", !!busy);
+  paintTimerArea(task);
 }
 
 async function onTaskTap(id) {
@@ -1703,6 +1896,12 @@ async function onTaskTap(id) {
   if (!task) return;
   if (task.status === "done" && task.points > 0) return; // 승인 완료된 유점 항목은 되돌릴 수 없음
   const prev = task.status;
+  // 시간 확인 항목: 타이머를 시작하지 않았거나 시간이 안 됐으면 체크할 수 없습니다 (버튼 잠금의 이중 방어).
+  if (prev === "todo" && isTimedTask(task)) {
+    const tm = $("#task-msg");
+    if (!task.started_at) { if (tm) flash(tm, t("timerNeedStart")); return; }
+    if (!timerElapsed(task)) { if (tm) flash(tm, t("timerNotYet")); return; }
+  }
   // 공부: todo → 승인 대기 / 루틴: todo → 완료 / 승인 대기 → 취소(todo) / 0점 완료 → 취소(todo).
   // 포인트는 승인 때만 적립되므로 어떤 취소도 상태만 되돌립니다.
   const next = prev === "todo" ? (task.points > 0 ? "pending" : "done") : "todo";
@@ -1712,6 +1911,16 @@ async function onTaskTap(id) {
   paintTaskRow(task, true);   // 화면(버튼·문구) 즉시 반영 + 처리 중 표시
   renderSummary(todayTasksCache, todayMenuCount);
   try {
+    // 시간 확인 항목: 체크하는 순간 마침 시각을 기록하고, 취소로 돌아오면 마침 기록을 지웁니다 (시작 기록은 유지).
+    if (isTimedTask(task) && task.started_at) {
+      if (next !== "todo" && !task.ended_at) {
+        task.ended_at = new Date().toISOString();
+        try { await store.setTaskTimerState(id, { ended_at: task.ended_at }); } catch { /* 무시 */ }
+      } else if (next === "todo" && task.ended_at) {
+        task.ended_at = null;
+        try { await store.setTaskTimerState(id, { ended_at: null }); } catch { /* 무시 */ }
+      }
+    }
     await store.setTaskStatus(id, next); // 저장은 뒤에서
     taskTapBusy.delete(id);
     if (prev === "pending" && next === "todo") { const tm = $("#task-msg"); if (tm) flash(tm, t("pendingCanceled")); }
@@ -1740,6 +1949,8 @@ async function onApprove(id) {
 async function onReject(id) {
   if (!parentUnlocked) return;
   await store.setTaskStatus(id, "todo");
+  // 반려되어 돌아오면 마침 기록은 지웁니다 (시작 기록은 남아 있어 바로 다시 체크할 수 있음).
+  try { await store.setTaskTimerState(id, { ended_at: null }); } catch { /* 무시 */ }
   renderAll();
 }
 // 오늘 항목 편집 가능 여부 재확인 (렌더 시점과 실제 조작 시점 사이에 상태가 바뀔 수 있어 조작 직전에도 검사)
@@ -1770,9 +1981,16 @@ async function onEditSave(id, form) {
   let minutes = Number(form.querySelector("[name='ef-minutes']").value);
   if (!Number.isFinite(minutes)) minutes = task.minutes || 0;
   minutes = Math.min(600, Math.max(0, Math.round(minutes)));
-  await store.updateTask(id, { title, time_label, points, minutes }); // 오늘분만 갱신
+  const treqEl = form.querySelector("[name='ef-timereq']");
+  const time_required = !!(treqEl && treqEl.checked);
+  await store.updateTask(id, { title, time_label, points, minutes, time_required }); // 오늘분 갱신
+  // 전파: 같은 아이·같은 이름(바꾸기 전 제목)의 일과표 행 전체(모든 요일)에도 점수·분·시간 확인을 반영합니다.
+  // 제목 자체는 전파하지 않습니다 (오늘 제목만 바뀐 채로 남고, 일과표 이름이 기준입니다).
+  let propagated = 0;
+  try { propagated = await store.updateScheduleByTitle(task.child, task.title, { points, minutes, time_required }); } catch { propagated = 0; }
   editingTaskId = null;
-  renderAll();
+  await renderAll();
+  if (propagated > 0) { const tm = $("#task-msg"); if (tm) flash(tm, t("propagatedDays")); }
 }
 async function onPayout(child) {
   if (!parentUnlocked) return;
@@ -1964,10 +2182,13 @@ function bindUI() {
     let minutes = minEl ? Number(minEl.value) : 0;
     if (!Number.isFinite(minutes)) minutes = 0;
     minutes = Math.min(600, Math.max(0, Math.round(minutes)));
+    const treqEl = schedAddForm.querySelector("[name='sf-timereq']");
+    const time_required = !!(treqEl && treqEl.checked);
     if (schedWeekday == null) schedWeekday = todayInfo().weekday;
-    await store.addSchedule({ child: schedChild, weekday: schedWeekday, title, time_label, points, minutes });
+    await store.addSchedule({ child: schedChild, weekday: schedWeekday, title, time_label, points, minutes, time_required });
     titleEl.value = ""; timeEl.value = "";
     if (minEl) minEl.value = "0";
+    if (treqEl) treqEl.checked = false;
     renderAll(); // 균형 카드(주간 합계·추천)도 현재 점수 기준으로 함께 갱신
   });
 }
@@ -2038,4 +2259,9 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.isTomorrowPreviewTime = isTomorrowPreviewTime;
   module.exports.airQualityAlert = airQualityAlert;
   module.exports.fmtTimerLeft = fmtTimerLeft;
+  module.exports.isTimedTask = isTimedTask;
+  module.exports.timerElapsed = timerElapsed;
+  module.exports.checkLocked = checkLocked;
+  module.exports.fmtTimeOfDay = fmtTimeOfDay;
+  module.exports.timerReportText = timerReportText;
 }
