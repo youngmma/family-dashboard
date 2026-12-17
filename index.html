@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=18">
+<link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
 <header class="topbar">
@@ -75,7 +75,7 @@
       <button type="button" class="chip" data-cat="yerin">👧 <span data-i18n="catYerin">예린 할 일</span></button>
       <button type="button" class="chip" data-cat="ian">👦 <span data-i18n="catIan">예준 할 일</span></button>
     </div>
-    <div class="chips" id="diff-chips" role="group" aria-label="difficulty" hidden>
+    <div class="chips is-disabled" id="diff-chips" role="group" aria-label="difficulty" aria-disabled="true">
       <button type="button" class="chip" data-diff="1"><span data-i18n="easy">쉬움</span> 1<span data-i18n="pts">점</span></button>
       <button type="button" class="chip is-on" data-diff="2"><span data-i18n="normal">보통</span> 2<span data-i18n="pts">점</span></button>
       <button type="button" class="chip" data-diff="3"><span data-i18n="hard">어려움</span> 3<span data-i18n="pts">점</span></button>
@@ -144,8 +144,8 @@
 
 <footer class="footer">© 2026 Young Ma Studio</footer>
 
-<script src="js/config.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
+<script src="js/config.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

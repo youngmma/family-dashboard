@@ -22,7 +22,7 @@ const I18N = {
     todayTasks: "오늘 할 일 · 공부",
     quickInput: "한 줄 입력", catMenu: "오늘 저녁 메뉴", catYerin: "예린 할 일", catIan: "예준 할 일",
     easy: "쉬움", normal: "보통", hard: "어려움", checkOnly: "체크만", pts: "점",
-    inputPh: "한 줄로 입력하세요", post: "올리기", parentPanel: "부모 모드",
+    inputPh: "한 줄로 입력하세요", inputPhMenu: "한 줄로 입력하세요 - 여러 메뉴는 쉼표로 나누어 주세요", post: "올리기", parentPanel: "부모 모드",
     pendingTitle: "승인 대기", pendingEmpty: "승인 대기가 없어요.",
     payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
     wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "Earned this week · 이번 주 적립",
@@ -61,7 +61,7 @@ const I18N = {
     todayTasks: "Today's Tasks · Study",
     quickInput: "One-Line Input", catMenu: "Dinner Menu", catYerin: "Ye-rin's Task", catIan: "Ian's Task",
     easy: "Easy", normal: "Normal", hard: "Hard", checkOnly: "Check only", pts: "pts",
-    inputPh: "Type one line", post: "Post", parentPanel: "Parent Mode",
+    inputPh: "Type one line", inputPhMenu: "Type one line - separate multiple dishes with commas", post: "Post", parentPanel: "Parent Mode",
     pendingTitle: "Waiting for Approval", pendingEmpty: "Nothing waiting.",
     payoutTitle: "Friday Payout", bonus: "bonus", historyTitle: "Recent Payouts",
     wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "Earned this week", weekEarnedKid: "Earned this week · 이번 주 적립",
@@ -550,6 +550,94 @@ async function renderSchedMgmt() {
   }));
 }
 
+/* ---------- 메뉴 음식 사진 (Openverse 무료 이미지, localStorage 캐시) ---------- */
+const MENU_PHOTO_KEY = "fd_menu_photos_v1";
+const menuPhotoPending = new Set(); // 조회 중인 음식 이름 (중복 요청 방지)
+
+function menuPhotoCache() {
+  try { return JSON.parse(localStorage.getItem(MENU_PHOTO_KEY) || "{}"); } catch { return {}; }
+}
+function menuPhotoCacheSet(key, val) {
+  try {
+    const c = menuPhotoCache();
+    c[key] = val;
+    localStorage.setItem(MENU_PHOTO_KEY, JSON.stringify(c));
+  } catch { /* 저장 실패 시 캐시 없이 동작 */ }
+}
+
+// 후보 사진을 점수화합니다: 가로형·고해상도·실제 음식 사진을 우선, 일러스트/그림은 후순위.
+function scoreMenuPhoto(r) {
+  let s = 0;
+  const w = r.width || 0, h = r.height || 0;
+  if (w >= 1000) s += 3; else if (w >= 600) s += 2; else if (!w) s -= 1;
+  if (w && h) { if (w > h) s += 2; else if (w === h) s += 1; else s -= 1; }
+  if (r.category === "photograph") s += 2;
+  const text = `${r.title || ""} ${(r.tags || []).map(tg => tg.name || "").join(" ")}`.toLowerCase();
+  if (/(illustrat|vector|drawing|cartoon|clipart|clip-art|logo|icon|painting|sketch|anime)/.test(text)) s -= 4;
+  return s;
+}
+
+// Openverse에서 음식 사진 한 장을 찾습니다. 후보 여러 장 중 가장 어울리는 것을 골라 반환. 못 찾으면 null.
+async function fetchMenuPhoto(text) {
+  const tries = [text];
+  const firstChunk = text.split(/[\s,·/]+/).filter(Boolean)[0];
+  if (firstChunk && firstChunk !== text) tries.push(firstChunk);
+  for (const q of tries) {
+    try {
+      const res = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=10`);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const cands = (data.results || []).filter(r => r.thumbnail || r.url);
+      if (!cands.length) continue;
+      const best = cands
+        .map((r, i) => ({ r, i, s: scoreMenuPhoto(r) }))
+        .sort((a, b) => b.s - a.s || a.i - b.i)[0].r;
+      return { thumb: best.thumbnail || best.url, full: best.url || best.thumbnail };
+    } catch { /* 네트워크 실패 시 다음 후보로 */ }
+  }
+  return null;
+}
+
+// 메뉴 행의 사진 자리를 채웁니다: 캐시가 있으면 즉시, 없으면 비동기로 조회 후 그 행만 갱신.
+function fillMenuPhotos(menus) {
+  for (const m of menus) {
+    const slot = document.querySelector(`[data-menu-photo="${m.id}"]`);
+    if (!slot) continue;
+    const key = String(m.text || "").trim();
+    if (!key) continue;
+    const cached = menuPhotoCache()[key];
+    if (cached && cached.thumb) { setMenuPhotoImg(slot, cached); continue; }
+    if (cached && cached.miss && Date.now() - cached.miss < 24 * 3600 * 1000) continue; // 최근에 못 찾은 음식은 하루 동안 재조회 안 함
+    if (menuPhotoPending.has(key)) continue;
+    menuPhotoPending.add(key);
+    fetchMenuPhoto(key).then(found => {
+      menuPhotoPending.delete(key);
+      if (found) {
+        menuPhotoCacheSet(key, found);
+        const el = document.querySelector(`[data-menu-photo="${m.id}"]`);
+        if (el) setMenuPhotoImg(el, found);
+      } else {
+        menuPhotoCacheSet(key, { miss: Date.now() });
+      }
+    }).catch(() => menuPhotoPending.delete(key));
+  }
+}
+
+// 사진 자리에 이미지를 넣습니다. 썸네일 실패 시 원본, 그것도 실패하면 자리 표시로 복귀.
+function setMenuPhotoImg(slot, photo) {
+  const img = new Image();
+  img.alt = "";
+  img.loading = "lazy";
+  img.referrerPolicy = "no-referrer";
+  img.addEventListener("error", () => {
+    if (img.src !== photo.full && photo.full) { img.src = photo.full; return; }
+    slot.innerHTML = `<span class="menu-photo-ph" aria-hidden="true">🍽️</span>`;
+  });
+  img.src = photo.thumb;
+  slot.innerHTML = "";
+  slot.appendChild(img);
+}
+
 async function renderAll() {
   const { dateStr, weekday } = todayInfo();
   const days = lang === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["월", "화", "수", "목", "금", "토", "일"];
@@ -562,10 +650,11 @@ async function renderAll() {
   todayTasksCache = tasks;
   todayMenuCount = menus.length;
 
-  // 메뉴
+  // 메뉴 (각 행: 왼쪽 이름, 오른쪽 끝에 음식 사진. 사진은 Openverse에서 찾아 캐시)
   const menuList = $("#menu-list");
-  menuList.innerHTML = menus.map(m => `<li>🍽️ ${escapeHtml(m.text)}${parentUnlocked ? ` <button class="btn btn-small" data-del-menu="${m.id}" title="삭제">✕</button>` : ""}</li>`).join("");
+  menuList.innerHTML = menus.map(m => `<li class="menu-row"><span class="menu-name">🍽️ ${escapeHtml(m.text)}</span>${parentUnlocked ? `<button class="btn btn-small" data-del-menu="${m.id}" title="삭제">✕</button>` : ""}<span class="menu-photo" data-menu-photo="${m.id}"><span class="menu-photo-ph" aria-hidden="true">🍽️</span></span></li>`).join("");
   $("#menu-empty").hidden = menus.length > 0;
+  fillMenuPhotos(menus);
 
   // 지갑 (최근 부모 조정이 있으면 아이 화면에도 표시: 몰래 조정 방지)
   $("#wallets").innerHTML = CHILDREN.map(c => {
@@ -857,6 +946,19 @@ function lockParent() {
   renderAll();
 }
 
+// 카테고리에 맞춰 난이도 줄 활성/비활성과 입력 안내 문구를 맞춥니다.
+// 메뉴에는 점수가 없으므로 난이도 줄은 흐리게 비활성 (눌러도 선택이 안 바뀜).
+function syncInputCatUI() {
+  const isMenu = inputCat === "menu";
+  const diff = $("#diff-chips");
+  if (diff) {
+    diff.classList.toggle("is-disabled", isMenu);
+    diff.setAttribute("aria-disabled", isMenu ? "true" : "false");
+  }
+  const input = $("#input-text");
+  if (input) input.placeholder = isMenu ? t("inputPhMenu") : t("inputPh");
+}
+
 function bindUI() {
   $("#parent-btn").addEventListener("click", () => {
     if (parentUnlocked) { lockParent(); return; }
@@ -882,13 +984,15 @@ function bindUI() {
     document.querySelectorAll("#cat-chips .chip").forEach(x => x.classList.remove("is-on"));
     ch.classList.add("is-on");
     inputCat = ch.dataset.cat;
-    $("#diff-chips").hidden = inputCat === "menu";
+    syncInputCatUI();
   }));
   document.querySelectorAll("#diff-chips .chip").forEach(ch => ch.addEventListener("click", () => {
+    if (inputCat === "menu") return; // 메뉴 카테고리에서는 난이도 비활성: 선택이 바뀌지 않음
     document.querySelectorAll("#diff-chips .chip").forEach(x => x.classList.remove("is-on"));
     ch.classList.add("is-on");
     inputDiff = Number(ch.dataset.diff);
   }));
+  syncInputCatUI();
 
   $("#input-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -896,7 +1000,12 @@ function bindUI() {
     const text = $("#input-text").value.trim();
     if (!text) return;
     const { dateStr } = todayInfo();
-    if (inputCat === "menu") await store.addMenu(dateStr, text);
+    if (inputCat === "menu") {
+      // 메뉴는 쉼표로 나눠 각각 별도 항목으로 등록 (각 메뉴마다 사진이 따로 붙음)
+      const items = text.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+      if (!items.length) return;
+      for (const item of items) await store.addMenu(dateStr, item);
+    }
     else await store.addTask({ child: inputCat, date: dateStr, title: text, points: inputDiff });
     $("#input-text").value = "";
     flash($("#input-msg"), t("posted"));
