@@ -14,15 +14,19 @@ body {
   font-family: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   line-height: 1.4;
   padding: 16px; max-width: 1200px; margin-inline: auto;
+  /* 한국어 단어가 글자 단위로 끊기지 않게: 줄바꿈은 단어 사이에서만 */
+  word-break: keep-all;
 }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.topbar > div:first-child { min-width: 0; } /* 제목이 버튼을 밀지 않게 */
 .topbar h1 { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -.01em; }
 .today-line { color: #51617d; font-size: 0.8626rem; font-weight: 600; margin-top: 3px; }
-.topbar-actions { display: flex; gap: 8px; }
+.topbar-actions { display: flex; gap: 8px; flex: none; }
 .btn {
   border: 2px solid var(--line); background: var(--card); color: var(--ink);
   border-radius: 999px; padding: 9px 16px; font-size: 0.7874rem; font-weight: 700; cursor: pointer; min-height: 48px;
   box-shadow: var(--shadow-sm); transition: transform .08s ease, box-shadow .15s ease;
+  white-space: nowrap; /* 버튼 안 단어가 중간에 줄바꿈되지 않게 */
 }
 .btn:active { transform: scale(.96); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 800; }
@@ -41,6 +45,7 @@ body {
   background: var(--tile-bg, var(--card)); border: 2px solid var(--line);
   border-top: 8px solid var(--tile-accent, var(--accent));
   border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+  min-width: 0; /* 그리드 칸이 내용 최소 너비에 끌려 넓어지지 않게 */
 }
 .tile-weather   { --tile-bg: #eaf6ff; --tile-accent: #38bdf8; }
 .tile-menu      { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
@@ -50,7 +55,7 @@ body {
 .plain-list li { padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 0.84rem; }
 /* 메뉴 행: 이름 왼쪽, 사진 오른쪽 끝. 모든 행이 같은 높이로 가지런히 */
 #menu-list li.menu-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
-.menu-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.menu-name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: break-word; }
 #menu-list .btn-small { flex: none; min-height: 34px; padding: 4px 10px; }
 .menu-photo {
   flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden;
@@ -86,6 +91,7 @@ body {
 .summary-list li { padding: 7px 0; border-bottom: 1px dashed var(--line); }
 .summary-list li:last-child { border-bottom: 0; }
 
+.kid-col { min-width: 0; } /* 열 너비는 화면에 맞추고, 행 안 텍스트가 줄여들게 */
 .kid-col h3 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 800; }
 
 .wallets { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -124,6 +130,7 @@ body {
 .task.is-done .task-check { background: var(--ok); border-color: var(--ok); }
 .task-check:disabled { cursor: default; }
 .task .time { color: var(--muted); font-size: 0.7126rem; font-weight: 600; min-width: 70px; }
+.task .title { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; } /* 남는 폭은 제목이 흡수하고, 넘치면 단락 안에서 줄바꿈 */
 .task .pts-badge {
   margin-left: auto; background: linear-gradient(135deg, #fde047, #fbbf24); color: #713f12; border-radius: 999px;
   padding: 4px 12px; font-weight: 800; font-size: 0.75rem; white-space: nowrap;
@@ -145,16 +152,17 @@ body {
 .task .state { font-size: 0.69rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
 
 /* 오늘 항목 편집 (부모 모드) */
-.task-row { display: flex; gap: 8px; align-items: stretch; }
-.task-row .task { flex: 1; }
+.task-row { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+.task-row .task { flex: 1; min-width: 0; } /* min-width:0이 없으면 가장 긴 행의 최소 너비로 열 전체가 부풀어 오릅니다 */
 .task-actions { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
 .edit-note { font-size: 0.75rem; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
 .edit-form {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%;
   padding: 12px; margin: 7px 0; border: 2px solid var(--accent); border-radius: 20px; background: #fff8e6;
+  min-width: 0;
 }
 .edit-form input[type="text"] {
-  flex: 1 1 140px; padding: 10px; font-size: 0.7874rem; border: 2px solid var(--line);
+  flex: 1 1 140px; min-width: 0; padding: 10px; font-size: 0.7874rem; border: 2px solid var(--line);
   border-radius: 14px; background: var(--card); color: var(--ink);
 }
 .edit-form .edit-pts { font-size: 0.75rem; font-weight: 700; }
@@ -175,6 +183,7 @@ body {
   border: 2px solid var(--line); background: var(--card); color: var(--ink);
   border-radius: 999px; padding: 10px 18px; font-size: 0.81rem; font-weight: 600; cursor: pointer; min-height: 50px;
   box-shadow: var(--shadow-sm); transition: transform .08s ease;
+  white-space: nowrap; flex: none; max-width: 100%; /* 칩 안에서는 줄이 바뀌지 않고, 칩 통째로 다음 줄로 넘어갑니다 */
 }
 .chip:active { transform: scale(.96); }
 .chip.is-on { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 800; }
@@ -193,6 +202,10 @@ body {
 .rule-note { color: var(--muted); font-weight: 400; font-size: 0.675rem; }
 .pending-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pending-row .spacer { flex: 1; }
+/* 오늘 저녁 메뉴 관리 (부모 패널): 이름 왼쪽, 삭제 버튼 오른쪽 */
+.menu-mgmt-row { display: flex; align-items: center; gap: 8px; }
+.menu-mgmt-name { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: break-word; }
+.menu-mgmt-row .btn { flex: none; }
 .payout-card { border: 2px solid var(--line); border-radius: 18px; padding: 12px 14px; margin: 8px 0; font-size: 0.81rem; background: color-mix(in srgb, var(--accent2) 6%, var(--card)); }
 .payout-card b { font-size: 0.975rem; }
 
@@ -310,10 +323,12 @@ body {
   .btn-small { min-height: 44px; padding: 8px 14px; }
   .task-actions .btn { min-width: 44px; min-height: 44px; }
   .task-check { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
-  .task { gap: 6px; padding: 10px; }
+  .task { gap: 6px; padding: 10px; flex-wrap: wrap; }
   .task .time { min-width: 44px; }
   .task .title { min-width: 0; }
   .task .pts-badge { padding: 4px 8px; }
+  /* 상태 문구(특히 승인 대기의 긴 문구)는 둘째 줄 전체 폭으로 내려보내 행이 밀리거나 잘리지 않게 */
+  .task .state { order: 5; flex: 1 1 100%; white-space: normal; }
   /* 5일 예보 칸 축소 (깨짐 방지) */
   .weather-forecast { gap: 4px; }
   .fc-cell { padding: 6px 0; border-radius: 12px; }

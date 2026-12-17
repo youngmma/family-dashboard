@@ -43,6 +43,9 @@ const I18N = {
     descPayout: "모인 포인트를 현금으로 바꿔주는 곳이에요. 10점 = $1, 100점이면 $12예요. 지급하고 나면 '지급 완료로 기록'을 눌러주세요.",
     descHistory: "현금으로 바꿔준 기록이에요.",
     descQuickInput: "오늘 저녁 메뉴나 오늘만 할 일을 한 줄로 올리는 곳이에요. 내일은 원래 일과표로 돌아가요.",
+    menuMgmtTitle: "오늘 저녁 메뉴 관리",
+    descMenuMgmt: "오늘 올린 메뉴를 지우는 곳이에요. 메뉴를 바꾸려면 여기서 지운 뒤, 위 한 줄 입력에서 새 메뉴를 올리세요.",
+    menuMgmtEmpty: "오늘 등록된 메뉴가 없어요.", delMenu: "삭제",
     descAdj: "보너스를 주거나 잘못 쌓인 포인트를 바로잡는 곳이에요. 사유를 적으면 아이 화면에도 그대로 보여요.",
     descAdjHistory: "부모가 더하거나 뺀 내역이에요.",
     adjTitle: "부모 조정", adjHistoryTitle: "최근 조정 기록",
@@ -82,6 +85,9 @@ const I18N = {
     descPayout: "Where saved points turn into cash. 10 pts = $1, 100 pts = $12. After paying, tap 'Record as Paid'.",
     descHistory: "Record of cash payouts.",
     descQuickInput: "Post today's menu or a one-day-only task in one line. Tomorrow the regular schedule returns.",
+    menuMgmtTitle: "Today's Dinner Menu",
+    descMenuMgmt: "Delete today's menu items here. To change the menu, delete it here, then post a new one in the one-line input above.",
+    menuMgmtEmpty: "No menu posted for today.", delMenu: "Delete",
     descAdj: "Give a bonus or fix points added by mistake. The reason you write shows on your child's screen too.",
     descAdjHistory: "Points parents added or took away.",
     adjTitle: "Parent Adjustment", adjHistoryTitle: "Recent Adjustments",
@@ -655,6 +661,13 @@ async function renderAll() {
   menuList.innerHTML = menus.map(m => `<li class="menu-row"><span class="menu-name">🍽️ ${escapeHtml(m.text)}</span>${parentUnlocked ? `<button class="btn btn-small" data-del-menu="${m.id}" title="삭제">✕</button>` : ""}<span class="menu-photo" data-menu-photo="${m.id}"><span class="menu-photo-ph" aria-hidden="true">🍽️</span></span></li>`).join("");
   $("#menu-empty").hidden = menus.length > 0;
   fillMenuPhotos(menus);
+
+  // 부모 패널의 메뉴 관리 목록 (삭제하면 아래 renderAll 재호출로 보드 타일에도 즉시 반영됩니다)
+  const mgmtList = $("#menu-mgmt-list");
+  if (mgmtList) {
+    mgmtList.innerHTML = menus.map(m => `<li class="menu-mgmt-row"><span class="menu-mgmt-name">${escapeHtml(m.text)}</span><button class="btn btn-small" type="button" data-del-menu="${m.id}">${t("delMenu")}</button></li>`).join("");
+    $("#menu-mgmt-empty").hidden = menus.length > 0;
+  }
 
   // 지갑 (최근 부모 조정이 있으면 아이 화면에도 표시: 몰래 조정 방지)
   $("#wallets").innerHTML = CHILDREN.map(c => {
