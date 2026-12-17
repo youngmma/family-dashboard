@@ -72,7 +72,7 @@ body {
 }
 .tile-parents[hidden] { display: none; }
 .tile-parents h2 { margin: 0; flex: none; font-size: 1rem; }
-.parents-lines { display: flex; flex-wrap: wrap; gap: 2px 22px; min-width: 0; }
+.parents-lines { display: flex; flex-wrap: wrap; gap: 4px 22px; min-width: 0; }
 .parent-line { margin: 0; font-size: 0.9rem; font-weight: 600; min-width: 0; }
 .parent-who { color: #db2777; font-weight: 800; margin-right: 6px; }
 /* 부모 패널의 현재 코멘트 목록 */
@@ -81,7 +81,7 @@ body {
 .note-current-row .btn { flex: none; }
 /* 아이들 한마디: 부모님 말씀 타일 안에서 부모 말 아래에 붙는 줄들 + 쓰기 버튼 */
 .tile-parents { flex-wrap: wrap; }
-.kid-lines { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.kid-lines { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
 .kid-lines:empty { display: none; }
 .kid-line { margin: 0; font-size: 0.9rem; font-weight: 600; min-width: 0; display: flex; align-items: center; gap: 2px; line-height: 1.35; min-height: 30px; }
 .kid-who { font-weight: 800; margin-right: 6px; flex: none; }
@@ -95,8 +95,11 @@ body {
   cursor: pointer; border-radius: 50%; padding: 0; line-height: 1;
 }
 .kid-del:active { transform: scale(.9); }
-/* 한마디 쓰기 버튼: 섹션 맨 위 오른쪽 구석에 작게 고정 (내용 양과 무관하게 항상 같은 자리) */
-.kid-write-btn { position: absolute; top: 8px; right: 10px; font-size: 0.62rem; font-weight: 700; padding: 2px 8px; min-height: 26px; border-radius: 999px; z-index: 2; }
+/* 한마디 쓰기 버튼: 섹션 맨 위 오른쪽 구석에 작게 고정 (내용 양과 무관하게 항상 같은 자리).
+   타일의 분홍 테마에 맞춘 연분홍 알약으로, 어두운 기본 버튼색을 쓰지 않습니다. */
+.kid-write-btn { position: absolute; top: 8px; right: 10px; font-size: 0.62rem; font-weight: 800; padding: 2px 9px; min-height: 26px; border-radius: 999px; z-index: 2;
+  background: rgba(255, 255, 255, .72); border: 1.5px solid var(--tile-accent, #f472b6); color: #be185d; box-shadow: 0 1px 4px rgba(190, 24, 93, .18); }
+html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color: #f472b6; color: #fbcfe8; box-shadow: none; }
 .tile-parents .parents-lines { padding-right: 104px; }
 /* 아이들 한마디 입력 창 (삭제 확인 창과 같은 배경 방식, 배경 탭 = 취소) */
 .kidmsg-dialog { text-align: left; }
@@ -111,7 +114,11 @@ body {
 .list-groups { min-height: 0; }
 .list-group { margin-bottom: 10px; }
 .list-group:last-child { margin-bottom: 0; }
-.list-group-title { font-size: 0.84rem; font-weight: 800; margin: 2px 0 4px; }
+/* 그룹 제목은 타일 제목과 단어가 겹쳐, 아이콘 없이 작은 회색 라벨로만 표시합니다 */
+.list-group-title { font-size: 0.72rem; font-weight: 800; color: var(--muted); letter-spacing: 0.05em; margin: 10px 0 4px; }
+.list-group:first-child .list-group-title { margin-top: 0; }
+/* 장보기·준비물 타일 제목은 다른 타일보다 크게 */
+.tile-list h2 { font-size: 1.3rem; }
 .list-item {
   display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
   padding: 7px 8px; margin: 3px 0; min-height: 44px;
@@ -600,6 +607,7 @@ body {
   /* 좁은 높이에서도 한 화면에 들어오도록 살짝 압축 */
   .tile { padding: 8px 12px; }
   .tile h2 { font-size: 0.975rem; margin-bottom: 4px; }
+  .tile-list h2 { font-size: 1.12rem; }
   .wx-temp { font-size: 2.025rem; }
   .wx-emoji { font-size: 1.95rem; }
   .wx-now { gap: 10px; }

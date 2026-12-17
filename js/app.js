@@ -1765,7 +1765,7 @@ function renderListItems(items) {
         <span class="list-title">${escapeHtml(i.title)}</span>
       </button>`).join("")
       : `<p class="empty list-group-empty">${t("listEmpty")}</p>`;
-    return `<div class="list-group"><div class="list-group-title">${s.icon} ${t(s.labelKey)}</div>${rows}</div>`;
+    return `<div class="list-group"><div class="list-group-title">${t(s.labelKey)}</div>${rows}</div>`;
   }).join("");
   box.querySelectorAll("[data-list-toggle]").forEach(el => el.addEventListener("click", () => onListToggle(Number(el.dataset.listToggle))));
 }
@@ -1791,7 +1791,7 @@ function renderListMgmt(items) {
   const html = LIST_SECTIONS.map(s => {
     const mine = items.filter(i => i.section === s.key);
     if (!mine.length) return "";
-    return `<div class="list-group-title">${s.icon} ${t(s.labelKey)}</div>` + mine.map(i => `
+    return `<div class="list-group-title">${t(s.labelKey)}</div>` + mine.map(i => `
       <div class="menu-mgmt-row">
         <span class="list-mgmt-state">${i.done ? "✓" : ""}</span>
         <span class="menu-mgmt-name${i.done ? " is-done" : ""}">${escapeHtml(i.title)}</span>
