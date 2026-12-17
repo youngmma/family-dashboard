@@ -337,7 +337,7 @@ const I18N = {
     payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
     wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "이번 주 적립",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
-    stateTodo: "To Do", statePending: "Waiting for Mom or Dad to approve · Tap to cancel", stateDone: "완료 ✓", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
+    stateTodo: "To Do", statePending: "Waiting for approval · Tap to cancel", stateDone: "완료 ✓", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
     checkAriaTodo: "다 했어요", checkAriaPending: "엄마·아빠 확인 취소", checkAriaDone: "완료",
     posted: "올렸어요!", needUnlock: "이 기기에서는 입력이 잠겨 있어요. (주소의 토큰 확인)",
     demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
