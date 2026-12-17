@@ -25,14 +25,14 @@ const I18N = {
     inputPh: "한 줄로 입력하세요", post: "올리기", parentPanel: "부모 모드",
     pendingTitle: "승인 대기", pendingEmpty: "승인 대기가 없어요.",
     payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
-    wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립",
+    wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "Earned this week · 이번 주 적립",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
-    stateTodo: "", statePending: "승인 대기 중…", stateDone: "완료 ✓",
+    stateTodo: "To Do · 할 일", statePending: "Waiting · 승인 대기 중…", stateDone: "Done ✓ · 완료", pendingCanceled: "Canceled · 취소했어요",
     posted: "올렸어요!", needUnlock: "이 기기에서는 입력이 잠겨 있어요. (주소의 토큰 확인)",
     demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
     pinPrompt: "부모 PIN을 입력하세요", pinWrong: "PIN이 틀렸어요.",
-    summaryMenu: "오늘 메뉴 {n}개", summaryTasks: "할 일 {done}/{total} 완료",
-    summaryPending: "승인 대기 {n}건",
+    summaryMenu: "Menu today: {n} · 오늘 메뉴", summaryTasks: "Tasks {done}/{total} done · 할 일 완료",
+    summaryPending: "Waiting for approval: {n} · 승인 대기",
     today: "오늘", tomorrow: "내일", daysLeft: "일 남음", daysAgo: "일 지남",
     noSchedule: "오늘은 일과표가 없어요.", balance: "잔고",
     edit: "편집", save: "저장", cancel: "취소",
@@ -48,7 +48,7 @@ const I18N = {
     schedMgmtTitle: "일과표 관리",
     descSchedMgmt: "요일별 기본 일과표를 고치는 곳이에요. 바꾼 내용은 내일부터 적용돼요. 오늘 일정은 항목의 ✎로 따로 바꿔주세요.",
     adjPlus: "보너스 +", adjMinus: "차감 −", adjReasonPh: "사유를 꼭 적어주세요",
-    adjApply: "적용", adjEmpty: "조정 기록이 없어요.", adjLabel: "부모 조정",
+    adjApply: "적용", adjEmpty: "조정 기록이 없어요.", adjLabel: "Parent adjustment · 부모 조정",
     adjNeedReason: "사유를 입력하세요.", adjNeedPoints: "점수를 입력하세요.",
     adjOverBalance: "잔액보다 많이 차감할 수 없어요.", adjApplied: "조정했어요!",
   },
@@ -63,14 +63,14 @@ const I18N = {
     inputPh: "Type one line", post: "Post", parentPanel: "Parent Mode",
     pendingTitle: "Waiting for Approval", pendingEmpty: "Nothing waiting.",
     payoutTitle: "Friday Payout", bonus: "bonus", historyTitle: "Recent Payouts",
-    wallet: "Wallet", cashValue: "Cash value", weekEarned: "Earned this week",
+    wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "Earned this week", weekEarnedKid: "Earned this week · 이번 주 적립",
     approve: "Approve", reject: "Reject", payDone: "Record as Paid",
-    stateTodo: "", statePending: "Waiting…", stateDone: "Done ✓",
+    stateTodo: "To Do · 할 일", statePending: "Waiting · 승인 대기 중…", stateDone: "Done ✓ · 완료", pendingCanceled: "Canceled · 취소했어요",
     posted: "Posted!", needUnlock: "Input is locked on this device. (Check the link token.)",
     demoBanner: "Demo mode: saved on this device only. (Supabase not configured)",
     pinPrompt: "Enter parent PIN", pinWrong: "Wrong PIN.",
-    summaryMenu: "{n} menu item(s) today", summaryTasks: "Tasks {done}/{total} done",
-    summaryPending: "{n} waiting for approval",
+    summaryMenu: "Menu today: {n} · 오늘 메뉴", summaryTasks: "Tasks {done}/{total} done · 할 일 완료",
+    summaryPending: "Waiting for approval: {n} · 승인 대기",
     today: "Today", tomorrow: "Tomorrow", daysLeft: "days left", daysAgo: "days ago",
     noSchedule: "No schedule today.", balance: "Balance",
     edit: "Edit", save: "Save", cancel: "Cancel",
@@ -86,7 +86,7 @@ const I18N = {
     schedMgmtTitle: "Schedule Manager",
     descSchedMgmt: "Edit the base weekday schedules here. Changes apply from tomorrow. For today's items, use the ✎ on each item instead.",
     adjPlus: "Bonus +", adjMinus: "Deduct −", adjReasonPh: "Reason (required)",
-    adjApply: "Apply", adjEmpty: "No adjustments yet.", adjLabel: "Parent adjustment",
+    adjApply: "Apply", adjEmpty: "No adjustments yet.", adjLabel: "Parent adjustment · 부모 조정",
     adjNeedReason: "Please enter a reason.", adjNeedPoints: "Please enter points.",
     adjOverBalance: "Cannot deduct more than the balance.", adjApplied: "Adjusted!",
   },
@@ -574,7 +574,7 @@ async function renderAll() {
   $("#wallets").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
     return `<div class="wallet">${c.emoji} ${childName(c.key)} ${t("wallet")}: <b>${b.balance}</b>${t("pts")}
-      <div class="cash">${t("cashValue")} $${cash.total.toFixed(2)} · ${t("weekEarned")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
+      <div class="cash">${t("cashValue")} $${cash.total.toFixed(2)} · ${t("weekEarnedKid")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
       <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div>`;
   }).join("");
 
@@ -599,7 +599,7 @@ async function renderAll() {
           </span>
         </form>`;
       }
-      const state = x.status === "pending" ? t("statePending") : x.status === "done" ? t("stateDone") : "";
+      const state = x.status === "pending" ? t("statePending") : x.status === "done" ? t("stateDone") : t("stateTodo");
       return `<div class="task-row"><button type="button" class="task ${x.status === "pending" ? "is-pending" : ""} ${x.status === "done" ? "is-done" : ""}" data-task="${x.id}" ${x.status === "done" ? "disabled" : ""}>
         <span class="time">${escapeHtml(x.time_label || "")}</span>
         <span class="title">${escapeHtml(x.title)}</span>
@@ -717,6 +717,14 @@ async function onTaskTap(id) {
   const tasks = await store.getTasks(dateStr);
   const task = tasks.find(x => x.id === id);
   if (!task || task.status === "done") return;
+  if (task.status === "pending") {
+    // 승인 대기 취소: 포인트는 승인(onApprove) 때만 원장에 적립되므로, 취소 시 지갑/원장은 건드리지 않습니다.
+    await store.setTaskStatus(id, "todo");
+    await renderAll();
+    const tm = $("#task-msg");
+    if (tm) flash(tm, t("pendingCanceled"));
+    return;
+  }
   if (task.status === "todo") {
     if (task.points > 0) await store.setTaskStatus(id, "pending");   // 공부: 승인 대기
     else await store.setTaskStatus(id, "done");                      // 루틴: 바로 완료
