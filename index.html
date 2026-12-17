@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=31">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -71,6 +71,7 @@
     <h2>⭐ <span data-i18n="todayTasks">오늘 할 일 · 공부</span></h2>
     <div class="wallets" id="wallets"></div>
     <div class="kids" id="kids"></div>
+    <div id="tomorrow-preview" class="tomorrow-preview" hidden></div>
     <p id="task-msg" class="input-msg" role="status"></p>
   </section>
 </main>
@@ -191,17 +192,18 @@
   <button id="parent-exit-btn" class="btn parent-exit parent-exit-btn" type="button">🔓 <span data-i18n="parentExit">부모 모드 나가기</span></button>
 </section>
 
-<footer class="footer"><span id="board-clock" class="board-clock" aria-label="현재 시간"></span><span class="footer-brand">© 2026 Young Ma Studio</span><span class="footer-spacer" aria-hidden="true"></span></footer>
+<footer class="footer"><span id="board-clock" class="board-clock" aria-label="현재 시간"></span><span class="footer-brand">© 2026 Young Ma Studio</span><span id="anniv-line" class="footer-spacer anniv-line"></span></footer>
 
 <!-- 사진 모드: 5분간 아무 조작이 없으면 전체화면 슬라이드쇼로 전환, 건드리면 즉시 복귀 -->
 <div id="slideshow" class="slideshow" hidden aria-hidden="true">
   <img id="ss-img-a" class="ss-img is-on" alt="">
   <img id="ss-img-b" class="ss-img" alt="">
+  <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=28"></script>
-<script src="js/photos.js?v=28"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/config.js?v=31"></script>
+<script src="js/photos.js?v=31"></script>
+<script src="js/app.js?v=31"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

@@ -28,14 +28,13 @@ function applyDayPalette() {
   for (let i = 1; i <= 7; i++) root.classList.toggle("day-" + i, "day-" + i === want);
 }
 
-/* 6시간 블록 인덱스: 기기 현지 시간 기준 자정/6시/12시/18시에 +1 됩니다.
-   말씀 구절과 지갑 사진이 같은 블록으로 함께 교체됩니다. */
-function sixHourBlock(d) {
-  const days = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
-  return days * 4 + Math.floor(d.getHours() / 6);
+/* 날짜 인덱스: 기기 현지 날짜(연/월/일) 기준 일 단위 일련번호. 현지 자정에 +1 됩니다.
+   말씀 구절과 지갑 사진이 같은 값으로 함께 교체됩니다 (하루 한 번, 자정). */
+function daySerial(d) {
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 }
 
-/* 헤더 말씀 구절 24개 (6시간마다 교체 → 4일 주기) */
+/* 헤더 말씀 구절 24개 (하루 한 번 자정에 교체 → 24일 주기) */
 const VERSES = [
   { en: "As for me and my house, we will serve the LORD.", ko: "나와 내 집은 여호와를 섬기겠노라", ref: "Joshua 24:15 · 여호수아 24:15" },
   { en: "Children are a heritage from the LORD.", ko: "자식은 여호와의 기업이요", ref: "Psalm 127:3 · 시편 127:3" },
@@ -63,13 +62,68 @@ const VERSES = [
   { en: "May the words of my mouth and the meditation of my heart be pleasing to you, LORD.", ko: "내 입의 말과 마음의 묵상이 주님 앞에 열납되기를 원하나이다", ref: "Psalm 19:14 · 시편 19:14" },
 ];
 
+/* 오늘의 말씀 (날짜 인덱스로 고른 그날의 구절). 헤더와 사진 모드 캡션이 함께 씁니다. */
+function todaysVerse() { return VERSES[daySerial(new Date()) % VERSES.length]; }
+
 function renderVerse() {
   const en = document.querySelector("#verse-en");
   const ko = document.querySelector("#verse-ko");
   if (!en || !ko) return;
-  const v = VERSES[sixHourBlock(new Date()) % VERSES.length];
+  const v = todaysVerse();
   en.textContent = v.en;
   ko.innerHTML = `${escapeHtml(v.ko)} <span class="verse-ref">${escapeHtml(v.ref)}</span>`;
+}
+
+/* ---------- 기념일 카운터 (푸터 오른쪽 얇은 한 줄) ----------
+   경과일은 해당 날짜를 1일째로 셉니다 (백일 방식). 날짜 계산은 현지 날짜 문자열 기준이라 자정에 renderAll이 다시 돌며 갱신됩니다. */
+const FAMILY_DATES = { wedding: "2012-12-01", yerin: "2016-10-15", ian: "2020-09-16" };
+
+function daysSinceCount(dateStr, todayStr) {
+  const diff = Math.round((new Date(todayStr + "T12:00:00") - new Date(dateStr + "T12:00:00")) / 86400000);
+  return diff + 1;
+}
+/* 부모 생일: 사진 모드(스크린세이버) 캡션에만 표시합니다 (보드 본문에는 넣지 않음). */
+const PARENT_BIRTHDAYS = [
+  { labelKey: "bdayDad", dateStr: "1982-10-13" },
+  { labelKey: "bdayMom", dateStr: "1985-09-02" },
+];
+// "아빠 생일 10월 13일 · 엄마 생일 9월 2일" 한 줄. 30일 이내면 해당 항목에 D-day를 붙입니다.
+function parentBdayLine(todayStr) {
+  const monthsEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return PARENT_BIRTHDAYS.map(p => {
+    const [, m, d] = p.dateStr.split("-").map(Number);
+    const datePart = lang === "en" ? `${monthsEn[m - 1]} ${d}` : `${m}월 ${d}일`;
+    const n = daysUntilAnniv(p.dateStr, todayStr);
+    const dd = n <= 30 ? (n === 0 ? " D-Day" : ` D-${n}`) : "";
+    return `${t(p.labelKey)} ${datePart}${dd}`;
+  }).join(" · ");
+}
+
+// 다음 생일·기념일까지 남은 일수 (오늘이면 0)
+function daysUntilAnniv(dateStr, todayStr) {
+  const [, m, d] = dateStr.split("-").map(Number);
+  const [ty, tm, td] = todayStr.split("-").map(Number);
+  const todayUtc = Date.UTC(ty, tm - 1, td);
+  let cand = Date.UTC(ty, m - 1, d);
+  if (cand < todayUtc) cand = Date.UTC(ty + 1, m - 1, d);
+  return Math.round((cand - todayUtc) / 86400000);
+}
+
+function renderAnniv() {
+  const el = document.querySelector("#anniv-line");
+  if (!el) return;
+  const { dateStr } = todayInfo();
+  const parts = [
+    t("annivYerin").replace("{n}", daysSinceCount(FAMILY_DATES.yerin, dateStr)),
+    t("annivIan").replace("{n}", daysSinceCount(FAMILY_DATES.ian, dateStr)),
+    t("annivWedding").replace("{n}", daysSinceCount(FAMILY_DATES.wedding, dateStr)),
+  ];
+  const dd = [];
+  for (const [ds, labelKey] of [[FAMILY_DATES.yerin, "bdayYerin"], [FAMILY_DATES.ian, "bdayIan"], [FAMILY_DATES.wedding, "weddingAnniv"]]) {
+    const n = daysUntilAnniv(ds, dateStr);
+    if (n <= 30) dd.push(`${t(labelKey)} ${n === 0 ? "D-Day" : "D-" + n}`);
+  }
+  el.textContent = parts.join(" · ") + (dd.length ? " · " + dd.join(" · ") : "");
 }
 
 /* 푸터 왼쪽 라이브 시계 (기기 현지 시간, 시:분) */
@@ -80,13 +134,19 @@ function renderClock() {
   el.textContent = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
-/* 지갑 사진: js/photos.js의 window.KID_PHOTOS에서 6시간 블록으로 한 장을 고릅니다. 없으면 null. */
+/* 오늘의 사진 (daily_photos): 자정 임포트가 채우는 그날 사진 한 세트.
+   renderAll이 오늘 날짜 행을 읽어 여기에 둡니다. 테이블·행이 없거나 조회 실패면 null → 기존 내장 사진으로 동작합니다. */
+let dailyPhotos = null;
+
+/* 지갑 사진: 오늘의 사진(daily_photos)이 있으면 그 사진을, 없으면 js/photos.js의
+   window.KID_PHOTOS에서 날짜 인덱스로 한 장을 고릅니다. 없으면 null. */
 function kidPhotoSrc(key) {
   try {
+    if (dailyPhotos && dailyPhotos[key]) return dailyPhotos[key];
     const all = (typeof window !== "undefined" && window.KID_PHOTOS) || null;
     const arr = all && Array.isArray(all[key]) ? all[key] : null;
     if (!arr || !arr.length) return null;
-    return arr[sixHourBlock(new Date()) % arr.length] || null;
+    return arr[daySerial(new Date()) % arr.length] || null;
   } catch { return null; }
 }
 
@@ -106,10 +166,12 @@ let ssFrontIsA = true;
 
 function slideshowPhotos() {
   try {
+    const out = [];
+    // 오늘의 사진(예린·예준·부부·가족 중 있는 것)을 먼저 보여준 뒤 내장 사진을 잇습니다.
+    if (dailyPhotos) for (const k of ["yerin", "ian", "couple", "family"]) { if (dailyPhotos[k]) out.push(dailyPhotos[k]); }
     const all = (typeof window !== "undefined" && window.KID_PHOTOS) || {};
     const a = Array.isArray(all.yerin) ? all.yerin : [];
     const b = Array.isArray(all.ian) ? all.ian : [];
-    const out = [];
     const n = Math.max(a.length, b.length);
     for (let i = 0; i < n; i++) { if (a[i]) out.push(a[i]); if (b[i]) out.push(b[i]); }
     return out;
@@ -135,15 +197,33 @@ function ssShow(nextIdx) {
   ssFrontIsA = !ssFrontIsA;
 }
 
+/* 사진 모드 캡션: 그날 날짜와 오늘의 말씀을 사진 위에 작게 얹습니다 (사진 모드에 들어갈 때 채움). */
+function renderSsCaption() {
+  const cap = document.querySelector("#ss-caption");
+  if (!cap) return;
+  const now = nowInTZ(CFG.TIMEZONE);
+  const days = lang === "en"
+    ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    : ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+  const dateLine = lang === "en"
+    ? `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${days[now.getDay()]}`
+    : `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}`;
+  const v = todaysVerse();
+  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${escapeHtml(v.en)} · ${escapeHtml(v.ko)} <span class="ss-ref">${escapeHtml(v.ref)}</span></div><div class="ss-bdays">${escapeHtml(parentBdayLine(dateToStr(now)))}</div>`;
+}
+
 function enterSlideshow() {
   if (ssActive || document.hidden) return;
   if (parentUiOpen()) { resetIdleTimer(); return; } // 부모 모드 중에는 넘어가지 않고 타이머만 다시 겁니다
   ssPhotos = slideshowPhotos();
   const el = document.querySelector("#slideshow");
   if (!ssPhotos.length || !el) { resetIdleTimer(); return; }
+  renderSsCaption();
   const a = document.querySelector("#ss-img-a");
   const b = document.querySelector("#ss-img-b");
-  ssIdx = sixHourBlock(new Date()) % ssPhotos.length; // 켜질 때마다 같은 사진부터 보지 않게
+  // 오늘의 사진이 있으면 그 사진부터(인덱스 0), 없으면 날짜 오프셋에서 시작합니다.
+  const hasDaily = dailyPhotos && ["yerin", "ian", "couple", "family"].some(k => dailyPhotos[k]);
+  ssIdx = hasDaily ? 0 : daySerial(new Date()) % ssPhotos.length;
   ssFrontIsA = true;
   if (a) { a.src = ssPhotos[ssIdx]; a.classList.add("is-on"); }
   if (b) { b.removeAttribute("src"); b.classList.remove("is-on"); }
@@ -237,6 +317,11 @@ const I18N = {
     evRecTitle: "오늘 일정에서 할 일 추천", evAddTo: "{name}에 추가",
     wxAlertRain: "오늘 비 · 우산 챙기기", wxAlertSnow: "오늘 눈 · 따뜻하게 입기", wxAlertCold: "오늘 추워요 · 겉옷 단단히",
     fridayPayout: "오늘은 금요일 정산 날이에요!",
+    tmrwTitle: "내일", tmrwUnit: "개", tmrwNone: "내일은 일과표가 없어요",
+    allDoneToday: "오늘 할 일 전부 완료!", streakDays: "{n}일 연속 전부 완료",
+    annivYerin: "예린 태어난 지 {n}일", annivIan: "예준 태어난 지 {n}일", annivWedding: "결혼한 지 {n}일",
+    bdayYerin: "예린 생일", bdayIan: "예준 생일", weddingAnniv: "결혼기념일",
+    bdayDad: "아빠 생일", bdayMom: "엄마 생일",
   },
   en: {
     parentMode: "Parent Mode", parentExit: "Exit Parent Mode", weatherSummary: "Weather · Today at a Glance", todayMenu: "Dinner Menu",
@@ -295,6 +380,11 @@ const I18N = {
     evRecTitle: "Suggested tasks from today's schedule", evAddTo: "Add to {name}",
     wxAlertRain: "Rain today · Take an umbrella", wxAlertSnow: "Snow today · Dress warm", wxAlertCold: "Cold today · Bundle up",
     fridayPayout: "It's Friday payout day!",
+    tmrwTitle: "Tomorrow", tmrwUnit: "", tmrwNone: "No schedule tomorrow",
+    allDoneToday: "All of today's tasks are done!", streakDays: "All done {n} days in a row",
+    annivYerin: "Ye-rin day {n}", annivIan: "Ian day {n}", annivWedding: "Married day {n}",
+    bdayYerin: "Ye-rin's birthday", bdayIan: "Ian's birthday", weddingAnniv: "Wedding anniversary",
+    bdayDad: "Dad's birthday", bdayMom: "Mom's birthday",
   },
 };
 
@@ -354,7 +444,7 @@ function timeToMinutes(label) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr, timeToMinutes, sixHourBlock, VERSES };
+  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr, timeToMinutes, daySerial, VERSES };
 }
 
 /* ---------- 저장소: 데모(localStorage) ---------- */
@@ -367,13 +457,14 @@ class DemoStore {
     try { raw = localStorage.getItem(DEMO_KEY); } catch { raw = null; }
     if (raw) { this.data = JSON.parse(raw); }
     if (!this.data || !Array.isArray(this.data.schedules)) {
-      this.data = { schedules: [], menus: [], tasks: [], ledger: [], payouts: [], deadlines: [], adjustments: [], parentNotes: [], dayEvents: [], seq: 1 };
+      this.data = { schedules: [], menus: [], tasks: [], ledger: [], payouts: [], deadlines: [], adjustments: [], parentNotes: [], dayEvents: [], dailyPhotos: [], seq: 1 };
       this.data.schedules = (seedRows || []).map(r => ({ id: this.nextId(), ...r }));
       this.save();
     }
     if (!Array.isArray(this.data.adjustments)) { this.data.adjustments = []; this.save(); }
     if (!Array.isArray(this.data.parentNotes)) { this.data.parentNotes = []; this.save(); }
     if (!Array.isArray(this.data.dayEvents)) { this.data.dayEvents = []; this.save(); }
+    if (!Array.isArray(this.data.dailyPhotos)) { this.data.dailyPhotos = []; this.save(); }
     // 일과표 항목에 id가 없으면 부여 (일과표 관리의 편집/삭제 식별용)
     if (this.data.schedules.some(s => s.id == null)) {
       for (const s of this.data.schedules) if (s.id == null) s.id = this.nextId();
@@ -461,6 +552,11 @@ class DemoStore {
     return this.data.dayEvents.filter(e => e.event_date === dateStr)
       .sort((a, b) => (a.sort - b.sort) || (a.id - b.id))
       .map(e => ({ id: e.id, title: e.title, start_label: e.start_label || "", all_day: !!e.all_day, sort: e.sort || 0 }));
+  }
+  // 오늘의 사진 (데모: 로컬 데이터에서 날짜로 조회, 없으면 null)
+  async getDailyPhotos(dateStr) {
+    const row = this.data.dailyPhotos.find(r => r.date === dateStr);
+    return row ? { yerin: row.yerin || "", ian: row.ian || "", couple: row.couple || "", family: row.family || "" } : null;
   }
 }
 
@@ -584,6 +680,12 @@ class SupaStore {
     const rows = await this.req(`day_events?event_date=eq.${dateStr}&order=sort.asc,id.asc`);
     return rows.map(r => ({ id: r.id, title: r.title, start_label: r.start_label || "", all_day: !!r.all_day, sort: r.sort || 0 }));
   }
+  // 오늘의 사진 (daily_photos 테이블이 없으면 req가 throw → 호출부에서 조용히 폴백)
+  async getDailyPhotos(dateStr) {
+    const rows = await this.req(`daily_photos?date=eq.${dateStr}&select=date,yerin,ian,couple,family`);
+    const r = rows && rows[0];
+    return r ? { yerin: r.yerin || "", ian: r.ian || "", couple: r.couple || "", family: r.family || "" } : null;
+  }
 }
 
 /* ---------- 앱 ---------- */
@@ -597,7 +699,7 @@ let schedChild = "yerin";           // 일과표 관리: 선택된 아이
 let schedWeekday = null;            // 일과표 관리: 선택된 요일 (null이면 오늘 요일)
 let editingSchedId = null;          // 일과표 관리: 편집 중인 항목 id
 let noteAuthor = "dad";             // 부모님 말씀: 작성자 선택 (아빠/엄마)
-let lastBlock = null;               // 마지막으로 렌더한 6시간 블록 (말씀·사진 교체 감지용)
+let lastDay = null;                 // 마지막으로 렌더한 날짜 인덱스 (말씀·사진 교체 감지용)
 let parentUnlocked = false;
 try { parentUnlocked = sessionStorage.getItem("fd_parent") === "1"; } catch {}
 
@@ -976,6 +1078,48 @@ function setMenuPhotoImg(slot, photo) {
   slot.appendChild(img);
 }
 
+/* ---------- 내일 미리보기 (16:00부터 자정까지, 할 일 타일 안 한 줄) ----------
+   내일 요일의 일과표(weekday_schedules) 항목 수를 아이별로 짧게 요약합니다.
+   표시 조건은 저녁 모드(18:00)와 별개로 16:00부터입니다. */
+function isTomorrowPreviewTime(nowET) { return nowET.getHours() >= 16; }
+async function renderTomorrowPreview() {
+  const el = document.querySelector("#tomorrow-preview");
+  if (!el || !store) return;
+  if (!isTomorrowPreviewTime(nowInTZ(CFG.TIMEZONE))) { el.hidden = true; el.textContent = ""; return; }
+  try {
+    const now = nowInTZ(CFG.TIMEZONE);
+    const tm = new Date(now);
+    tm.setDate(tm.getDate() + 1);
+    const rows = await store.getSchedules(weekdayMon1(tm));
+    const counts = {};
+    for (const c of CHILDREN) counts[c.key] = rows.filter(r => r.child === c.key).length;
+    const total = CHILDREN.reduce((s, c) => s + counts[c.key], 0);
+    el.textContent = !total
+      ? "🌙 " + t("tmrwNone")
+      : "🌙 " + t("tmrwTitle") + ": " + CHILDREN.map(c => `${childName(c.key)} ${counts[c.key]}${t("tmrwUnit")}`).join(" · ");
+    el.hidden = false;
+  } catch { el.hidden = true; }
+}
+
+/* ---------- 전부 완료 연속 기록 (streak) ----------
+   오늘 포함, tasks 기록이 있는 날만 거슬러 세는 연속 전부 완료 일수입니다.
+   기록이 없는 날(주말 등 자동 생성이 없는 날)은 건너뛰고,
+   기록이 있는데 전부 완료(done)가 아닌 날에서 멈춥니다. 최대 30일 전까지만 봅니다. */
+async function computeStreak(childKey, todayStr) {
+  let streak = 1; // 오늘 (호출 조건: 오늘 전부 완료)
+  const d = new Date(todayStr + "T12:00:00");
+  for (let i = 0; i < 30; i++) {
+    d.setDate(d.getDate() - 1);
+    let rows = null;
+    try { rows = await store.getTasks(dateToStr(d)); } catch { break; }
+    const mine = (rows || []).filter(x => x.child === childKey);
+    if (!mine.length) continue;
+    if (mine.every(x => x.status === "done")) streak++;
+    else break;
+  }
+  return streak;
+}
+
 /* 오늘 일정 (날씨 타일 오른쪽 절반): 테이블이 없거나 일정이 없으면 영역만 비웁니다.
    events는 renderAll이 한 번만 조회해 넘깁니다 (null = 조회 실패). */
 function renderDayEvents(events) {
@@ -1072,7 +1216,8 @@ async function renderAll() {
   const days = lang === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["월", "화", "수", "목", "금", "토", "일"];
   $("#today-line").textContent = `${dateStr} (${days[weekday - 1]})`;
   renderVerse();
-  lastBlock = sixHourBlock(new Date());
+  renderAnniv();
+  lastDay = daySerial(new Date());
 
   const tasks = await ensureTodayTasks();
   const menus = await store.getMenus(dateStr);
@@ -1085,6 +1230,8 @@ async function renderAll() {
   let parentNotes = null;
   try { parentNotes = await store.getParentNotes(); } catch { parentNotes = null; }
   renderParentNotes(parentNotes);
+  // 오늘의 사진: 테이블이 없거나 오늘 행이 없으면 조용히 기존 내장 사진으로 동작합니다.
+  try { dailyPhotos = await store.getDailyPhotos(dateStr); } catch { dailyPhotos = null; }
   // 탭 처리가 재조회 없이 참조할 오늘 상태 캐시 (정합성은 이 renderAll과 주기 갱신이 담당)
   todayTasksCache = tasks;
   todayMenuCount = menus.length;
@@ -1115,6 +1262,15 @@ async function renderAll() {
   // 오늘 항목 편집·삭제는 부모 모드에서 시각과 무관하게 언제든 가능합니다.
   const canEditToday = parentUnlocked;
 
+  // 전부 완료 축하: 그 아이의 오늘 항목이 있고 전부 done(승인까지 끝난 상태)이면 배지 + 연속 기록을 답니다.
+  const celebrate = {};
+  for (const c of CHILDREN) {
+    const items = tasks.filter(x => x.child === c.key);
+    if (items.length && items.every(x => x.status === "done")) {
+      celebrate[c.key] = await computeStreak(c.key, dateStr);
+    }
+  }
+
   // 체크리스트
   $("#kids").innerHTML = CHILDREN.map(c => {
     const items = tasks.filter(x => x.child === c.key);
@@ -1144,7 +1300,10 @@ async function renderAll() {
         <button type="button" class="task-check${taskTapBusy.has(x.id) ? " is-busy" : ""}" data-check="${x.id}" aria-label="${checkAria}" ${x.status === "done" && x.points > 0 ? "disabled" : ""}>${x.status === "done" ? "✓" : x.status === "pending" ? CLOCK_SVG : ""}</button>
       </div>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
     }).join("");
-    return `<div class="kid-col">${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
+    const badge = celebrate[c.key]
+      ? `<div class="kid-celebrate">🎉 ${escapeHtml(t("allDoneToday"))}${celebrate[c.key] >= 2 ? ` · ${escapeHtml(t("streakDays").replace("{n}", celebrate[c.key]))}` : ""}</div>`
+      : "";
+    return `<div class="kid-col">${badge}${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
 
   syncParentBtn();
@@ -1224,6 +1383,7 @@ async function renderAll() {
 
   await renderBalance(tasks, weekday, dateStr);
   renderEventRecs(dayEvents, tasks, dateStr);
+  await renderTomorrowPreview();
   await renderSchedMgmt();
 
   document.querySelectorAll("[data-check]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.check))));
@@ -1561,12 +1721,12 @@ async function boot() {
   setInterval(renderClock, 1000);
   // 편집 폼이 열려 있는 동안은 자동 새로고침으로 폼이 날아가지 않게 합니다.
   setInterval(() => { renderWeather(); if (editingTaskId == null) renderAll(); }, 5 * 60 * 1000);
-  // 저녁 모드 경계(18:00/07:00)와 6시간 블록 경계(말씀·사진 교체)를 새로고침 없이 넘기도록 1분마다 확인하고,
+  // 저녁 모드 경계(18:00/07:00)와 자정 경계(말씀·사진 교체)를 새로고침 없이 넘기도록 1분마다 확인하고,
   // 화면이 다시 보일 때도(키오스크 절전 복귀 등) 즉시 다시 맞춥니다.
   setInterval(() => {
     applyEveningMode();
     applyDayPalette();
-    if (lastBlock !== null && sixHourBlock(new Date()) !== lastBlock && editingTaskId == null) renderAll();
+    if (lastDay !== null && daySerial(new Date()) !== lastDay && editingTaskId == null) renderAll();
   }, 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { applyEveningMode(); applyDayPalette(); } });
 }
@@ -1588,4 +1748,9 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports.looksLikeActivity = looksLikeActivity;
   module.exports.weatherAlert = weatherAlert;
   module.exports.weekdayMon1 = weekdayMon1;
+  module.exports.daysSinceCount = daysSinceCount;
+  module.exports.daysUntilAnniv = daysUntilAnniv;
+  module.exports.todaysVerse = todaysVerse;
+  module.exports.parentBdayLine = parentBdayLine;
+  module.exports.isTomorrowPreviewTime = isTomorrowPreviewTime;
 }

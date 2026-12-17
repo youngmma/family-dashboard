@@ -343,6 +343,8 @@ body {
 .board-clock { flex: 1; text-align: left; font-size: 0.84rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #51617d; }
 .footer-brand { flex: none; }
 .footer-spacer { flex: 1; }
+/* 기념일 카운터: 푸터 오른쪽 빈 공간(footer-spacer 자리)에 얇게 얹습니다. 푸터 높이·위치는 그대로 */
+.anniv-line { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 
 .parent-exit { width: 100%; margin-top: 20px; font-size: 0.8626rem; }
 /* 패널 상단 고정 헤더: 스크롤 없이 바로 나갈 수 있게 */
@@ -509,7 +511,10 @@ body {
   .tile-tasks #kids .kid-col:nth-child(1) { order: 2; }
   .tile-tasks .wallet-ian { order: 3; }
   .tile-tasks #kids .kid-col:nth-child(2) { order: 4; }
-  .tile-tasks #task-msg { order: 5; }
+  .tile-tasks #tomorrow-preview { order: 5; }
+  .tile-tasks #task-msg { order: 6; }
+  /* 폰 푸터에서는 기념일 줄이 줄바꿈돼도 됩니다 (페이지 스크롤 허용 구간) */
+  .anniv-line { white-space: normal; }
   /* 아이 블록 구분: 일정 목록을 그 아이 지갑 색의 은은한 패널로 감싸 지갑과 한 덩어리로 읽히게 합니다 */
   .tile-tasks .kid-col { border-radius: 20px; padding: 2px 8px 8px; margin: 6px 0 20px; }
   .tile-tasks #kids .kid-col:nth-child(1) { background: rgba(245, 158, 11, .10); box-shadow: inset 0 0 0 2px rgba(217, 119, 6, .35); }
@@ -579,6 +584,33 @@ html.day-7 .tile-parents { --tile-bg: #ffe3ec; --tile-accent: #e11d48; }
   object-fit: contain; opacity: 0; transition: opacity 1.4s ease;
 }
 .ss-img.is-on { opacity: 1; }
+/* 사진 모드 캡션: 하단 왼쪽 구석에 날짜와 오늘의 말씀을 작고 은은하게. 터치는 그대로 통과 */
+.ss-caption {
+  position: absolute; left: 20px; bottom: 18px; z-index: 2; pointer-events: none;
+  color: rgba(255, 255, 255, .94); text-shadow: 0 1px 6px rgba(0, 0, 0, .85), 0 0 2px rgba(0, 0, 0, .6);
+  max-width: min(78vw, 900px);
+}
+.ss-date { font-size: 1rem; font-weight: 800; line-height: 1.3; }
+.ss-verse { font-size: 0.8rem; font-weight: 600; opacity: .88; margin-top: 3px; line-height: 1.35; }
+.ss-bdays { font-size: 0.78rem; font-weight: 600; opacity: .8; margin-top: 3px; line-height: 1.35; }
+.ss-ref { opacity: .75; font-weight: 500; }
+
+/* ---------- 내일 미리보기 (16:00부터 할 일 타일 안에 한 줄) ---------- */
+.tomorrow-preview {
+  flex: none; margin-top: 8px; padding: 7px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+  border: 1px dashed var(--line);
+  font-size: 0.84rem; font-weight: 700; color: var(--ink);
+}
+.tomorrow-preview[hidden] { display: none; }
+
+/* ---------- 전부 완료 축하 배지 (아이 열 맨 위, 차분한 배지 수준) ---------- */
+.kid-celebrate {
+  text-align: center; font-size: 0.84rem; font-weight: 800; color: var(--ink);
+  padding: 7px 10px; margin: 4px 0 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 16%, var(--card));
+  border: 2px solid color-mix(in srgb, var(--ok) 45%, var(--line));
+}
 
 /* ---------- 저녁 모드 (18:00~07:00, html.evening) ----------
    레이아웃·위치·크기는 낮과 완전히 같고 색만 바뀝니다.
