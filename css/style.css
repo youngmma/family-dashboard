@@ -932,3 +932,17 @@ html.evening .edit-note { background: #4a3a12; color: #fcd34d; }
 /* 입력 영역(한 줄 입력·오늘 항목 편집): 어두운 웜 톤 */
 html.evening .quick-input { background: #2f2a16; }
 html.evening .edit-form { background: #2f2a16; }
+
+/* 찬송 미니 플레이어 (v57) */
+#music-btn { min-height: 38px; padding: 5px 12px; font-size: 0.7rem; flex: none; }
+.music-panel { position: fixed; right: 12px; bottom: 48px; z-index: 70; width: 344px; max-width: calc(100vw - 24px); background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(30, 41, 82, 0.25); padding: 10px 12px; }
+.music-panel[hidden] { display: none; }
+.music-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.music-title { font-size: 0.78rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-wrap { width: 320px; height: 180px; max-width: 100%; margin: 0 auto; background: #000; border-radius: 8px; overflow: hidden; }
+.yt-wrap iframe { width: 100%; height: 100%; display: block; border: 0; }
+.music-controls { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+.music-controls .btn { min-width: 52px; min-height: 36px; font-size: 0.95rem; }
+.music-form { display: flex; gap: 6px; flex-wrap: wrap; }
+.music-form input { flex: 1 1 220px; min-height: 38px; }
+@media (max-width: 760px) { #music-btn { min-height: 44px; } .music-panel { bottom: 56px; } }

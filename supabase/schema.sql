@@ -185,3 +185,19 @@ alter table public.tasks add column if not exists ended_at timestamptz;
 -- 마이그레이션 (v42, 장보기·준비물 리스트 + 아이들 한마디): 위쪽 list_items / kid_messages 의
 -- create table 문과, 두 테이블에 대한 RLS enable·family_all 정책·GRANT만 실행하면 됩니다.
 -- 앱은 테이블이 없어도 깨지지 않게 방어되어 있어, 적용 전까지는 해당 섹션만 비어 보입니다.
+
+-- 앱 설정 (v57): 찬송 플레이리스트 등 key-value 설정
+create table if not exists public.app_settings (
+  key text primary key,
+  value text,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_settings enable row level security;
+drop policy if exists app_settings_anon_select on public.app_settings;
+drop policy if exists app_settings_anon_insert on public.app_settings;
+drop policy if exists app_settings_anon_update on public.app_settings;
+drop policy if exists app_settings_anon_delete on public.app_settings;
+create policy app_settings_anon_select on public.app_settings for select to anon using (true);
+create policy app_settings_anon_insert on public.app_settings for insert to anon with check (true);
+create policy app_settings_anon_update on public.app_settings for update to anon using (true) with check (true);
+create policy app_settings_anon_delete on public.app_settings for delete to anon using (true);
