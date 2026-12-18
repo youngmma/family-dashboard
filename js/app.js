@@ -1394,65 +1394,6 @@ function renderTmrwHint(kind) {
   el.hidden = !kind;
 }
 
-/* ── 찬송: 유튜브 앱으로 열기 ─────────────────────────────────────────────
-   🎵 버튼을 누르면 유튜브 앱에서 재생 목록이 열립니다 (2026-12-17 사용자 확정: 앱 사용).
-   내장 플레이어는 크롬의 유튜브 로그인을 못 읽어 프리미엄인데도 광고가 나와서 앱 방식으로 바꿨습니다.
-   기본값은 긴 찬송 연주 영상 3개 묶음, 부모 설정에 플레이리스트가 있으면 그 목록을 엽니다. */
-const MUSIC_DEFAULT_VIDEOS = ["JqIyOAgg2Ps", "tLxz2hRmFFY", "_1VV0ZiNwQ4"];
-let musicCustomList = null;
-
-function parsePlaylistId(text) {
-  const s = String(text || "").trim();
-  const m = s.match(/[?&]list=([A-Za-z0-9_-]{10,})/);
-  if (m) return m[1];
-  if (/^[A-Za-z0-9_-]{10,}$/.test(s)) return s;
-  return null;
-}
-
-function openMusicApp() {
-  const url = musicCustomList
-    ? `https://www.youtube.com/playlist?list=${musicCustomList}`
-    : `https://www.youtube.com/watch_videos?video_ids=${MUSIC_DEFAULT_VIDEOS.join(",")}`;
-  window.open(url, "_blank");
-}
-
-async function initMusic() {
-  try { musicCustomList = await store.getSetting("music_playlist"); } catch { musicCustomList = null; }
-  const btn = $("#music-btn");
-  if (btn) btn.addEventListener("click", openMusicApp);
-  const form = $("#music-form");
-  if (form) form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const input = $("#music-playlist-input");
-    const msg = $("#music-msg");
-    const raw = input ? input.value : "";
-    if (!raw.trim()) { if (msg) msg.textContent = t("musicNeedLink"); return; }
-    const id = parsePlaylistId(raw);
-    if (!id) { if (msg) msg.textContent = t("musicBadLink"); return; }
-    try {
-      await store.setSetting("music_playlist", id);
-      musicCustomList = id;
-      if (msg) msg.textContent = t("musicSaved");
-    } catch { if (msg) msg.textContent = t("musicSaveFail"); }
-  });
-  const reset = $("#music-reset");
-  if (reset) reset.addEventListener("click", async () => {
-    const msg = $("#music-msg");
-    const input = $("#music-playlist-input");
-    try {
-      await store.setSetting("music_playlist", null);
-      musicCustomList = null;
-      if (input) input.value = "";
-      if (msg) msg.textContent = t("musicResetDone");
-    } catch { if (msg) msg.textContent = t("musicSaveFail"); }
-  });
-}
-
-function fillMusicSettings() {
-  const input = $("#music-playlist-input");
-  if (input) input.value = musicCustomList ? `https://www.youtube.com/playlist?list=${musicCustomList}` : "";
-}
-
 /* 미세먼지 알림 판정 (순수 함수): 미국 AQI가 있으면 그걸 우선 쓰고, 없으면 PM2.5(µg/m³)로 판정합니다.
    나쁨 기준: US AQI 101 이상(민감군 영향) 또는 PM2.5 35 초과. 데이터가 없으면 null(표시 없음). */
 function airQualityAlert(usAqi, pm25) {
@@ -2862,7 +2803,7 @@ function bindUI() {
     try { sessionStorage.setItem("fd_parent", "1"); } catch {}
     $("#pin-panel").hidden = true;
     $("#pin-input").value = "";
-    $("#parent-panel").hidden = false; syncParentBtn(); fillMusicSettings(); renderAll();
+    $("#parent-panel").hidden = false; syncParentBtn(); renderAll();
   });
 
   // PIN 창이 떠 있을 때 창 바깥 배경을 누르면 진입을 취소하고 창을 닫습니다.
@@ -3104,7 +3045,6 @@ async function boot() {
     banner.hidden = false;
   }
   bindUI();
-  initMusic();
   initSlideshow();
   setTimeout(ensureFullPhotos, 3000); // 슬라이드쇼용 큰 사진은 부팅을 막지 않게 뒤에 불러옵니다
   renderClock();

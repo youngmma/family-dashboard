@@ -27,7 +27,6 @@
     <div id="verse-box" class="verse-box" aria-label="오늘의 말씀">
       <div id="verse-en" class="verse-en"></div>
     </div>
-    <button id="music-btn" class="btn btn-ghost" type="button">🎵 <span data-i18n="musicBtn">찬송</span></button>
     <button id="parent-btn" class="btn btn-ghost" type="button">🔒 <span data-i18n="parentMode">부모 모드</span></button>
   </div>
 </header>
@@ -293,25 +292,10 @@
     <button class="btn btn-primary" type="submit">추가</button>
   </form>
 
-  <h3>🎵 <span data-i18n="musicSettingsTitle">찬송 플레이리스트</span></h3>
-  <p class="section-desc" data-i18n="musicSettingsDesc">내 유튜브 플레이리스트 링크를 넣으면 🎵 버튼이 유튜브 앱에서 그 목록을 틀어요. 비워 두면 기본 찬송 연주 목록이 열려요. 공개·미등록 플레이리스트만 돼요.</p>
-  <form id="music-form" class="music-form">
-    <input id="music-playlist-input" type="text" placeholder="https://www.youtube.com/playlist?list=..." autocomplete="off">
-    <button class="btn btn-primary" type="submit" data-i18n="musicSave">저장</button>
-    <button class="btn" type="button" id="music-reset" data-i18n="musicReset">기본 목록으로</button>
-  </form>
-  <p id="music-msg" class="input-msg" role="status"></p>
 
   <button id="parent-exit-btn" class="btn parent-exit parent-exit-btn" type="button">🔓 <span data-i18n="parentExit">부모 모드 나가기</span></button>
 </section>
 
-  <div id="yt-player-wrap" class="yt-wrap"><div id="yt-player"></div></div>
-  <div class="music-controls">
-    <button class="btn" type="button" id="music-prev">⏮</button>
-    <button class="btn btn-primary" type="button" id="music-playpause">⏸</button>
-    <button class="btn" type="button" id="music-next">⏭</button>
-  </div>
-</div>
 
 <footer class="footer"><span id="board-clock" class="board-clock" aria-label="현재 시간"></span><span class="footer-brand">© 2026 Young Ma Studio</span><span id="anniv-line" class="footer-spacer anniv-line"></span></footer>
 

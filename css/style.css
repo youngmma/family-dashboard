@@ -937,7 +937,4 @@ html.evening .edit-note { background: #4a3a12; color: #fcd34d; }
 html.evening .quick-input { background: #2f2a16; }
 html.evening .edit-form { background: #2f2a16; }
 
-#music-btn { min-height: 38px; padding: 5px 12px; font-size: 0.7rem; flex: none; }
-.music-form { display: flex; gap: 6px; flex-wrap: wrap; }
-.music-form input { flex: 1 1 220px; min-height: 38px; }
-@media (max-width: 760px) { #music-btn { min-height: 44px; } }
+
