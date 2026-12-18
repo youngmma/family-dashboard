@@ -418,8 +418,8 @@ const I18N = {
     allDoneToday: "오늘 할 일 전부 완료!", streakDays: "{n}일 연속 전부 완료",
     annivYerin: "예린 태어난 지 {n}일", annivIan: "예준 태어난 지 {n}일", annivWedding: "결혼한 지 {n}일",
     dcYerin: "예린", dcIan: "예준", dcDad: "아빠", dcMom: "엄마", dcWedding: "결혼기념일",
-    musicBtn: "찬송", musicSettingsTitle: "찬송 플레이리스트", musicSettingsDesc: "내 유튜브 플레이리스트 링크를 넣으면 🎵 버튼이 그 목록을 틀어요. 비워 두면 기본 찬송 연주 목록이 재생돼요. 공개·미등록 플레이리스트만 돼요.",
-    musicSave: "저장", musicReset: "기본 목록으로", musicSaved: "저장했어요. 🎵 버튼을 누르면 이 목록이 재생돼요.", musicResetDone: "기본 찬송 목록으로 되돌렸어요.",
+    musicBtn: "찬송", musicSettingsTitle: "찬송 플레이리스트", musicSettingsDesc: "내 유튜브 플레이리스트 링크를 넣으면 🎵 버튼이 유튜브 앱에서 그 목록을 틀어요. 비워 두면 기본 찬송 연주 목록이 열려요. 공개·미등록 플레이리스트만 돼요.",
+    musicSave: "저장", musicReset: "기본 목록으로", musicSaved: "저장했어요. 🎵 버튼을 누르면 유튜브 앱에서 이 목록이 열려요.", musicResetDone: "기본 찬송 목록으로 되돌렸어요.",
     musicNeedLink: "플레이리스트 링크를 넣어 주세요.", musicBadLink: "링크에서 플레이리스트를 찾지 못했어요. 유튜브 플레이리스트 링크를 넣어 주세요.", musicSaveFail: "저장에 실패했어요. 잠시 뒤 다시 해 주세요.", musicLoadFail: "유튜브를 불러오지 못했어요. 인터넷을 확인해 주세요.",
     bdayYerin: "예린 생일", bdayIan: "예준 생일", weddingAnniv: "결혼기념일",
     bdayDad: "아빠 생일", bdayMom: "엄마 생일",
@@ -523,8 +523,8 @@ const I18N = {
     allDoneToday: "All of today's tasks are done!", streakDays: "All done {n} days in a row",
     annivYerin: "Ye-rin day {n}", annivIan: "Ian day {n}", annivWedding: "Married day {n}",
     dcYerin: "Ye-rin", dcIan: "Ian", dcDad: "Dad", dcMom: "Mom", dcWedding: "Wedding anniversary",
-    musicBtn: "Hymns", musicSettingsTitle: "Hymn Playlist", musicSettingsDesc: "Paste your YouTube playlist link and the 🎵 button will play it. Leave it empty to use the default hymn list. Public or unlisted playlists only.",
-    musicSave: "Save", musicReset: "Use default list", musicSaved: "Saved. The 🎵 button will now play this playlist.", musicResetDone: "Back to the default hymn list.",
+    musicBtn: "Hymns", musicSettingsTitle: "Hymn Playlist", musicSettingsDesc: "Paste your YouTube playlist link and the 🎵 button will open it in the YouTube app. Leave it empty to use the default hymn list. Public or unlisted playlists only.",
+    musicSave: "Save", musicReset: "Use default list", musicSaved: "Saved. The 🎵 button will now open this playlist in the YouTube app.", musicResetDone: "Back to the default hymn list.",
     musicNeedLink: "Please paste a playlist link.", musicBadLink: "No playlist found in that link. Please paste a YouTube playlist link.", musicSaveFail: "Saving failed. Please try again in a moment.", musicLoadFail: "Could not load YouTube. Please check the internet connection.",
     bdayYerin: "Ye-rin's birthday", bdayIan: "Ian's birthday", weddingAnniv: "Wedding anniversary",
     bdayDad: "Dad's birthday", bdayMom: "Mom's birthday",
@@ -1394,11 +1394,12 @@ function renderTmrwHint(kind) {
   el.hidden = !kind;
 }
 
-/* ── 찬송 미니 플레이어 (유튜브 내장) ──────────────────────────────────────
-   🎵 버튼을 눌렀을 때만 작은 플레이어가 뜨고 닫으면 멈춥니다 (유튜브 규정: 플레이어가 보여야 재생 가능).
-   기본값은 긴 찬송 연주 영상 3개 묶음, 부모 설정에 플레이리스트가 있으면 그 목록을 재생합니다. */
+/* ── 찬송: 유튜브 앱으로 열기 ─────────────────────────────────────────────
+   🎵 버튼을 누르면 유튜브 앱에서 재생 목록이 열립니다 (2026-12-17 사용자 확정: 앱 사용).
+   내장 플레이어는 크롬의 유튜브 로그인을 못 읽어 프리미엄인데도 광고가 나와서 앱 방식으로 바꿨습니다.
+   기본값은 긴 찬송 연주 영상 3개 묶음, 부모 설정에 플레이리스트가 있으면 그 목록을 엽니다. */
 const MUSIC_DEFAULT_VIDEOS = ["JqIyOAgg2Ps", "tLxz2hRmFFY", "_1VV0ZiNwQ4"];
-let ytPlayer = null, ytApiLoading = false, musicCustomList = null;
+let musicCustomList = null;
 
 function parsePlaylistId(text) {
   const s = String(text || "").trim();
@@ -1408,89 +1409,17 @@ function parsePlaylistId(text) {
   return null;
 }
 
-function loadYouTubeApi() {
-  if (window.YT && YT.Player) return Promise.resolve();
-  if (ytApiLoading) return new Promise(res => { const iv = setInterval(() => { if (window.YT && YT.Player) { clearInterval(iv); res(); } }, 200); });
-  ytApiLoading = true;
-  return new Promise((res, rej) => {
-    window.onYouTubeIframeAPIReady = () => res();
-    const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
-    tag.onerror = () => rej(new Error("yt api load failed"));
-    document.head.appendChild(tag);
-    setTimeout(() => { if (!(window.YT && YT.Player)) rej(new Error("yt api timeout")); }, 8000);
-  });
-}
-
-function cueMusic() {
-  if (!ytPlayer || !ytPlayer.loadPlaylist) return;
-  try {
-    if (musicCustomList) ytPlayer.loadPlaylist({ list: musicCustomList, listType: "playlist" });
-    else ytPlayer.loadPlaylist(MUSIC_DEFAULT_VIDEOS.slice());
-    ytPlayer.setLoop(true);
-  } catch { /* 플레이어 준비 전이면 onReady에서 다시 시도 */ }
-}
-
-function updateMusicUi() {
-  const btn = $("#music-playpause");
-  const now = $("#music-now");
-  if (!ytPlayer || !ytPlayer.getPlayerState) return;
-  const st = ytPlayer.getPlayerState();
-  if (btn) btn.textContent = st === 1 ? "⏸" : "▶";
-  if (now && st === 1) {
-    const d = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
-    if (d && d.title) now.textContent = "🎵 " + d.title;
-  }
-}
-
-async function toggleMusicPanel(forceOpen) {
-  const panel = $("#music-panel");
-  if (!panel) return;
-  const open = typeof forceOpen === "boolean" ? forceOpen : panel.hidden;
-  if (!open) {
-    panel.hidden = true;
-    if (ytPlayer && ytPlayer.pauseVideo) { try { ytPlayer.pauseVideo(); } catch {} }
-    return;
-  }
-  panel.hidden = false;
-  try {
-    await loadYouTubeApi();
-    if (!ytPlayer) {
-      ytPlayer = new YT.Player("yt-player", {
-        width: "200", height: "200",
-        playerVars: { playsinline: 1, rel: 0 },
-        events: {
-          onReady: () => { cueMusic(); updateMusicUi(); },
-          onStateChange: () => updateMusicUi(),
-        },
-      });
-    } else {
-      if (ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) ytPlayer.playVideo();
-      updateMusicUi();
-    }
-  } catch {
-    const now = $("#music-now");
-    if (now) now.textContent = "🎵 " + t("musicLoadFail");
-  }
+function openMusicApp() {
+  const url = musicCustomList
+    ? `https://www.youtube.com/playlist?list=${musicCustomList}`
+    : `https://www.youtube.com/watch_videos?video_ids=${MUSIC_DEFAULT_VIDEOS.join(",")}`;
+  window.open(url, "_blank");
 }
 
 async function initMusic() {
-  initMusicDrag();
   try { musicCustomList = await store.getSetting("music_playlist"); } catch { musicCustomList = null; }
   const btn = $("#music-btn");
-  if (btn) btn.addEventListener("click", () => toggleMusicPanel());
-  const close = $("#music-close");
-  if (close) close.addEventListener("click", () => toggleMusicPanel(false));
-  const pp = $("#music-playpause");
-  if (pp) pp.addEventListener("click", () => {
-    if (!ytPlayer || !ytPlayer.getPlayerState) return;
-    if (ytPlayer.getPlayerState() === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
-    setTimeout(updateMusicUi, 300);
-  });
-  const nx = $("#music-next");
-  if (nx) nx.addEventListener("click", () => { if (ytPlayer && ytPlayer.nextVideo) ytPlayer.nextVideo(); });
-  const pv = $("#music-prev");
-  if (pv) pv.addEventListener("click", () => { if (ytPlayer && ytPlayer.previousVideo) ytPlayer.previousVideo(); });
+  if (btn) btn.addEventListener("click", openMusicApp);
   const form = $("#music-form");
   if (form) form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1504,7 +1433,6 @@ async function initMusic() {
       await store.setSetting("music_playlist", id);
       musicCustomList = id;
       if (msg) msg.textContent = t("musicSaved");
-      if (ytPlayer) cueMusic();
     } catch { if (msg) msg.textContent = t("musicSaveFail"); }
   });
   const reset = $("#music-reset");
@@ -1516,7 +1444,6 @@ async function initMusic() {
       musicCustomList = null;
       if (input) input.value = "";
       if (msg) msg.textContent = t("musicResetDone");
-      if (ytPlayer) cueMusic();
     } catch { if (msg) msg.textContent = t("musicSaveFail"); }
   });
 }
@@ -1524,44 +1451,6 @@ async function initMusic() {
 function fillMusicSettings() {
   const input = $("#music-playlist-input");
   if (input) input.value = musicCustomList ? `https://www.youtube.com/playlist?list=${musicCustomList}` : "";
-}
-
-/* 플레이어 창 끌어서 옮기기: 머리줄을 잡고 끌면 이동하고, 마지막 위치는 이 기기에 기억합니다. */
-function initMusicDrag() {
-  const panel = $("#music-panel");
-  const head = panel ? panel.querySelector(".music-head") : null;
-  if (!panel || !head) return;
-  try {
-    const saved = JSON.parse(localStorage.getItem("fd_music_pos") || "null");
-    if (saved && typeof saved.x === "number" && typeof saved.y === "number") {
-      panel.style.left = saved.x + "px"; panel.style.top = saved.y + "px";
-      panel.style.right = "auto"; panel.style.bottom = "auto";
-    }
-  } catch { /* 저장값이 깨졌으면 기본 위치 */ }
-  let drag = null;
-  head.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("button")) return; // 닫기 버튼은 끌기로 취급하지 않음
-    const r = panel.getBoundingClientRect();
-    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
-    panel.style.left = r.left + "px"; panel.style.top = r.top + "px";
-    panel.style.right = "auto"; panel.style.bottom = "auto";
-    head.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  });
-  head.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    const w = panel.offsetWidth, h = panel.offsetHeight;
-    const x = Math.min(Math.max(0, e.clientX - drag.dx), Math.max(0, window.innerWidth - w));
-    const y = Math.min(Math.max(0, e.clientY - drag.dy), Math.max(0, window.innerHeight - h));
-    panel.style.left = x + "px"; panel.style.top = y + "px";
-  });
-  const end = () => {
-    if (!drag) return;
-    drag = null;
-    try { localStorage.setItem("fd_music_pos", JSON.stringify({ x: panel.offsetLeft, y: panel.offsetTop })); } catch {}
-  };
-  head.addEventListener("pointerup", end);
-  head.addEventListener("pointercancel", end);
 }
 
 /* 미세먼지 알림 판정 (순수 함수): 미국 AQI가 있으면 그걸 우선 쓰고, 없으면 PM2.5(µg/m³)로 판정합니다.
