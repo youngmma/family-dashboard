@@ -571,7 +571,8 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   .grid {
     flex: 1 1 auto; min-height: 0; gap: 6px; margin-top: 6px;
     /* 상단 행은 4열 기준: 날씨(1) + 오늘 일정(1) + 부모님 말씀(1) + 메뉴(1). 할 일 타일이 나머지 높이를 전부 차지 */
-    grid-template-columns: repeat(4, 1fr);
+    /* 오른쪽 기둥(메뉴·장보기·준비물)을 좁혀 오늘 할일을 최대한 넓게 */
+    grid-template-columns: repeat(3, 1fr) 0.7fr;
     grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   /* 상단 4타일은 행까지 명시합니다 (DOM 순서가 날씨·일정·메뉴·부모님이라 자동 배치 커서에 밀리지 않게) */
