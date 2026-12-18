@@ -1878,15 +1878,14 @@ function upcomingDateLabel(dateStr) {
 /* 부모 패널의 오늘 일정 관리 목록: 오늘 일정을 그대로 보여주고 항목별 삭제 버튼을 답니다.
    아빠 도착 행은 전용 입력 줄에서 따로 관리하므로 이 목록에서는 제외합니다.
    events가 null(조회 실패)이면 빈 상태로만 표시합니다. */
-function renderDayEventMgmt(events, upcoming) {
+function renderDayEventMgmt(events) {
   const list = $("#dayevent-mgmt-list");
   const empty = $("#dayevent-mgmt-empty");
   if (!list) return;
+  // 오늘 일정만 관리합니다. 미래 일정은 보드에서 뺀 것과 같은 이유로 여기에도 표시하지 않습니다 (2026-12-17 사용자 지시).
   const rows = (Array.isArray(events) ? events : []).filter(e => e.title !== ARRIVAL_TITLE);
-  const upRows = (Array.isArray(upcoming) ? upcoming : []).filter(e => e.title !== ARRIVAL_TITLE);
-  list.innerHTML = rows.map(ev => `<li class="menu-mgmt-row"><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="menu-mgmt-name">${escapeHtml(ev.title)}</span><button class="btn btn-small" type="button" data-del-dayevent="${ev.id}">${t("delMenu")}</button></li>`).join("")
-    + upRows.map(ev => `<li class="menu-mgmt-row"><span class="ev-time">${escapeHtml(upcomingDateLabel(ev.event_date))}${ev.all_day ? "" : " " + escapeHtml(ev.start_label || "")}</span><span class="menu-mgmt-name">${escapeHtml(ev.title)}</span><button class="btn btn-small" type="button" data-del-dayevent="${ev.id}">${t("delMenu")}</button></li>`).join("");
-  const allRows = [...rows, ...upRows];
+  list.innerHTML = rows.map(ev => `<li class="menu-mgmt-row"><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="menu-mgmt-name">${escapeHtml(ev.title)}</span><button class="btn btn-small" type="button" data-del-dayevent="${ev.id}">${t("delMenu")}</button></li>`).join("");
+  const allRows = rows;
   if (empty) empty.hidden = allRows.length > 0;
   list.querySelectorAll("[data-del-dayevent]").forEach(el => el.addEventListener("click", async () => {
     if (!parentUnlocked) return;
@@ -2293,14 +2292,8 @@ async function renderAll() {
   let dayEvents = null;
   try { dayEvents = await store.getDayEvents(dateStr); } catch { dayEvents = null; }
   renderDayEvents(dayEvents);
-  // 다가오는 일정: 보드에는 표시하지 않지만(2026-12-17 사용자 지시로 제거), 부모 패널 관리 목록에서
-  // 미래 일정을 지울 수 있도록 조회는 유지합니다.
-  let upcomingEvents = null;
-  try {
-    const end = new Date(); end.setDate(end.getDate() + 7);
-    upcomingEvents = await store.getUpcomingEvents(dateStr, dateToStr(end));
-  } catch { upcomingEvents = null; }
-  renderDayEventMgmt(dayEvents, upcomingEvents);
+  // 미래 일정은 보드와 부모 패널 관리 목록 모두에 표시하지 않습니다 (2026-12-17 사용자 지시).
+  renderDayEventMgmt(dayEvents);
   renderArrivalForm(dayEvents);
   let parentNotes = null;
   try { parentNotes = await store.getParentNotes(); } catch { parentNotes = null; }
