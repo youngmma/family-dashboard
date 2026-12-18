@@ -572,7 +572,7 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
     flex: 1 1 auto; min-height: 0; gap: 6px; margin-top: 6px;
     /* 상단 행은 4열 기준: 날씨(1) + 오늘 일정(1) + 부모님 말씀(1) + 메뉴(1). 할 일 타일이 나머지 높이를 전부 차지 */
     grid-template-columns: repeat(4, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   /* 상단 4타일은 행까지 명시합니다 (DOM 순서가 날씨·일정·메뉴·부모님이라 자동 배치 커서에 밀리지 않게) */
   .tile-weather { grid-column: 1 / 2; grid-row: 1; }
@@ -584,9 +584,9 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   /* 오늘 할 일은 왼쪽 3열(날씨+일정+부모님 말씀 너비)만 차지하고,
      오른쪽 1열은 기둥: 위 = 오늘 저녁 메뉴(1행), 아래 = 장보기(2행)·준비물(3행) 따로따로.
      부모님 말씀이 없어도 기둥은 항상 1열을 유지합니다 (메뉴 확장 규칙은 v42에서 폐지) */
-  .tile-tasks { grid-column: 1 / 4; grid-row: 2 / 4; }
+  .tile-tasks { grid-column: 1 / 4; grid-row: 2 / 5; }
   .tile-shopping { grid-column: 4 / 5; grid-row: 2; }
-  .tile-prep { grid-column: 4 / 5; grid-row: 3; margin-top: 10px; }
+  .tile-prep { grid-column: 4 / 5; grid-row: 3; }
   .footer { flex: none; padding: 4px 0 0; }
   .tile { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .tile > h2 { flex: none; }
@@ -940,3 +940,21 @@ html.evening .edit-form { background: #2f2a16; }
 
 
 .photos-link { color: inherit; text-decoration: none; cursor: pointer; }
+
+/* 장보기·준비물: 평소엔 아주 얇은 띠 (태블릿 가로, 부모 패널 닫힘). 누르고 있으면 오늘 할일 위로 펼쳐짐 */
+@media (min-width: 760px) {
+  body:not(:has(#parent-panel:not([hidden]))) .tile-shopping,
+  body:not(:has(#parent-panel:not([hidden]))) .tile-prep { height: 40px; padding: 6px 12px; justify-content: center; cursor: pointer; touch-action: none; -webkit-touch-callout: none; user-select: none; }
+  body:not(:has(#parent-panel:not([hidden]))) .tile-shopping > h2,
+  body:not(:has(#parent-panel:not([hidden]))) .tile-prep > h2 { font-size: 0.95rem; white-space: nowrap; }
+  body:not(:has(#parent-panel:not([hidden]))) .tile-shopping .list-groups,
+  body:not(:has(#parent-panel:not([hidden]))) .tile-prep .list-groups,
+  body:not(:has(#parent-panel:not([hidden]))) .tile-prep #list-msg { display: none; }
+  body:not(:has(#parent-panel:not([hidden]))) .tile-list.peek-open {
+    position: fixed; z-index: 70; height: auto; margin: 0;
+    transition: left 0.18s ease, top 0.18s ease, width 0.18s ease, height 0.18s ease;
+    box-shadow: 0 18px 50px rgba(20, 24, 40, 0.35); cursor: default; justify-content: flex-start;
+  }
+  body:not(:has(#parent-panel:not([hidden]))) .tile-list.peek-open .list-groups { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .list-count { color: #7a7a8c; font-size: 0.82rem; font-weight: 600; }
+}

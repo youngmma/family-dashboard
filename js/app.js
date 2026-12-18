@@ -2034,6 +2034,8 @@ function renderListItems(items) {
       continue;
     }
     const mine = todayListCache.filter(i => i.section === s.key);
+    const cnt = document.querySelector(s.key === "shopping" ? "#count-shopping" : "#count-prep");
+    if (cnt) { const left = mine.filter(i => !i.done).length; cnt.textContent = left ? "· " + left : ""; }
     box.innerHTML = mine.length ? mine.map(i => `
       <button type="button" class="list-item${i.done ? " is-done" : ""}" data-list-toggle="${i.id}" aria-pressed="${i.done ? "true" : "false"}">
         <span class="list-check" aria-hidden="true">${i.done ? "✓" : ""}</span>
@@ -2041,6 +2043,32 @@ function renderListItems(items) {
       </button>`).join("")
       : `<p class="empty list-group-empty">${t("listEmpty")}</p>`;
     box.querySelectorAll("[data-list-toggle]").forEach(el => el.addEventListener("click", () => onListToggle(Number(el.dataset.listToggle))));
+  }
+}
+
+/* 장보기·준비물 얇은 띠: 누르고 있는 동안만 오늘 할일 위로 펼쳐지는 peek (태블릿 가로, 부모 패널이 닫혔을 때만) */
+function setupListPeek() {
+  const tasks = document.querySelector(".tile-tasks");
+  for (const sel of [".tile-shopping", ".tile-prep"]) {
+    const tile = document.querySelector(sel);
+    if (!tile || !tasks) continue;
+    tile.addEventListener("contextmenu", (e) => { const g = tile.querySelector(".list-groups"); if (g && getComputedStyle(g).display === "none") e.preventDefault(); });
+    tile.addEventListener("pointerdown", (e) => {
+      const g = tile.querySelector(".list-groups");
+      if (!g || getComputedStyle(g).display !== "none") return;
+      e.preventDefault();
+      const from = tile.getBoundingClientRect();
+      const to = tasks.getBoundingClientRect();
+      tile.classList.add("peek-open");
+      Object.assign(tile.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
+      requestAnimationFrame(() => Object.assign(tile.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" }));
+      const close = () => {
+        window.removeEventListener("pointerup", close); window.removeEventListener("pointercancel", close);
+        Object.assign(tile.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
+        setTimeout(() => { tile.classList.remove("peek-open"); tile.style.cssText = ""; }, 190);
+      };
+      window.addEventListener("pointerup", close); window.addEventListener("pointercancel", close);
+    });
   }
 }
 
@@ -3030,6 +3058,7 @@ async function boot() {
   if (pl && window.FD_CONFIG && FD_CONFIG.ACCESS_TOKEN) pl.href = "photos.html?k=" + encodeURIComponent(FD_CONFIG.ACCESS_TOKEN);
   applyEveningMode();
   applyDayPalette();
+  setupListPeek();
   applyI18n();
   const banner = $("#mode-banner");
   if (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY) {
