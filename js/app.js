@@ -73,12 +73,34 @@ function todaysVerse() { return VERSES[daySerial(new Date()) % VERSES.length]; }
 /* 출처 분리: ref는 "Ephesians 4:32 · 에베소서 4:32" 형식이라 영문/한글 출처를 나눠 각 구절 바로 뒤에 붙입니다. */
 function verseRefs(v) { const p = v.ref.split(" · "); return { en: p[0], ko: p[1] || p[0] }; }
 
+/* 말씀은 영어·한글을 10초마다 fade로 번갈아 보여줍니다 (헤더 구절과 사진 모드 캡션이 같은 박자) */
+let versePhase = "en";
+let verseTimer = null;
+function verseHtml() {
+  const v = todaysVerse();
+  const refs = verseRefs(v);
+  return versePhase === "en"
+    ? `${escapeHtml(v.en)} <span class="verse-ref">(${escapeHtml(refs.en)})</span>`
+    : `${escapeHtml(v.ko)} <span class="verse-ref">(${escapeHtml(refs.ko)})</span>`;
+}
 function renderVerse() {
   const en = document.querySelector("#verse-en");
   if (!en) return;
-  const v = todaysVerse();
-  const refs = verseRefs(v);
-  en.innerHTML = `${escapeHtml(v.en)} <span class="verse-ref">(${escapeHtml(refs.en)})</span>`;
+  en.innerHTML = verseHtml();
+  if (!verseTimer) verseTimer = setInterval(flipVerse, 10000);
+}
+function flipVerse() {
+  versePhase = versePhase === "en" ? "ko" : "en";
+  const en = document.querySelector("#verse-en");
+  if (en) {
+    en.classList.add("verse-fade");
+    setTimeout(() => { renderVerse(); en.classList.remove("verse-fade"); }, 450);
+  }
+  const cap = document.querySelector("#ss-caption");
+  if (cap && ssActive) {
+    cap.classList.add("verse-fade");
+    setTimeout(() => { renderSsCaption(); cap.classList.remove("verse-fade"); }, 450);
+  }
 }
 
 /* ---------- 기념일 카운터 (푸터 오른쪽 얇은 한 줄) ----------
@@ -120,17 +142,15 @@ function renderAnniv() {
   const el = document.querySelector("#anniv-line");
   if (!el) return;
   const { dateStr } = todayInfo();
-  const parts = [
-    t("annivYerin").replace("{n}", daysSinceCount(FAMILY_DATES.yerin, dateStr)),
-    t("annivIan").replace("{n}", daysSinceCount(FAMILY_DATES.ian, dateStr)),
-    t("annivWedding").replace("{n}", daysSinceCount(FAMILY_DATES.wedding, dateStr)),
+  // 푸터 오른쪽 Day Counter: "숫자 (라벨)" 나열. 순서는 예린·예준·아빠·엄마·결혼기념일.
+  const items = [
+    [FAMILY_DATES.yerin, "dcYerin"],
+    [FAMILY_DATES.ian, "dcIan"],
+    [PARENT_BIRTHDAYS[0].dateStr, "dcDad"],
+    [PARENT_BIRTHDAYS[1].dateStr, "dcMom"],
+    [FAMILY_DATES.wedding, "dcWedding"],
   ];
-  const dd = [];
-  for (const [ds, labelKey] of [[FAMILY_DATES.yerin, "bdayYerin"], [FAMILY_DATES.ian, "bdayIan"], [FAMILY_DATES.wedding, "weddingAnniv"]]) {
-    const n = daysUntilAnniv(ds, dateStr);
-    if (n <= 30) dd.push(`${t(labelKey)} ${n === 0 ? "D-Day" : "D-" + n}`);
-  }
-  el.textContent = parts.join(" · ") + (dd.length ? " · " + dd.join(" · ") : "");
+  el.textContent = "Day Counter: " + items.map(([ds, k]) => `${daysSinceCount(ds, dateStr).toLocaleString("en-US")} (${t(k)})`).join(", ");
 }
 
 /* 푸터 왼쪽 라이브 시계 (기기 현지 시간, 12시간제 + 대문자 AM/PM. 예: "07:01 AM")
@@ -271,7 +291,10 @@ function renderSsCaption() {
     : `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}`;
   const v = todaysVerse();
   const refs = verseRefs(v);
-  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${escapeHtml(v.en)} <span class="ss-ref">(${escapeHtml(refs.en)})</span></div>`;
+  const versePart = versePhase === "en"
+    ? `${escapeHtml(v.en)} <span class="ss-ref">(${escapeHtml(refs.en)})</span>`
+    : `${escapeHtml(v.ko)} <span class="ss-ref">(${escapeHtml(refs.ko)})</span>`;
+  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${versePart}</div>`;
 }
 
 function enterSlideshow() {
@@ -389,16 +412,25 @@ const I18N = {
     balWeek: "이번 주 일과표 기준 주간 총 가능",
     evRecTitle: "오늘 일정에서 할 일 추천", evAddTo: "{name}에 추가",
     wxAlertRain: "오늘 비 · 우산 챙기기", wxAlertSnow: "오늘 눈 · 따뜻하게 입기", wxAlertCold: "오늘 추워요 · 겉옷 단단히",
+    wxTmrwRain: "내일 비 · 우산 미리 챙기기", wxTmrwSnow: "내일 눈 · 따뜻하게 입기", wxTmrwCold: "내일 추워요 · 겉옷 단단히",
     fridayPayout: "오늘은 금요일 정산 날이에요!",
     tmrwTitle: "내일", tmrwUnit: "개", tmrwNone: "내일은 일과표가 없어요",
     allDoneToday: "오늘 할 일 전부 완료!", streakDays: "{n}일 연속 전부 완료",
     annivYerin: "예린 태어난 지 {n}일", annivIan: "예준 태어난 지 {n}일", annivWedding: "결혼한 지 {n}일",
+    dcYerin: "예린생일", dcIan: "예준생일", dcDad: "아빠생일", dcMom: "엄마생일", dcWedding: "결혼기념일",
     bdayYerin: "예린 생일", bdayIan: "예준 생일", weddingAnniv: "결혼기념일",
     bdayDad: "아빠 생일", bdayMom: "엄마 생일",
     dayEventMgmtTitle: "오늘 일정 관리",
     descDayEventMgmt: "오늘 일정을 직접 넣는 곳이에요. 넣으면 보드의 오늘 일정에 바로 보여요. 잘못 넣은 일정은 아래에서 지울 수 있어요.",
     dayEventTitlePh: "일정 제목 (예: KidStrong 메이크업)", dayEventTimePh: "시간 (예: 6:15-7:15 PM)",
     dayEventEmpty: "오늘 등록된 일정이 없어요.", dayEventAdded: "일정을 넣었어요!", dayEventNeedTitle: "일정 제목을 입력하세요.",
+    noticeTitle: "안내문 사진으로 일정 넣기",
+    noticeDesc: "사진을 고르면 글자를 읽어 날짜·제목을 뽑아 드려요. 사진은 저장되지 않아요.",
+    noticeReading: "글자를 읽는 중이에요… {n}%", noticeFail: "읽기에 실패했어요. 직접 입력해 주세요.",
+    noticeFound: "후보 {n}개를 찾았어요. 확인하고 넣어주세요.", noticeSaved: "넣었어요!",
+    noticeAddAll: "전부 넣기", noticeAdd: "넣기", noticeRemove: "지우기",
+    noticeDestEvent: "일정", noticeDestPrep: "준비물",
+    noticeTimePh: "시간 (예: 3:00 PM)", noticeTitlePh: "제목",
     dadArrival: "아빠 도착",
     descDadArrival: "아빠가 오늘 몇 시쯤 도착하는지 적는 곳이에요. 보드의 오늘 일정 맨 아래에 크게 보여요. 매일 그날 것만 따로 정해요.",
     dadArrivalSaved: "도착 시간을 저장했어요!", dadArrivalCleared: "도착 시간을 지웠어요.",
@@ -482,16 +514,25 @@ const I18N = {
     balWeek: "Weekly total possible from this week's schedules",
     evRecTitle: "Suggested tasks from today's schedule", evAddTo: "Add to {name}",
     wxAlertRain: "Rain today · Take an umbrella", wxAlertSnow: "Snow today · Dress warm", wxAlertCold: "Cold today · Bundle up",
+    wxTmrwRain: "Rain tomorrow · Umbrella ready", wxTmrwSnow: "Snow tomorrow · Dress warm", wxTmrwCold: "Cold tomorrow · Bundle up",
     fridayPayout: "It's Friday payout day!",
     tmrwTitle: "Tomorrow", tmrwUnit: "", tmrwNone: "No schedule tomorrow",
     allDoneToday: "All of today's tasks are done!", streakDays: "All done {n} days in a row",
     annivYerin: "Ye-rin day {n}", annivIan: "Ian day {n}", annivWedding: "Married day {n}",
+    dcYerin: "Ye-rin's birthday", dcIan: "Ian's birthday", dcDad: "Dad's birthday", dcMom: "Mom's birthday", dcWedding: "Wedding anniversary",
     bdayYerin: "Ye-rin's birthday", bdayIan: "Ian's birthday", weddingAnniv: "Wedding anniversary",
     bdayDad: "Dad's birthday", bdayMom: "Mom's birthday",
     dayEventMgmtTitle: "Today's Schedule",
     descDayEventMgmt: "Add today's schedule items directly here. They show on the board right away. Delete mistakes below.",
     dayEventTitlePh: "Event title (e.g. KidStrong makeup)", dayEventTimePh: "Time (e.g. 6:15-7:15 PM)",
     dayEventEmpty: "No schedule items for today.", dayEventAdded: "Schedule added!", dayEventNeedTitle: "Please enter a title.",
+    noticeTitle: "Add from a notice photo",
+    noticeDesc: "Pick a photo and the app reads its text to pull out dates and titles. The photo itself is never saved.",
+    noticeReading: "Reading the photo… {n}%", noticeFail: "Couldn't read that photo. Please type it in instead.",
+    noticeFound: "Found {n} item(s). Check them, then tap Add.", noticeSaved: "Added!",
+    noticeAddAll: "Add all", noticeAdd: "Add", noticeRemove: "Remove",
+    noticeDestEvent: "Schedule", noticeDestPrep: "Prep list",
+    noticeTimePh: "Time (e.g. 3:00 PM)", noticeTitlePh: "Title",
     dadArrival: "Dad Arrives",
     descDadArrival: "Set what time Dad gets home today. It shows big at the bottom of today's schedule on the board. Set it fresh each day.",
     dadArrivalSaved: "Arrival time saved!", dadArrivalCleared: "Arrival time cleared.",
@@ -592,8 +633,100 @@ function labelToTimeValue(label) {
   return `${pad2(h)}:${m[2]}`;
 }
 
+/* ---------- 안내문 사진 파서 (순수 함수): OCR로 읽은 텍스트에서 날짜·시간·제목 후보를 뽑습니다 ----------
+   사진 자체는 저장하지 않고, 여기서 뽑은 텍스트 후보만 사용자가 확인해 저장합니다. */
+// 한 줄에서 시간 표현을 찾아 표시용 라벨("3:00 PM")로 바꿉니다. 못 찾으면 빈 라벨.
+function noticeTimeIn(s) {
+  const str = String(s || "");
+  let m = str.match(/(오전|오후)\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/);
+  if (m) {
+    let h = Number(m[2]) % 12;
+    if (m[1] === "오후") h += 12;
+    return { label: timeValueToLabel(`${pad2(h)}:${pad2(Number(m[3] || 0))}`), text: m[0] };
+  }
+  m = str.match(/(\d{1,2}:\d{2})\s*[-~]\s*(\d{1,2}:\d{2})\s*([AaPp][Mm])?/);
+  if (m) return { label: `${m[1]}-${m[2]}${m[3] ? " " + m[3].toUpperCase() : ""}`, text: m[0] };
+  m = str.match(/(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);
+  if (m) {
+    let h = Number(m[1]);
+    if (m[3]) {
+      const pm = m[3].toUpperCase() === "PM";
+      if (pm && h < 12) h += 12;
+      if (!pm && h === 12) h = 0;
+    }
+    return { label: timeValueToLabel(`${pad2(h)}:${m[2]}`), text: m[0] };
+  }
+  return { label: "", text: "" };
+}
+// 월/일 → 날짜 문자열. 연도는 올해, 단 그 날짜가 오늘보다 30일 넘게 과거면 내년으로 봅니다.
+function noticeResolveDate(base, month, day) {
+  let d = new Date(base.y, month - 1, day);
+  if ((base.today - d) / 86400000 > 30) d = new Date(base.y + 1, month - 1, day);
+  return dateToStr(d);
+}
+// 한 줄에서 날짜 표현을 찾습니다 ("12월 19일", "12/24", "내일", "모레"). 못 찾으면 null.
+function noticeDateIn(line, base) {
+  let m = line.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+  if (m) return { date: noticeResolveDate(base, Number(m[1]), Number(m[2])), text: m[0] };
+  const re = /(\d{1,2})[./](\d{1,2})/g;
+  let mm;
+  while ((mm = re.exec(line)) !== null) {
+    const prev = mm.index > 0 ? line[mm.index - 1] : "";
+    if (/[\d.]/.test(prev)) continue; // "2026.12.24"처럼 연도가 붙은 표기의 일부는 건너뜁니다
+    const mon = Number(mm[1]), day = Number(mm[2]);
+    if (mon < 1 || mon > 12 || day < 1 || day > 31) continue;
+    return { date: noticeResolveDate(base, mon, day), text: mm[0] };
+  }
+  const t0 = base.today;
+  if (line.includes("모레")) return { date: dateToStr(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 2)), text: "모레" };
+  if (line.includes("내일")) return { date: dateToStr(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1)), text: "내일" };
+  return null;
+}
+// 날짜·시간 표현과 요일 표기를 걷어낸 나머지를 제목으로 씁니다.
+function cleanNoticeTitle(line, dateText, timeText) {
+  let s = String(line || "");
+  if (dateText) s = s.split(dateText).join(" ");
+  if (timeText) s = s.split(timeText).join(" ");
+  s = s.replace(/\d{4}\s*년/, " ");
+  s = s.replace(/\([월화수목금토일](?:요일)?\)/g, " ");
+  s = s.replace(/[월화수목금토일]요일/g, " ");
+  s = s.replace(/^\s*(일시|날짜|시간)\s*[:：]?\s*/, "");
+  s = s.replace(/\s{2,}/g, " ").trim();
+  s = s.replace(/^[\s·\-–—:：,]+/, "").replace(/[\s·\-–—:：,]+$/, "").trim();
+  return s;
+}
+// OCR 텍스트 → 후보 배열 [{date, timeLabel, title}]. 날짜를 하나도 못 찾으면 오늘 날짜 후보 1개로 돌려줘 사용자가 고쳐 쓰게 합니다.
+function parseNoticeText(text, todayStr) {
+  const lines = String(text || "").split(/\r?\n/).map(s => s.trim());
+  const [ty, tm, td] = String(todayStr || "").split("-").map(Number);
+  const base = { y: ty || 2000, today: new Date(ty || 2000, (tm || 1) - 1, td || 1) };
+  const firstLine = lines.find(s => s) || "";
+  const out = [];
+  const seen = new Set();
+  lines.forEach((line, idx) => {
+    if (!line) return;
+    const d = noticeDateIn(line, base);
+    if (!d) return;
+    const tmFound = noticeTimeIn(line);
+    let title = cleanNoticeTitle(line, d.text, tmFound.text);
+    if (!title) {
+      // 날짜 줄 자체가 제목이 없으면 다음 줄, 없으면 이전 줄 중 비어 있지 않은 첫 줄을 제목으로 씁니다.
+      title = (lines.slice(idx + 1).find(s => s) || lines.slice(0, idx).reverse().find(s => s) || firstLine).trim();
+    }
+    const key = d.date + "|" + title;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ date: d.date, timeLabel: tmFound.label, title });
+  });
+  if (!out.length) {
+    const tmFound = noticeTimeIn(String(text || ""));
+    out.push({ date: todayStr, timeLabel: tmFound.label, title: firstLine });
+  }
+  return out;
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr, timeToMinutes, daySerial, VERSES, findArrival, timeValueToLabel, labelToTimeValue, ARRIVAL_TITLE };
+  module.exports = { pointsToCash, parseSeedSql, weekdayMon1, mondayOfWeekStr, ddayLabel, dateToStr, timeToMinutes, daySerial, VERSES, findArrival, timeValueToLabel, labelToTimeValue, ARRIVAL_TITLE, parseNoticeText };
 }
 
 /* ---------- 저장소: 데모(localStorage) ---------- */
@@ -1153,6 +1286,7 @@ async function renderWeather() {
         <span class="wx-meta"><span class="wx-desc">${desc.text}</span><br><span class="wx-hilo">Max ${Math.round(j.daily.temperature_2m_max[0])}° · Min ${Math.round(j.daily.temperature_2m_min[0])}°</span></span>
       </div>`;
     renderWeatherAlert(weatherAlert((j.daily.weather_code || [])[0], (j.daily.temperature_2m_min || [])[0]));
+    renderTmrwHint(weatherAlert((j.daily.weather_code || [])[1], (j.daily.temperature_2m_min || [])[1]));
     if (fc) {
       fc.innerHTML = forecastDays(j).map((d, i) => `
         <div class="fc-cell${i === 0 ? " fc-today" : ""}">
@@ -1161,7 +1295,7 @@ async function renderWeather() {
           <div class="fc-temps">${d.max}°<span class="fc-lo">/${d.min}°</span></div>
         </div>`).join("");
     }
-  } catch { body.textContent = "🌤️ —"; if (fc) fc.innerHTML = ""; renderWeatherAlert(null); }
+  } catch { body.textContent = "🌤️ —"; if (fc) fc.innerHTML = ""; renderWeatherAlert(null); renderTmrwHint(null); }
 }
 /* 앞으로 5일 예보 셀 데이터 (순수 함수: API 응답 → 표시용 배열) */
 function forecastDays(j) {
@@ -1212,6 +1346,17 @@ function renderWeatherAlert(kind) {
   const msg = kind === "rain" ? "🌂 " + t("wxAlertRain")
     : kind === "snow" ? "🧣 " + t("wxAlertSnow")
     : kind === "cold" ? "🧥 " + t("wxAlertCold") : "";
+  el.textContent = msg;
+  el.hidden = !kind;
+}
+
+/* 내일 준비물 힌트 (오늘 일정 타일): 내일 예보가 비·눈·한파일 때만 한 줄 보입니다. */
+function renderTmrwHint(kind) {
+  const el = $("#tmrw-hint");
+  if (!el) return;
+  const msg = kind === "rain" ? "🌂 " + t("wxTmrwRain")
+    : kind === "snow" ? "🧣 " + t("wxTmrwSnow")
+    : kind === "cold" ? "🧥 " + t("wxTmrwCold") : "";
   el.textContent = msg;
   el.hidden = !kind;
 }
@@ -1609,6 +1754,113 @@ function renderArrivalForm(events) {
   if (document.activeElement !== input) input.value = arrival ? labelToTimeValue(arrival.start_label) : "";
 }
 
+/* ---------- 안내문 사진 → 일정 (파일럿) ----------
+   사진은 이 기기 브라우저 안에서만 OCR(Tesseract.js)하고 파일 자체는 어디에도 저장하지 않습니다.
+   저장되는 건 아래 후보 행에서 사용자가 확인한 날짜·제목 텍스트뿐입니다. */
+let tesseractLoad = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (tesseractLoad) return tesseractLoad;
+  tesseractLoad = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js";
+    s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error("tesseract missing")));
+    s.onerror = () => reject(new Error("tesseract load failed"));
+    document.head.appendChild(s);
+  });
+  return tesseractLoad;
+}
+// OCR 전에 긴 변 2000px로 줄인 canvas로 바꿉니다 (브라우저가 못 읽는 형식이면 throw → 실패 안내).
+async function noticePreprocess(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("image decode failed"));
+      i.src = url;
+    });
+    const scale = Math.min(1, 2000 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+    canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+function syncNoticeAddAll() {
+  const row = $("#notice-addall-row");
+  const box = $("#notice-candidates");
+  if (row) row.hidden = !(box && box.querySelector(".notice-row"));
+}
+// 파서 후보를 편집 가능한 행으로 그립니다. 행 자체가 입력 상태의 원본이라, 저장 시점에 DOM에서 값을 읽습니다.
+function renderNoticeCandidates(cands) {
+  const box = $("#notice-candidates");
+  if (!box) return;
+  box.innerHTML = (cands || []).map(c => `
+    <div class="notice-row">
+      <input type="date" data-nc-date value="${escapeHtml(c.date || "")}">
+      <input type="text" data-nc-time value="${escapeHtml(c.timeLabel || "")}" placeholder="${t("noticeTimePh")}" maxlength="30" autocomplete="off">
+      <input type="text" data-nc-title value="${escapeHtml(c.title || "")}" placeholder="${t("noticeTitlePh")}" maxlength="80" autocomplete="off">
+      <select data-nc-dest>
+        <option value="event">${t("noticeDestEvent")}</option>
+        <option value="prep">${t("noticeDestPrep")}</option>
+      </select>
+      <button class="btn btn-small btn-primary" type="button" data-nc-add>${t("noticeAdd")}</button>
+      <button class="btn btn-small" type="button" data-nc-del>${t("noticeRemove")}</button>
+    </div>`).join("");
+  box.querySelectorAll("[data-nc-add]").forEach(el => el.addEventListener("click", async () => {
+    const row = el.closest(".notice-row");
+    if (row && (await saveNoticeRow(row))) flash($("#notice-status"), t("noticeSaved"));
+  }));
+  box.querySelectorAll("[data-nc-del]").forEach(el => el.addEventListener("click", () => {
+    const row = el.closest(".notice-row");
+    if (row) row.remove();
+    syncNoticeAddAll();
+  }));
+  syncNoticeAddAll();
+}
+// 후보 한 행 저장: 일정이면 day_events, 준비물이면 prep 리스트로 넣고 성공한 행만 지웁니다.
+async function saveNoticeRow(row) {
+  if (!parentUnlocked) return false;
+  const date = row.querySelector("[data-nc-date]").value;
+  const time = row.querySelector("[data-nc-time]").value.trim();
+  const title = row.querySelector("[data-nc-title]").value.trim();
+  const dest = row.querySelector("[data-nc-dest]").value;
+  if (!title) { flash($("#notice-status"), t("dayEventNeedTitle")); return false; }
+  try {
+    if (dest === "prep") await store.addListItem("prep", title);
+    else await store.addDayEvent(date || todayInfo().dateStr, title, time);
+  } catch { flash($("#notice-status"), t("saveFailed")); return false; }
+  row.remove();
+  syncNoticeAddAll();
+  await renderAll();
+  return true;
+}
+async function onNoticeFile(file) {
+  const status = $("#notice-status");
+  if (!file || !status) return;
+  try {
+    status.textContent = t("noticeReading").replace("{n}", 0);
+    const Tesseract = await loadTesseract();
+    const canvas = await noticePreprocess(file);
+    const { data } = await Tesseract.recognize(canvas, "kor+eng", {
+      logger: m => {
+        if (m && m.status === "recognizing text") {
+          status.textContent = t("noticeReading").replace("{n}", Math.round((m.progress || 0) * 100));
+        }
+      },
+    });
+    const cands = parseNoticeText(data && data.text, todayInfo().dateStr);
+    renderNoticeCandidates(cands);
+    status.textContent = t("noticeFound").replace("{n}", cands.length);
+  } catch {
+    status.textContent = t("noticeFail");
+  }
+}
+
 /* 부모 패널의 오늘 할 일 관리: 오늘 tasks를 아이별로 보여주고 패널 안에서 바로 수정·삭제합니다.
    폰(759px 이하)에서는 부모 패널이 화면 전체를 덮어 보드의 ✎·✕에 닿을 수 없어서,
    같은 편집 폼(data-edit-form → onEditSave)과 같은 삭제 흐름(onDeleteTask → askDeleteConfirm)을
@@ -1750,24 +2002,24 @@ const LIST_SECTIONS = [
 let todayListCache = []; // 탭 토글이 재조회 없이 참조할 캐시 (renderAll이 갱신)
 
 function renderListItems(items) {
-  const box = $("#list-groups");
-  if (!box) return;
   todayListCache = Array.isArray(items) ? items : [];
-  if (items === null) {
-    box.innerHTML = `<p class="empty">${t("listLoadFail")}</p>`;
-    return;
-  }
-  box.innerHTML = LIST_SECTIONS.map(s => {
+  // 장보기·준비물은 각각 따로 타일이라 섹션별로 자기 타일에만 그립니다 (소제목 없음).
+  for (const s of LIST_SECTIONS) {
+    const box = $(s.key === "shopping" ? "#list-shopping" : "#list-prep");
+    if (!box) continue;
+    if (items === null) {
+      box.innerHTML = `<p class="empty">${t("listLoadFail")}</p>`;
+      continue;
+    }
     const mine = todayListCache.filter(i => i.section === s.key);
-    const rows = mine.length ? mine.map(i => `
+    box.innerHTML = mine.length ? mine.map(i => `
       <button type="button" class="list-item${i.done ? " is-done" : ""}" data-list-toggle="${i.id}" aria-pressed="${i.done ? "true" : "false"}">
         <span class="list-check" aria-hidden="true">${i.done ? "✓" : ""}</span>
         <span class="list-title">${escapeHtml(i.title)}</span>
       </button>`).join("")
       : `<p class="empty list-group-empty">${t("listEmpty")}</p>`;
-    return `<div class="list-group"><div class="list-group-title">${t(s.labelKey)}</div>${rows}</div>`;
-  }).join("");
-  box.querySelectorAll("[data-list-toggle]").forEach(el => el.addEventListener("click", () => onListToggle(Number(el.dataset.listToggle))));
+    box.querySelectorAll("[data-list-toggle]").forEach(el => el.addEventListener("click", () => onListToggle(Number(el.dataset.listToggle))));
+  }
 }
 
 async function onListToggle(id) {
@@ -2658,6 +2910,22 @@ function bindUI() {
     titleEl.value = ""; timeEl.value = "";
     await renderAll();
     flash($("#dayevent-msg"), t("dayEventAdded"));
+  });
+
+  // 안내문 사진으로 일정 넣기: 파일을 고른 순간에만 OCR을 시작합니다 (사진은 저장하지 않음).
+  const noticeFile = $("#notice-file");
+  if (noticeFile) noticeFile.addEventListener("change", async () => {
+    const file = noticeFile.files && noticeFile.files[0];
+    noticeFile.value = ""; // 같은 사진을 다시 골라도 change가 다시 일어나게 비웁니다
+    if (file) await onNoticeFile(file);
+  });
+  const noticeAddAll = $("#notice-addall");
+  if (noticeAddAll) noticeAddAll.addEventListener("click", async () => {
+    if (!parentUnlocked) return;
+    const rows = [...document.querySelectorAll("#notice-candidates .notice-row")];
+    let saved = 0;
+    for (const row of rows) { if (await saveNoticeRow(row)) saved++; }
+    if (saved) flash($("#notice-status"), t("noticeSaved"));
   });
 
   // 아빠 도착 시간: 저장하면 오늘 도착 행을 갱신/삽입하고, 지우면 그 행을 삭제합니다 (확인 창 없는 빠른 지우기).

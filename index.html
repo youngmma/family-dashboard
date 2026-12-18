@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=50">
+<link rel="stylesheet" href="css/style.css?v=55">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -51,6 +51,8 @@
       <div class="upcoming-title">🗓️ <span data-i18n="upcomingTitle">다가오는 일정</span></div>
       <ul id="day-upcoming-list" class="day-upcoming-list"></ul>
     </div>
+    <!-- 내일 준비물 힌트: 내일 예보가 비·눈·한파일 때만 한 줄 표시 -->
+    <p id="tmrw-hint" class="tmrw-hint" hidden></p>
     <!-- 아빠 도착: 그날 도착 행(day_events의 "아빠 도착")이 있을 때만, 목록 스크롤 영역 밖 타일 맨 아래에 고정 표시 -->
     <div id="day-arrival" class="day-arrival" hidden>
       <span class="arrival-label">🚗 <span data-i18n="dadArrival">아빠 도착</span></span>
@@ -66,10 +68,14 @@
     <p id="menu-empty" class="empty" data-i18n="menuEmpty">아직 오늘 저녁 메뉴가 없어요. 부모 모드에서 올려주세요.</p>
   </section>
 
-  <!-- 장보기·준비물 리스트: 오른쪽 기둥에서 메뉴 타일 아래에 쌓입니다. 체크는 온 가족(PIN 없음), 추가·삭제는 부모 모드 -->
-  <section class="tile tile-list">
-    <h2>🛒 <span data-i18n="listTitle">장보기 · 준비물</span></h2>
-    <div id="list-groups" class="list-groups"></div>
+  <!-- 장보기·준비물 리스트: 오른쪽 기둥에서 메뉴 타일 아래에 각각 따로 쌓입니다. 체크는 온 가족(PIN 없음), 추가·삭제는 부모 모드 -->
+  <section class="tile tile-list tile-shopping">
+    <h2>🛒 <span data-i18n="listShopping">장보기</span></h2>
+    <div id="list-shopping" class="list-groups"></div>
+  </section>
+  <section class="tile tile-list tile-prep">
+    <h2>🎒 <span data-i18n="listPrep">준비물</span></h2>
+    <div id="list-prep" class="list-groups"></div>
     <p id="list-msg" class="input-msg" role="status"></p>
   </section>
 
@@ -224,6 +230,15 @@
   <ul id="dayevent-mgmt-list" class="plain-list"></ul>
   <p id="dayevent-mgmt-empty" class="empty" data-i18n="dayEventEmpty">오늘 등록된 일정이 없어요.</p>
 
+  <h3>📷 <span data-i18n="noticeTitle">안내문 사진으로 일정 넣기</span></h3>
+  <p class="section-desc" data-i18n="noticeDesc">사진을 고르면 글자를 읽어 날짜·제목을 뽑아 드려요. 사진은 저장되지 않아요.</p>
+  <input id="notice-file" type="file" accept="image/*">
+  <p id="notice-status" class="input-msg" role="status"></p>
+  <div id="notice-addall-row" hidden>
+    <button class="btn btn-primary" type="button" id="notice-addall" data-i18n="noticeAddAll">전부 넣기</button>
+  </div>
+  <div id="notice-candidates"></div>
+
   <h3>📝 <span data-i18n="todayMgmtTitle">오늘 할 일 관리</span></h3>
   <p class="section-desc" data-i18n="descTodayMgmt">오늘 할 일을 여기서 바로 고치고 지우는 곳이에요. 폰에서도 패널 안에서 수정·삭제가 돼요. 다 한(완료) 항목은 보호하려고 버튼이 없어요.</p>
   <div id="today-mgmt-list"></div>
@@ -295,9 +310,9 @@
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
-<script src="js/config.js?v=50"></script>
-<script src="js/photos.js?v=50"></script>
-<script src="js/app.js?v=50"></script>
+<script src="js/config.js?v=55"></script>
+<script src="js/photos.js?v=55"></script>
+<script src="js/app.js?v=55"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
