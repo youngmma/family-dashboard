@@ -150,7 +150,7 @@ function renderAnniv() {
     [PARENT_BIRTHDAYS[1].dateStr, "dcMom"],
     [FAMILY_DATES.wedding, "dcWedding"],
   ];
-  el.textContent = "Day Counter: " + items.map(([ds, k]) => `${daysSinceCount(ds, dateStr).toLocaleString("en-US")} (${t(k)})`).join(", ");
+  el.textContent = "B-day Counter: " + items.map(([ds, k]) => `${daysSinceCount(ds, dateStr).toLocaleString("en-US")} (${t(k)})`).join(", ");
 }
 
 /* 푸터 왼쪽 라이브 시계 (기기 현지 시간, 12시간제 + 대문자 AM/PM. 예: "07:01 AM")
@@ -417,7 +417,7 @@ const I18N = {
     tmrwTitle: "내일", tmrwUnit: "개", tmrwNone: "내일은 일과표가 없어요",
     allDoneToday: "오늘 할 일 전부 완료!", streakDays: "{n}일 연속 전부 완료",
     annivYerin: "예린 태어난 지 {n}일", annivIan: "예준 태어난 지 {n}일", annivWedding: "결혼한 지 {n}일",
-    dcYerin: "예린생일", dcIan: "예준생일", dcDad: "아빠생일", dcMom: "엄마생일", dcWedding: "결혼기념일",
+    dcYerin: "예린", dcIan: "예준", dcDad: "아빠", dcMom: "엄마", dcWedding: "결혼기념일",
     bdayYerin: "예린 생일", bdayIan: "예준 생일", weddingAnniv: "결혼기념일",
     bdayDad: "아빠 생일", bdayMom: "엄마 생일",
     dayEventMgmtTitle: "오늘 일정 관리",
@@ -519,7 +519,7 @@ const I18N = {
     tmrwTitle: "Tomorrow", tmrwUnit: "", tmrwNone: "No schedule tomorrow",
     allDoneToday: "All of today's tasks are done!", streakDays: "All done {n} days in a row",
     annivYerin: "Ye-rin day {n}", annivIan: "Ian day {n}", annivWedding: "Married day {n}",
-    dcYerin: "Ye-rin's birthday", dcIan: "Ian's birthday", dcDad: "Dad's birthday", dcMom: "Mom's birthday", dcWedding: "Wedding anniversary",
+    dcYerin: "Ye-rin", dcIan: "Ian", dcDad: "Dad", dcMom: "Mom", dcWedding: "Wedding anniversary",
     bdayYerin: "Ye-rin's birthday", bdayIan: "Ian's birthday", weddingAnniv: "Wedding anniversary",
     bdayDad: "Dad's birthday", bdayMom: "Mom's birthday",
     dayEventMgmtTitle: "Today's Schedule",
@@ -580,6 +580,11 @@ function parseSeedSql(sql) {
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 function dateToStr(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+/* 임의의 시각을 보드 시간대(ET) 날짜 문자열로 바꿉니다 (체크한 리스트 항목의 자정 정리 판정용) */
+function etDateStr(d) {
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: CFG.TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
+  catch { return dateToStr(d); }
+}
 function nowInTZ(tz) {
   try { return new Date(new Date().toLocaleString("en-US", { timeZone: tz })); }
   catch { return new Date(); }
@@ -873,7 +878,7 @@ class DemoStore {
   // 장보기·준비물 리스트 (데모): sort·id 순으로 반환
   async getListItems() {
     return [...this.data.listItems].sort((a, b) => (a.sort - b.sort) || (a.id - b.id))
-      .map(i => ({ id: i.id, section: i.section, title: i.title, done: !!i.done, sort: i.sort || 0 }));
+      .map(i => ({ id: i.id, section: i.section, title: i.title, done: !!i.done, sort: i.sort || 0, done_at: i.done_at || null }));
   }
   async addListItem(section, title) {
     const mine = this.data.listItems.filter(i => i.section === section);
@@ -885,7 +890,7 @@ class DemoStore {
   }
   async setListItemDone(id, done) {
     const it = this.data.listItems.find(i => i.id === id);
-    if (it) { it.done = !!done; this.save(); }
+    if (it) { it.done = !!done; it.done_at = done ? new Date().toISOString() : null; this.save(); }
   }
   async updateListItem(id, fields) {
     const it = this.data.listItems.find(i => i.id === id);
@@ -1112,7 +1117,7 @@ class SupaStore {
   // 장보기·준비물 리스트 (list_items 테이블이 없으면 req가 throw → 호출부에서 섹션만 비움)
   async getListItems() {
     const rows = await this.req("list_items?order=sort.asc,id.asc");
-    return rows.map(r => ({ id: r.id, section: r.section, title: r.title, done: !!r.done, sort: r.sort || 0 }));
+    return rows.map(r => ({ id: r.id, section: r.section, title: r.title, done: !!r.done, sort: r.sort || 0, done_at: r.done_at || null }));
   }
   async addListItem(section, title) {
     const mine = (await this.getListItems()).filter(i => i.section === section);
@@ -1122,7 +1127,7 @@ class SupaStore {
     return out && out[0];
   }
   async setListItemDone(id, done) {
-    await this.req(`list_items?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ done: !!done }) });
+    await this.req(`list_items?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ done: !!done, done_at: done ? new Date().toISOString() : null }) });
   }
   async updateListItem(id, fields) {
     await this.req(`list_items?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ title: fields.title }) });
@@ -1711,16 +1716,6 @@ function upcomingDateLabel(dateStr) {
   return `${m}/${d} (${names[wd]})`;
 }
 
-/* 다가오는 일정 블록: 내일부터 7일 안의 일정 (아빠 도착 행 제외). 없으면 블록 자체를 숨깁니다. */
-function renderUpcoming(events) {
-  const box = $("#day-upcoming");
-  const list = $("#day-upcoming-list");
-  if (!box || !list) return;
-  const rows = (Array.isArray(events) ? events : []).filter(e => e.title !== ARRIVAL_TITLE).slice(0, 5);
-  box.hidden = rows.length === 0;
-  list.innerHTML = rows.map(ev => `<li><span class="up-date">${escapeHtml(upcomingDateLabel(ev.event_date))}</span>${ev.all_day ? "" : `<span class="ev-time">${escapeHtml(ev.start_label || "")}</span>`}<span class="ev-title">${escapeHtml(ev.title)}</span></li>`).join("");
-}
-
 /* 부모 패널의 오늘 일정 관리 목록: 오늘 일정을 그대로 보여주고 항목별 삭제 버튼을 답니다.
    아빠 도착 행은 전용 입력 줄에서 따로 관리하므로 이 목록에서는 제외합니다.
    events가 null(조회 실패)이면 빈 상태로만 표시합니다. */
@@ -2139,13 +2134,13 @@ async function renderAll() {
   let dayEvents = null;
   try { dayEvents = await store.getDayEvents(dateStr); } catch { dayEvents = null; }
   renderDayEvents(dayEvents);
-  // 다가오는 일정: 내일부터 7일 안에 있는 일정을 함께 조회해 타일 아래와 부모 패널 관리 목록에 보여줍니다.
+  // 다가오는 일정: 보드에는 표시하지 않지만(2026-12-17 사용자 지시로 제거), 부모 패널 관리 목록에서
+  // 미래 일정을 지울 수 있도록 조회는 유지합니다.
   let upcomingEvents = null;
   try {
     const end = new Date(); end.setDate(end.getDate() + 7);
     upcomingEvents = await store.getUpcomingEvents(dateStr, dateToStr(end));
   } catch { upcomingEvents = null; }
-  renderUpcoming(upcomingEvents);
   renderDayEventMgmt(dayEvents, upcomingEvents);
   renderArrivalForm(dayEvents);
   let parentNotes = null;
@@ -2154,6 +2149,14 @@ async function renderAll() {
   // 장보기·준비물 리스트 + 아이들 한마디: 전용 테이블이 없어도 보드 전체가 깨지지 않게 각각 방어합니다.
   let listItems = null;
   try { listItems = await store.getListItems(); } catch { listItems = null; }
+  // 체크한 항목은 그날 자정에 사라집니다: 어제 이전에 체크된 항목은 목록에서 빼고 실제로도 지웁니다.
+  if (Array.isArray(listItems)) {
+    const stale = listItems.filter(i => i.done && i.done_at && etDateStr(new Date(i.done_at)) < dateStr);
+    if (stale.length) {
+      listItems = listItems.filter(i => !stale.includes(i));
+      for (const s of stale) { try { await store.deleteListItem(s.id); } catch { /* 다음 렌더에서 다시 시도 */ } }
+    }
+  }
   renderListItems(listItems);
   renderListMgmt(listItems);
   let kidMsgs = null;

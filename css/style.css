@@ -203,14 +203,6 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 /* 다가오는 일정: 오늘 목록 아래, 아빠 도착 줄 위에 고정되는 작은 블록 */
 .tmrw-hint { flex: none; margin: 8px 0 0; font-size: 0.8rem; font-weight: 700; color: var(--tile-accent, #8b5cf6); }
 .tmrw-hint[hidden] { display: none; }
-.day-upcoming { flex: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); min-width: 0; }
-.day-upcoming[hidden] { display: none; }
-.upcoming-title { font-size: 0.78rem; font-weight: 800; color: var(--muted); margin-bottom: 2px; }
-.day-upcoming-list { list-style: none; margin: 0; padding: 0; }
-.day-upcoming-list li { display: flex; gap: 8px; padding: 2px 0; font-size: 0.8rem; font-weight: 600; min-width: 0; }
-.day-upcoming-list .up-date { color: var(--tile-accent, var(--accent)); font-weight: 800; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.day-upcoming-list .ev-time { color: var(--muted); font-weight: 700; flex: none; font-variant-numeric: tabular-nums; }
-.day-upcoming-list .ev-title { min-width: 0; overflow-wrap: break-word; }
 /* 아빠 도착: 일정 목록 스크롤 영역 밖, 타일 맨 아래에 고정되는 줄. 위에 구분선을 두고 시간은 굵고 크게 */
 .day-arrival {
   flex: none; margin-top: 8px; padding-top: 8px;

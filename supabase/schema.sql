@@ -104,8 +104,11 @@ create table if not exists public.list_items (
   title text not null,
   done boolean not null default false,
   sort int not null default 0,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  done_at timestamptz
 );
+-- 체크한 항목은 그날 자정에 사라집니다 (앱이 done_at이 어제 이전인 완료 항목을 지움).
+alter table public.list_items add column if not exists done_at timestamptz;
 
 -- 아이들 한마디 (v42): 부모님 말씀 타일 아래에 아이가 직접 남기는 말. 보드에서 PIN 없이 쓰고 지웁니다 (최대 50자는 앱에서 강제).
 create table if not exists public.kid_messages (
