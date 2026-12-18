@@ -1457,7 +1457,7 @@ async function toggleMusicPanel(forceOpen) {
     await loadYouTubeApi();
     if (!ytPlayer) {
       ytPlayer = new YT.Player("yt-player", {
-        width: "320", height: "180",
+        width: "200", height: "200",
         playerVars: { playsinline: 1, rel: 0 },
         events: {
           onReady: () => { cueMusic(); updateMusicUi(); },
