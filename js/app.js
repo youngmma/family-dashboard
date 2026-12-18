@@ -189,7 +189,7 @@ function kidPhotoSrc(key) {
    테스트용으로 window.FD_SLIDESHOW_IDLE_MS / FD_SLIDESHOW_PHOTO_MS로 시간을 줄일 수 있고,
    실서비스 기본값은 유휴 5분 · 사진당 40초입니다. */
 const SS_IDLE_MS = (typeof window !== "undefined" && window.FD_SLIDESHOW_IDLE_MS) || 5 * 60 * 1000;
-const SS_PHOTO_MS = (typeof window !== "undefined" && window.FD_SLIDESHOW_PHOTO_MS) || 40000;
+const SS_PHOTO_MS = (typeof window !== "undefined" && window.FD_SLIDESHOW_PHOTO_MS) || 25000;
 let ssActive = false;
 let ssIdleTimer = null;
 let ssTickTimer = null;
