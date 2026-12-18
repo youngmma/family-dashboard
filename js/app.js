@@ -1475,6 +1475,7 @@ async function toggleMusicPanel(forceOpen) {
 }
 
 async function initMusic() {
+  initMusicDrag();
   try { musicCustomList = await store.getSetting("music_playlist"); } catch { musicCustomList = null; }
   const btn = $("#music-btn");
   if (btn) btn.addEventListener("click", () => toggleMusicPanel());
@@ -1523,6 +1524,44 @@ async function initMusic() {
 function fillMusicSettings() {
   const input = $("#music-playlist-input");
   if (input) input.value = musicCustomList ? `https://www.youtube.com/playlist?list=${musicCustomList}` : "";
+}
+
+/* 플레이어 창 끌어서 옮기기: 머리줄을 잡고 끌면 이동하고, 마지막 위치는 이 기기에 기억합니다. */
+function initMusicDrag() {
+  const panel = $("#music-panel");
+  const head = panel ? panel.querySelector(".music-head") : null;
+  if (!panel || !head) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem("fd_music_pos") || "null");
+    if (saved && typeof saved.x === "number" && typeof saved.y === "number") {
+      panel.style.left = saved.x + "px"; panel.style.top = saved.y + "px";
+      panel.style.right = "auto"; panel.style.bottom = "auto";
+    }
+  } catch { /* 저장값이 깨졌으면 기본 위치 */ }
+  let drag = null;
+  head.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return; // 닫기 버튼은 끌기로 취급하지 않음
+    const r = panel.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    panel.style.left = r.left + "px"; panel.style.top = r.top + "px";
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+    head.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  head.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const x = Math.min(Math.max(0, e.clientX - drag.dx), Math.max(0, window.innerWidth - w));
+    const y = Math.min(Math.max(0, e.clientY - drag.dy), Math.max(0, window.innerHeight - h));
+    panel.style.left = x + "px"; panel.style.top = y + "px";
+  });
+  const end = () => {
+    if (!drag) return;
+    drag = null;
+    try { localStorage.setItem("fd_music_pos", JSON.stringify({ x: panel.offsetLeft, y: panel.offsetTop })); } catch {}
+  };
+  head.addEventListener("pointerup", end);
+  head.addEventListener("pointercancel", end);
 }
 
 /* 미세먼지 알림 판정 (순수 함수): 미국 AQI가 있으면 그걸 우선 쓰고, 없으면 PM2.5(µg/m³)로 판정합니다.
