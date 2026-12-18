@@ -832,6 +832,12 @@ class DemoStore {
     return true;
   }
   async getTasks(dateStr) { return this.data.tasks.filter(t => t.date === dateStr); }
+  // 승인 대기 전체 (오늘 이전 날짜 포함): 자정을 넘겨도 부모 패널에서 승인할 수 있게 합니다.
+  async getPendingTasks(dateStr) {
+    return this.data.tasks
+      .filter(t => t.status === "pending" && t.date <= dateStr)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.child.localeCompare(b.child) || a.id - b.id);
+  }
   async insertTasks(rows) {
     for (const r of rows) {
       if (!this.data.tasks.some(t => t.child === r.child && t.date === r.date && t.title === r.title)) {
@@ -1051,6 +1057,11 @@ class SupaStore {
   async getTasks(dateStr) {
     const rows = await this.req(`tasks?task_date=eq.${dateStr}&order=id.asc`);
     return rows.map(r => ({ minutes: 0, time_required: false, started_at: null, ended_at: null, ...r })); // 컬럼이 없으면 타이머 없음으로 정규화
+  }
+  // 승인 대기 전체 (오늘 이전 날짜 포함): 저녁 보고 메일이 어제 건까지 알리는 것과 같은 범위입니다.
+  async getPendingTasks(dateStr) {
+    const rows = await this.req(`tasks?status=eq.pending&task_date=lte.${dateStr}&order=task_date.asc,child.asc,id.asc`);
+    return rows.map(r => ({ minutes: 0, time_required: false, started_at: null, ended_at: null, ...r }));
   }
   async insertTasks(rows) {
     if (!rows.length) return;
@@ -2398,15 +2409,19 @@ async function renderAll() {
     if (parentUnlocked) anytimeNote.textContent = "✏️ " + t("editAnytime");
   }
 
-  // 핵심 요약
-  const pending = tasks.filter(x => x.status === "pending");
+  // 핵심 요약은 오늘 기준, 부모 패널 승인 대기는 어제 이전 건까지 함께 보여줍니다.
+  // (자정을 넘긴 승인 대기가 패널에서 사라져 승인할 방법이 없어지는 것을 막습니다.)
+  let pending = tasks.filter(x => x.status === "pending");
+  try { pending = await store.getPendingTasks(dateStr); } catch { /* 조회 실패 시 오늘 건만 표시 */ }
   renderSummary(tasks, menus.length);
 
   // 부모 패널
   $("#pending-list").innerHTML = pending.map(x => {
     const c = CHILDREN.find(v => v.key === x.child);
     const rep = timerReportText(x); // 시간 확인 항목이면 시작·마침 시간을 함께 보고
-    return `<li class="pending-row"><span>${childName(x.child)} · ${escapeHtml(x.title)} (${x.points}${t("pts")})${rep ? `<br><span class="timer-report">${escapeHtml(rep)}</span>` : ""}</span><span class="spacer"></span>
+    const taskDate = x.task_date || x.date || dateStr;
+    const dateTag = taskDate < dateStr ? ` (${taskDate.slice(5).replace("-", "/")})` : "";
+    return `<li class="pending-row"><span>${childName(x.child)} · ${escapeHtml(x.title)}${dateTag} (${x.points}${t("pts")})${rep ? `<br><span class="timer-report">${escapeHtml(rep)}</span>` : ""}</span><span class="spacer"></span>
       <button class="btn btn-small btn-ok" data-approve="${x.id}">${t("approve")}</button>
       <button class="btn btn-small" data-reject="${x.id}">${t("reject")}</button></li>`;
   }).join("");
@@ -2767,11 +2782,17 @@ async function onTaskTap(id) {
 async function onApprove(id) {
   if (!parentUnlocked) return;
   const { dateStr } = todayInfo();
-  const tasks = await store.getTasks(dateStr);
-  const task = tasks.find(x => x.id === id);
+  // 어제 이전 승인 대기도 승인할 수 있게 전체 대기 목록에서 찾습니다.
+  let task = null;
+  try { task = (await store.getPendingTasks(dateStr)).find(x => x.id === id); } catch { task = null; }
+  if (!task) {
+    const tasks = await store.getTasks(dateStr);
+    task = tasks.find(x => x.id === id);
+  }
   if (!task || task.status !== "pending") return;
   await store.setTaskStatus(id, "done");
-  if (task.points > 0) await store.addLedger(task.child, task.id, task.points, dateStr);
+  // 포인트는 항목이 있던 날짜 기준으로 적립합니다 (주간 합계가 실제 한 날에 잡히도록).
+  if (task.points > 0) await store.addLedger(task.child, task.id, task.points, task.task_date || task.date || dateStr);
   renderAll();
 }
 async function onReject(id) {
