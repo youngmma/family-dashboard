@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>지금까지 올린 사진 · 예린 & 예준이네</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: linear-gradient(180deg, #eaf4ff 0%, #fff7ea 100%); min-height: 100vh; color: #2b2b3a; padding: 20px 16px 40px; }
+  header { max-width: 1100px; margin: 0 auto 16px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.4rem; }
+  .count { color: #7a7a8c; font-size: 0.9rem; }
+  .back { margin-left: auto; color: #4a6fa5; text-decoration: none; font-size: 0.95rem; }
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .grid a { display: block; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 2px 8px rgba(60, 60, 90, 0.10); }
+  .grid img { width: 100%; height: 180px; object-fit: cover; display: block; }
+  .grid figcaption { padding: 6px 10px; font-size: 0.78rem; color: #7a7a8c; }
+  .empty { max-width: 1100px; margin: 40px auto; text-align: center; color: #7a7a8c; }
+  footer { max-width: 1100px; margin: 28px auto 0; text-align: center; color: #a0a0b0; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📷 지금까지 올린 사진</h1>
+  <span class="count" id="count"></span>
+  <a class="back" id="back-link" href="./">← 대시보드로</a>
+</header>
+<div class="grid" id="grid"></div>
+<p class="empty" id="empty" hidden>아직 올라온 사진이 없어요.</p>
+<footer>© 2026 Young Ma Studio</footer>
+<script src="js/config.js"></script>
+<script>
+(async () => {
+  const params = new URLSearchParams(location.search);
+  const token = params.get("k") || "";
+  const back = document.getElementById("back-link");
+  if (token) back.href = "./?k=" + encodeURIComponent(token);
+  if (window.FD_CONFIG && FD_CONFIG.ACCESS_TOKEN && token !== FD_CONFIG.ACCESS_TOKEN) {
+    document.getElementById("empty").hidden = false;
+    document.getElementById("empty").textContent = "링크가 올바르지 않아요. 대시보드에서 들어와 주세요.";
+    return;
+  }
+  const base = FD_CONFIG.SUPABASE_URL.replace(/\/$/, "");
+  const key = FD_CONFIG.SUPABASE_ANON_KEY;
+  const names = [];
+  let offset = 0;
+  const PAGE = 100;
+  while (true) {
+    const res = await fetch(base + "/storage/v1/object/list/photos", {
+      method: "POST",
+      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({ prefix: "", limit: PAGE, offset, sortBy: { column: "created_at", order: "desc" } })
+    });
+    if (!res.ok) break;
+    const rows = await res.json();
+    for (const r of rows) if (r.name && r.name.endsWith(".webp")) names.push(r);
+    if (rows.length < PAGE) break;
+    offset += PAGE;
+    if (offset > 2000) break;
+  }
+  const grid = document.getElementById("grid");
+  document.getElementById("count").textContent = names.length ? names.length + "장" : "";
+  if (!names.length) { document.getElementById("empty").hidden = false; return; }
+  for (const r of names) {
+    const url = base + "/storage/v1/object/public/photos/" + r.name;
+    const d = new Date(r.created_at);
+    const label = isNaN(d) ? "" : (d.getMonth() + 1) + "/" + d.getDate();
+    const fig = document.createElement("figure");
+    const a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    const img = document.createElement("img");
+    img.src = url; img.loading = "lazy"; img.alt = label + " 사진";
+    const cap = document.createElement("figcaption");
+    cap.textContent = label;
+    a.appendChild(img); fig.appendChild(a); fig.appendChild(cap);
+    grid.appendChild(fig);
+  }
+})();
+</script>
+</body>
+</html>

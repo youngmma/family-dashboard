@@ -938,3 +938,6 @@ html.evening .quick-input { background: #2f2a16; }
 html.evening .edit-form { background: #2f2a16; }
 
 
+
+.photos-link { color: inherit; text-decoration: none; font-size: 0.62rem; opacity: 0.45; }
+.photos-link:hover { opacity: 0.9; text-decoration: underline; }

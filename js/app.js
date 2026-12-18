@@ -3026,6 +3026,8 @@ function bindUI() {
 }
 
 async function boot() {
+  const pl = document.querySelector("#photos-link");
+  if (pl && window.FD_CONFIG && FD_CONFIG.ACCESS_TOKEN) pl.href = "photos.html?k=" + encodeURIComponent(FD_CONFIG.ACCESS_TOKEN);
   applyEveningMode();
   applyDayPalette();
   applyI18n();
