@@ -1251,7 +1251,7 @@ function writeAllowed() {
 async function ensureTodayTasks() {
   const { dateStr, weekday } = todayInfo();
   let tasks = await store.getTasks(dateStr);
-  if (!tasks.length && weekday <= 5) {
+  if (!tasks.length) {
     const rows = [];
     for (const c of CHILDREN) {
       const sched = (await store.getSchedules(weekday)).filter(s => s.child === c.key);
