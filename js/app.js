@@ -2063,30 +2063,54 @@ function placeRails() {
   });
 }
 
-/* 장보기·준비물 얇은 띠: 누르고 있는 동안만 오늘 할일 위로 펼쳐지는 peek (태블릿 가로, 부모 패널이 닫혔을 때만) */
+/* 장보기·준비물 세로 탭: 한 번 탭하면 오늘 할일 위로 펼쳐져 머물고, 다시 탭·✕·바깥 탭으로 닫힘 (태블릿 가로, 부모 패널이 닫혔을 때만) */
 function setupListPeek() {
   const tasks = document.querySelector(".tile-tasks");
+  if (!tasks) return;
+  let openTile = null;
+  function railRect(tile) {
+    const r = tasks.getBoundingClientRect();
+    const topHalf = tile.classList.contains("tile-shopping");
+    return { left: r.right - 30, top: topHalf ? r.top : r.top + r.height / 2, width: 30, height: r.height / 2 };
+  }
+  function closePeek(tile) {
+    const back = railRect(tile);
+    Object.assign(tile.style, { left: back.left + "px", top: back.top + "px", width: back.width + "px", height: back.height + "px" });
+    setTimeout(() => { tile.classList.remove("peek-open"); tile.style.cssText = ""; placeRails(); }, 190);
+    if (openTile === tile) openTile = null;
+  }
+  function openPeek(tile) {
+    if (openTile && openTile !== tile) closePeek(openTile);
+    const from = tile.getBoundingClientRect();
+    const to = tasks.getBoundingClientRect();
+    tile.classList.add("peek-open");
+    Object.assign(tile.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
+    requestAnimationFrame(() => Object.assign(tile.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" }));
+    openTile = tile;
+  }
   for (const sel of [".tile-shopping", ".tile-prep"]) {
     const tile = document.querySelector(sel);
-    if (!tile || !tasks) continue;
+    if (!tile) continue;
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "peek-x"; x.textContent = "✕"; x.setAttribute("aria-label", "닫기");
+    tile.appendChild(x);
     tile.addEventListener("contextmenu", (e) => { const g = tile.querySelector(".list-groups"); if (g && getComputedStyle(g).display === "none") e.preventDefault(); });
-    tile.addEventListener("pointerdown", (e) => {
-      const g = tile.querySelector(".list-groups");
-      if (!g || getComputedStyle(g).display !== "none") return;
-      e.preventDefault();
-      const from = tile.getBoundingClientRect();
-      const to = tasks.getBoundingClientRect();
-      tile.classList.add("peek-open");
-      Object.assign(tile.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
-      requestAnimationFrame(() => Object.assign(tile.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" }));
-      const close = () => {
-        window.removeEventListener("pointerup", close); window.removeEventListener("pointercancel", close);
-        Object.assign(tile.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
-        setTimeout(() => { tile.classList.remove("peek-open"); tile.style.cssText = ""; }, 190);
-      };
-      window.addEventListener("pointerup", close); window.addEventListener("pointercancel", close);
+    tile.addEventListener("click", (e) => {
+      const panel = document.querySelector("#parent-panel");
+      if (!window.matchMedia("(min-width: 760px)").matches || (panel && !panel.hidden)) return;
+      if (tile.classList.contains("peek-open")) {
+        if (pdInList) return; // 항목 탭: 토글이 재렌더해 대상 노드가 분리돼도 닫지 않음 (pointerdown 시점 판정)
+        closePeek(tile);
+      } else {
+        openPeek(tile);
+      }
     });
   }
+  let pdInList = false;
+  document.addEventListener("pointerdown", (e) => {
+    pdInList = !!(openTile && e.target.closest && e.target.closest(".list-groups"));
+    if (openTile && !openTile.contains(e.target)) closePeek(openTile);
+  });
 }
 
 async function onListToggle(id) {
@@ -2329,10 +2353,9 @@ async function renderAll() {
   // 부모 패널
   $("#pending-list").innerHTML = pending.map(x => {
     const c = CHILDREN.find(v => v.key === x.child);
-    const rep = timerReportText(x); // 시간 확인 항목이면 시작·마침 시간을 함께 보고
     const taskDate = x.task_date || x.date || dateStr;
     const dateTag = taskDate < dateStr ? ` (${taskDate.slice(5).replace("-", "/")})` : "";
-    return `<li class="pending-row"><span>${childName(x.child)} · ${escapeHtml(x.title)}${dateTag} (${x.points}${t("pts")})${rep ? `<br><span class="timer-report">${escapeHtml(rep)}</span>` : ""}</span><span class="spacer"></span>
+    return `<li class="pending-row"><span>${childName(x.child)} · ${escapeHtml(x.title)}${dateTag} (${x.points}${t("pts")})</span><span class="spacer"></span>
       <button class="btn btn-small btn-ok" data-approve="${x.id}">${t("approve")}</button>
       <button class="btn btn-small" data-reject="${x.id}">${t("reject")}</button></li>`;
   }).join("");
@@ -2525,8 +2548,7 @@ function timerAreaHtml(x) {
       return `<span class="timer-done">⏰ ${t("timerFinished")}</span>`;
     }
     if ((x.status === "pending" || x.status === "done") && x.started_at) {
-      const rep = timerReportText(x);
-      return rep ? `<span class="timer-report">${escapeHtml(rep)}</span>` : "";
+      return ""; // 시작·마침 시각은 보드에 표시하지 않고 저녁 이메일로만 보고 (사용자 지시 2026-12-18)
     }
     return "";
   }
