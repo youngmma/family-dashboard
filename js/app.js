@@ -395,6 +395,7 @@ const I18N = {
     noteDelete: "지우기", noteEmpty: "아직 쓴 코멘트가 없어요.", noteNeedText: "내용을 입력하세요.",
     noteLoadFail: "가족 대화창을 불러오지 못했어요. (테이블 준비 중)",
     listTitle: "장보기 · 준비물", listShopping: "장보기", listPrep: "준비물",
+    sideTomorrow: "내일", sideYesterday: "어제", sideTmrEvents: "내일 일정", tmrNoEvents: "일정 없음", yMissedEmpty: "어제 놓친 일이 없어요 ✓",
     listEmpty: "비어 있어요", listLoadFail: "리스트를 불러오지 못했어요. (테이블 준비 중)",
     listMgmtTitle: "장보기·준비물 리스트 관리",
     descListMgmt: "보드의 장보기·준비물 리스트에 항목을 넣고 지우는 곳이에요. 체크는 보드에서 온 가족이 바로 할 수 있어요.",
@@ -500,6 +501,7 @@ const I18N = {
     noteDelete: "Delete", noteEmpty: "No notes yet.", noteNeedText: "Please write something first.",
     noteLoadFail: "Could not load parents' notes. (Table not ready)",
     listTitle: "Shopping · Prep List", listShopping: "Shopping", listPrep: "Prep",
+    sideTomorrow: "Tomorrow", sideYesterday: "Yesterday", sideTmrEvents: "Tomorrow's schedule", tmrNoEvents: "No events", yMissedEmpty: "Nothing missed yesterday ✓",
     listEmpty: "Empty", listLoadFail: "Could not load the list. (Table not ready)",
     listMgmtTitle: "Shopping · Prep List",
     descListMgmt: "Add or delete items on the board's shopping and prep list. Anyone can check items off right on the board.",
@@ -2050,6 +2052,15 @@ function placeRails() {
     tile.style.top = (i === 0 ? r.top : r.top + r.height / 2) + "px";
     tile.style.height = (r.height / 2) + "px";
   });
+  // 왼쪽 탭: 위 = 내일, 아래 = 어제 (할일 타일 왼쪽 테두리)
+  [".side-tomorrow", ".side-yesterday"].forEach((sel, i) => {
+    const tile = document.querySelector(sel);
+    if (!tile || tile.classList.contains("peek-open")) return;
+    if (!railMode) { tile.style.left = ""; tile.style.top = ""; tile.style.height = ""; return; }
+    tile.style.left = r.left + "px";
+    tile.style.top = (i === 0 ? r.top : r.top + r.height / 2) + "px";
+    tile.style.height = (r.height / 2) + "px";
+  });
 }
 
 /* 장보기·준비물 세로 탭: 한 번 탭하면 오늘 할일 위로 펼쳐져 머물고, 다시 탭·✕·바깥 탭으로 닫힘 (태블릿 가로, 부모 패널이 닫혔을 때만) */
@@ -2102,6 +2113,120 @@ function setupListPeek() {
   let pdInList = false;
   document.addEventListener("pointerdown", (e) => {
     pdInList = !!(openTile && e.target.closest && e.target.closest(".list-groups"));
+    if (openTile && !openTile.contains(e.target)) closePeek(openTile);
+  });
+}
+
+/* 왼쪽 세로 탭 내용: 내일(일정+아이별 일과표) / 어제(체크 못 한 항목 마저하기) */
+async function renderSidePanels() {
+  const { dateStr } = todayInfo();
+  const [ty, tm, td] = dateStr.split("-").map(Number);
+  const base = new Date(Date.UTC(ty, tm - 1, td));
+  const fmt = d => `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+  const tmr = new Date(base); tmr.setUTCDate(tmr.getUTCDate() + 1);
+  const yst = new Date(base); yst.setUTCDate(yst.getUTCDate() - 1);
+  const tb = $("#tomorrow-body");
+  if (tb) {
+    try {
+      let html = "";
+      const evs = await store.getDayEvents(fmt(tmr));
+      html += `<p class="side-sec">${t("sideTmrEvents")}</p>`;
+      html += evs.length
+        ? `<ul class="side-list">${evs.map(e => `<li>${e.start_label ? escapeHtml(e.start_label) + " · " : ""}${escapeHtml(e.title)}</li>`).join("")}</ul>`
+        : `<p class="side-none">${t("tmrNoEvents")}</p>`;
+      const wd = weekdayMon1(new Date(tmr.getUTCFullYear(), tmr.getUTCMonth(), tmr.getUTCDate()));
+      const sched = await store.getSchedules(wd);
+      for (const c of CHILDREN) {
+        const mine = sched.filter(s => s.child === c.key);
+        if (mine.length) html += `<p class="side-sec">${childName(c.key)}</p><ul class="side-list">${mine.map(s => `<li>${s.time_label ? escapeHtml(s.time_label) + " · " : ""}${escapeHtml(s.title)}</li>`).join("")}</ul>`;
+      }
+      tb.innerHTML = html;
+    } catch { /* 탭 내용이 없어도 보드는 유지 */ }
+  }
+  const yb = $("#yesterday-body");
+  if (yb) {
+    try {
+      const ytasks = (await store.getTasks(fmt(yst))).filter(x => x.status === "todo");
+      if (!ytasks.length) {
+        yb.innerHTML = `<p class="side-none">${t("yMissedEmpty")}</p>`;
+      } else {
+        yb.innerHTML = CHILDREN.map(c => {
+          const mine = ytasks.filter(x => x.child === c.key);
+          if (!mine.length) return "";
+          const rows = mine.map(x => `<div class="task-row"><div class="task">
+            <span class="time">${escapeHtml(x.time_label || "")}</span>
+            <span class="title">${escapeHtml(x.title)}</span>
+            <span class="state">${t("stateTodo")}</span>
+            <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
+            <button type="button" class="task-check" data-ycheck="${x.id}" aria-label="${t("checkAriaTodo")}"></button>
+          </div></div>`).join("");
+          return `<p class="side-sec">${childName(c.key)}</p>${rows}`;
+        }).join("");
+        yb.querySelectorAll("[data-ycheck]").forEach(el => el.addEventListener("click", () => onYesterdayCheck(Number(el.dataset.ycheck))));
+      }
+    } catch { /* 위와 동일 */ }
+  }
+}
+
+/* 어제 항목 마저 체크: 오늘과 같은 규칙(유점은 승인 대기, 0점은 완료). 타이머 항목도 어제는 타이머 없이 체크하고 승인은 부모가 합니다. */
+async function onYesterdayCheck(id) {
+  if (!writeAllowed()) return;
+  const { dateStr } = todayInfo();
+  const [ty, tm, td] = dateStr.split("-").map(Number);
+  const yst = new Date(Date.UTC(ty, tm - 1, td)); yst.setUTCDate(yst.getUTCDate() - 1);
+  const ystStr = `${yst.getUTCFullYear()}-${pad2(yst.getUTCMonth() + 1)}-${pad2(yst.getUTCDate())}`;
+  try {
+    const task = (await store.getTasks(ystStr)).find(x => x.id === id);
+    if (!task || task.status !== "todo") return;
+    await store.setTaskStatus(id, task.points > 0 ? "pending" : "done");
+  } catch { return; }
+  renderSidePanels();
+  renderAll();
+}
+
+/* 왼쪽 세로 탭 토글: 오른쪽 탭과 같은 방식, 패널은 왼쪽에 한 섹션 넓이로 열립니다 */
+function setupSideTabs() {
+  const tasks = document.querySelector(".tile-tasks");
+  if (!tasks) return;
+  let openTile = null;
+  function railRect(tile) {
+    const r = tasks.getBoundingClientRect();
+    const topHalf = tile.classList.contains("side-tomorrow");
+    return { left: r.left, top: topHalf ? r.top : r.top + r.height / 2, width: 30, height: r.height / 2 };
+  }
+  function closePeek(tile) {
+    const back = railRect(tile);
+    Object.assign(tile.style, { left: back.left + "px", top: back.top + "px", width: back.width + "px", height: back.height + "px" });
+    setTimeout(() => { tile.classList.remove("peek-open"); tile.style.cssText = ""; placeRails(); }, 190);
+    if (openTile === tile) openTile = null;
+  }
+  function openPeek(tile) {
+    if (openTile && openTile !== tile) closePeek(openTile);
+    const from = tile.getBoundingClientRect();
+    const r = tasks.getBoundingClientRect();
+    const sec = document.querySelector(".tile-weather");
+    const w = sec ? sec.getBoundingClientRect().width : Math.round(r.width / 4);
+    tile.classList.add("peek-open");
+    Object.assign(tile.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
+    requestAnimationFrame(() => Object.assign(tile.style, { left: r.left + "px", top: r.top + "px", width: w + "px", height: r.height + "px" }));
+    openTile = tile;
+  }
+  for (const sel of [".side-tomorrow", ".side-yesterday"]) {
+    const tile = document.querySelector(sel);
+    if (!tile) continue;
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "peek-x"; x.textContent = "✕"; x.setAttribute("aria-label", "닫기");
+    tile.appendChild(x);
+    tile.addEventListener("click", () => {
+      const panel = document.querySelector("#parent-panel");
+      if (!window.matchMedia("(min-width: 760px)").matches || (panel && !panel.hidden)) return;
+      if (tile.classList.contains("peek-open")) { if (pdInBody) return; closePeek(tile); }
+      else openPeek(tile);
+    });
+  }
+  let pdInBody = false;
+  document.addEventListener("pointerdown", (e) => {
+    pdInBody = !!(openTile && e.target.closest && e.target.closest(".side-body"));
     if (openTile && !openTile.contains(e.target)) closePeek(openTile);
   });
 }
@@ -2242,6 +2367,7 @@ async function renderAll() {
     }
   }
   renderListItems(listItems);
+  renderSidePanels();
   renderListMgmt(listItems);
   let kidMsgs = null;
   try { kidMsgs = await store.getKidMessages(); } catch { kidMsgs = null; }
@@ -3090,6 +3216,7 @@ async function boot() {
   applyEveningMode();
   applyDayPalette();
   setupListPeek();
+  setupSideTabs();
   placeRails();
   window.addEventListener("resize", placeRails);
   applyI18n();

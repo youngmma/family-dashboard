@@ -939,10 +939,40 @@ html.evening .edit-form { background: #2f2a16; }
 
 .photos-link { color: inherit; text-decoration: none; cursor: pointer; }
 
+/* 왼쪽 세로 탭 (내일·어제): 태블릿 가로 전용이라 그 밖에서는 숨김 */
+.side-tab { display: none; }
+.side-tomorrow { --tile-bg: #e3f0ff; --tile-accent: #3b82f6; }
+.side-yesterday { --tile-bg: #fef3c7; --tile-accent: #d97706; }
+html.evening .side-tomorrow { --tile-bg: #22314a; --tile-accent: #7db4f0; }
+html.evening .side-yesterday { --tile-bg: #3a2f14; --tile-accent: #fbbf24; }
+.side-sec { margin: 10px 0 4px; font-weight: 800; font-size: 0.86rem; }
+.side-sec:first-child { margin-top: 0; }
+.side-list { margin: 0; padding-left: 18px; font-size: 0.88rem; line-height: 1.5; }
+.side-none { margin: 4px 0; font-size: 0.88rem; color: var(--muted); }
+.side-body .task { margin: 3px 0; }
+
 /* 장보기·준비물: 오늘 할일 오른쪽 테두리에 붙는 세로 탭 (태블릿 가로, 부모 패널 닫힘).
    누르고 있으면 오늘 할일 위로 펼쳐짐. 탭 위치·높이는 JS placeRails가 할일 타일 rect 기준으로 맞춤 */
 @media (min-width: 760px) {
-  body:not(:has(#parent-panel:not([hidden]))) .tile-tasks { grid-column: 1 / 5; padding-right: 42px; }
+  body:not(:has(#parent-panel:not([hidden]))) .tile-tasks { grid-column: 1 / 5; padding-right: 42px; padding-left: 42px; }
+  body:not(:has(#parent-panel:not([hidden]))) .side-tab {
+    position: fixed; z-index: 65; width: 30px; margin: 0; padding: 8px 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+    touch-action: none; -webkit-touch-callout: none; user-select: none;
+    background: var(--tile-bg); color: var(--text, inherit);
+    border-radius: 0 12px 12px 0; box-shadow: 4px 4px 14px rgba(20, 24, 40, 0.12);
+    border: 1px solid var(--line, rgba(20,24,40,.08)); border-right: 6px solid var(--tile-accent);
+  }
+  body:not(:has(#parent-panel:not([hidden]))) .side-tab > h2 { writing-mode: vertical-rl; font-size: 0.92rem; white-space: nowrap; margin: 0; }
+  body:not(:has(#parent-panel:not([hidden]))) .side-tab .side-body { display: none; }
+  body:not(:has(#parent-panel:not([hidden]))) .side-tab.peek-open {
+    position: fixed; z-index: 70; width: auto; margin: 0; padding: 14px 16px;
+    transition: left 0.18s ease, top 0.18s ease, width 0.18s ease, height 0.18s ease;
+    box-shadow: 0 18px 50px rgba(20, 24, 40, 0.35); cursor: default; justify-content: flex-start; align-items: stretch;
+    border-radius: 16px; border-right: 1px solid var(--line, rgba(20,24,40,.08));
+  }
+  body:not(:has(#parent-panel:not([hidden]))) .side-tab.peek-open > h2 { writing-mode: horizontal-tb; margin-bottom: 6px; }
+  body:not(:has(#parent-panel:not([hidden]))) .side-tab.peek-open .side-body { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   body:not(:has(#parent-panel:not([hidden]))) .tile-shopping,
   body:not(:has(#parent-panel:not([hidden]))) .tile-prep {
     position: fixed; z-index: 65; width: 30px; margin: 0; padding: 8px 0;
@@ -969,6 +999,11 @@ html.evening .edit-form { background: #2f2a16; }
 
   .peek-x { display: none; }
   @media (min-width: 760px) {
+    body:not(:has(#parent-panel:not([hidden]))) .side-tab.peek-open .peek-x {
+      display: flex; position: absolute; top: 10px; right: 12px; width: 32px; height: 32px;
+      border: none; border-radius: 50%; background: rgba(20, 24, 40, 0.10); color: inherit;
+      font-size: 16px; align-items: center; justify-content: center; cursor: pointer; z-index: 3;
+    }
     body:not(:has(#parent-panel:not([hidden]))) .tile-list.peek-open .peek-x {
       display: flex; position: absolute; top: 10px; right: 12px; width: 32px; height: 32px;
       border: none; border-radius: 50%; background: rgba(20, 24, 40, 0.10); color: inherit;

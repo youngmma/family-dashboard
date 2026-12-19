@@ -73,6 +73,16 @@
     <p id="list-msg" class="input-msg" role="status"></p>
   </section>
 
+  <!-- 왼쪽 세로 탭 (태블릿 가로 전용): 위 = 내일 미리보기, 아래 = 어제 놓친 체크 마저하기 -->
+  <section class="side-tab side-tomorrow" id="tile-tomorrow">
+    <h2>🌙 <span data-i18n="sideTomorrow">내일</span></h2>
+    <div class="side-body" id="tomorrow-body"></div>
+  </section>
+  <section class="side-tab side-yesterday" id="tile-yesterday">
+    <h2>↩️ <span data-i18n="sideYesterday">어제</span></h2>
+    <div class="side-body" id="yesterday-body"></div>
+  </section>
+
   <!-- 부모님 말씀 + 아이들 한마디: 부모 코멘트(작성자별 최신 1개) 아래에 아이 말이 항상 함께 뜹니다.
        아이는 보드에서 PIN 없이 직접 쓰고 지울 수 있어 타일(쓰기 버튼)은 항상 보입니다 -->
   <section class="tile tile-parents" id="parents-tile">
