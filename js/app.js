@@ -397,6 +397,7 @@ const I18N = {
     inputPh: "한 줄로 입력하세요", inputPhMenu: "한 줄로 입력하세요 - 여러 메뉴는 쉼표로 나누어 주세요", post: "올리기", parentPanel: "부모 모드",
     pendingTitle: "승인 대기", pendingEmpty: "승인 대기가 없어요.",
     payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
+    moodTitle: "오늘 기분", moodParentTitle: "아이들 기분", descMood: "아이들이 자기 지갑에서 고른 오늘 기분과 최근 7일 기록이에요.", moodTodayTrail: "오늘 바뀐 기분",
     wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "이번 주 적립",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
     stateTodo: "To Do", statePending: "Waiting for approval · Tap to cancel", stateDone: "완료 ✓", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
@@ -468,6 +469,7 @@ const I18N = {
     descDayEventMgmt: "오늘 일정을 직접 넣는 곳이에요. 넣으면 보드의 오늘 일정에 바로 보여요. 잘못 넣은 일정은 아래에서 지울 수 있어요.",
     dayEventTitlePh: "일정 제목 (예: KidStrong 메이크업)", dayEventTimePh: "시간 (예: 6:15-7:15 PM)",
     dayEventEmpty: "오늘 등록된 일정이 없어요.", dayEventAdded: "일정을 넣었어요!", dayEventNeedTitle: "일정 제목을 입력하세요.",
+    voiceAdd: "음성으로 추가", voiceHeard: "들은 말", voiceSave: "이대로 추가", voiceListening: "듣고 있어요… 말씀하세요", voiceUnsupported: "이 기기·브라우저에서는 음성 입력이 안 돼요.", voiceFailed: "잘 못 들었어요. 다시 해보세요.", voiceAllDay: "종일",
     noticeTitle: "안내문 사진으로 일정 넣기",
     noticeDesc: "사진을 고르면 글자를 읽어 날짜·제목을 뽑아 드려요. 사진은 저장되지 않아요.",
     noticeReading: "글자를 읽는 중이에요… {n}%", noticeFail: "읽기에 실패했어요. 직접 입력해 주세요.",
@@ -504,6 +506,7 @@ const I18N = {
     inputPh: "Type one line", inputPhMenu: "Type one line - separate multiple dishes with commas", post: "Post", parentPanel: "Parent Mode",
     pendingTitle: "Waiting for Approval", pendingEmpty: "Nothing waiting.",
     payoutTitle: "Friday Payout", bonus: "bonus", historyTitle: "Recent Payouts",
+    moodTitle: "Today I feel", moodParentTitle: "Kids' Moods", descMood: "The mood each child picked today, with the last 7 days.", moodTodayTrail: "Changed today",
     wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "Earned this week", weekEarnedKid: "Earned this week · 이번 주 적립",
     approve: "Approve", reject: "Reject", payDone: "Record as Paid",
     stateTodo: "To Do · 할 일", statePending: "Waiting for Mom or Dad's approval (tap to cancel)", stateDone: "Done ✓ · 완료", pendingCanceled: "Approval canceled", saveFailed: "Save failed. Please tap again.",
@@ -575,6 +578,7 @@ const I18N = {
     descDayEventMgmt: "Add today's schedule items directly here. They show on the board right away. Delete mistakes below.",
     dayEventTitlePh: "Event title (e.g. KidStrong makeup)", dayEventTimePh: "Time (e.g. 6:15-7:15 PM)",
     dayEventEmpty: "No schedule items for today.", dayEventAdded: "Schedule added!", dayEventNeedTitle: "Please enter a title.",
+    voiceAdd: "Add by voice", voiceHeard: "Heard", voiceSave: "Add it", voiceListening: "Listening… please speak", voiceUnsupported: "Voice input isn't available on this device or browser.", voiceFailed: "Didn't catch that. Please try again.", voiceAllDay: "All day",
     noticeTitle: "Add from a notice photo",
     noticeDesc: "Pick a photo and the app reads its text to pull out dates and titles. The photo itself is never saved.",
     noticeReading: "Reading the photo… {n}%", noticeFail: "Couldn't read that photo. Please type it in instead.",
@@ -2478,6 +2482,9 @@ async function renderAll() {
   renderKidMessages(kidMsgs);
   // 오늘의 사진: 테이블이 없거나 오늘 행이 없으면 조용히 기존 내장 사진으로 동작합니다.
   try { dailyPhotos = await store.getDailyPhotos(dateStr); } catch { dailyPhotos = null; }
+  // 아이들 기분 기록 (app_settings의 mood_log JSON: {날짜: {아이: 이모지}}) + 하루 안 변화 이력 (mood_events)
+  try { const mv = await store.getSetting("mood_log"); moodLog = mv ? JSON.parse(mv) : {}; } catch { moodLog = {}; }
+  try { const ev = await store.getSetting("mood_events"); moodEvents = ev ? JSON.parse(ev) : []; } catch { moodEvents = []; }
   // 탭 처리가 재조회 없이 참조할 오늘 상태 캐시 (정합성은 이 renderAll과 주기 갱신이 담당)
   todayTasksCache = tasks;
   todayMenuCount = menus.length;
@@ -2502,16 +2509,36 @@ async function renderAll() {
     const photo = kidPhotoSrc(c.key);
     return `<div class="wallet wallet-${c.key}"><div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1">${t("wallet")}: <b>${b.balance}</b>${t("pts")}</div>
       <div class="cash">${t("cashValue")} $${cash.total.toFixed(2)} · ${t("weekEarnedKid")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
-      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div>${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}</div>`;
+      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div><div class="mood-row"><span class="mood-label">${t("moodTitle")}</span><span class="mood-btns">${MOODS.map(m => `<button type="button" class="mood-btn${(moodLog[dateStr] || {})[c.key] === m ? " is-on" : ""}" data-mood="${c.key}|${m}" aria-label="${t("moodTitle")} ${m}">${m}</button>`).join("")}</span></div>${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}</div>`;
   }).join("");
+
+  // 부모 패널: 아이들 기분 최근 7일
+  const mh = $("#mood-history");
+  if (mh) {
+    const days = [];
+    const d0 = new Date(dateStr + "T12:00:00");
+    for (let i = 0; i < 7; i++) { const d = new Date(d0); d.setDate(d.getDate() - i); days.push(dateToStr(d)); }
+    mh.innerHTML = CHILDREN.map(c => {
+      const cells = days.map(ds => `<span class="mood-day"><span class="mood-day-date">${ds.slice(5).replace("-", "/")}</span><span class="mood-day-emoji">${(moodLog[ds] || {})[c.key] || "·"}</span></span>`).join("");
+      return `<div class="mood-hist-row"><span class="mood-hist-name">${childName(c.key)}</span>${cells}</div>`;
+    }).join("") + CHILDREN.map(c => {
+      const evs = moodEvents.filter(e => e.d === dateStr && e.c === c.key);
+      if (!evs.length) return "";
+      return `<div class="mood-trail"><span class="mood-hist-name">${childName(c.key)}</span><span class="mood-trail-label">${t("moodTodayTrail")}</span><span class="mood-trail-flow">${evs.map(e => `${e.m} ${e.t}`).join(" → ")}</span></div>`;
+    }).join("");
+  }
 
   // 오늘 항목 편집·삭제는 부모 모드에서 시각과 무관하게 언제든 가능합니다.
   const canEditToday = parentUnlocked;
 
   // 전부 완료 축하: 그 아이의 오늘 항목이 있고 전부 done(승인까지 끝난 상태)이면 배지 + 연속 기록을 답니다.
+  // 축하 오버레이+소리는 아이가 마지막 항목을 체크한 순간(전부 pending/done)에 냅니다.
+  // 유점 항목은 체크해도 pending이라, done 기준이면 부모 승인(최대 이틀 뒤 자동 승인)까지 축하가 미뤄집니다.
   const celebrate = {};
+  const allChecked = {};
   for (const c of CHILDREN) {
     const items = tasks.filter(x => x.child === c.key);
+    allChecked[c.key] = items.length > 0 && items.every(x => x.status === "pending" || x.status === "done");
     if (items.length && items.every(x => x.status === "done")) {
       celebrate[c.key] = await computeStreak(c.key, dateStr);
     }
@@ -2555,13 +2582,13 @@ async function renderAll() {
     return `<div class="kid-col">${badge}${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
 
-  // 전부 완료가 되는 순간에만 축하 오버레이+소리를 냅니다 (페이지 첫 로드에서는 내지 않음).
+  // 아이가 오늘 항목을 전부 체크하는 순간에만 축하 오버레이+소리를 냅니다 (페이지 첫 로드에서는 내지 않음).
   if (celebrateArmed) {
     for (const c of CHILDREN) {
-      if (celebrate[c.key] && !prevAllDone[c.key]) { showCelebration(c); break; }
+      if (allChecked[c.key] && !prevAllDone[c.key]) { showCelebration(c); break; }
     }
   }
-  for (const c of CHILDREN) prevAllDone[c.key] = !!celebrate[c.key];
+  for (const c of CHILDREN) prevAllDone[c.key] = !!allChecked[c.key];
   celebrateArmed = true;
 
   syncParentBtn();
@@ -2652,6 +2679,7 @@ async function renderAll() {
 
   bindTimerButtons(document);
   document.querySelectorAll("[data-check]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.check))));
+  document.querySelectorAll("[data-mood]").forEach(el => el.addEventListener("click", () => onMoodTap(el.dataset.mood)));
   document.querySelectorAll("[data-approve]").forEach(el => el.addEventListener("click", () => onApprove(Number(el.dataset.approve))));
   document.querySelectorAll("[data-reject]").forEach(el => el.addEventListener("click", () => onReject(Number(el.dataset.reject))));
   document.querySelectorAll("[data-payout]").forEach(el => el.addEventListener("click", () => onPayout(el.dataset.payout)));
@@ -2853,6 +2881,91 @@ function showCelebration(child) {
   playCelebrateChime();
   if (celebrateTimer) clearTimeout(celebrateTimer);
   celebrateTimer = setTimeout(() => { el.hidden = true; }, 5200);
+}
+
+/* ---------- 아이들 기분 체크인 ----------
+   아이가 자기 지갑에서 오늘 기분 이모지를 고릅니다 (PIN 없이, 한마디 쓰기와 같은 아이 입력).
+   저장은 app_settings의 mood_log 한 키에 날짜별 JSON으로 쌓고 최근 7일만 유지합니다. */
+const MOODS = ["😄", "😊", "😐", "😢", "😡"];
+let moodLog = {};
+let moodEvents = [];
+async function onMoodTap(spec) {
+  const [child, mood] = String(spec || "").split("|");
+  if (!CHILDREN.some(c => c.key === child) || !MOODS.includes(mood)) return;
+  const { dateStr } = todayInfo();
+  if (!moodLog[dateStr]) moodLog[dateStr] = {};
+  moodLog[dateStr][child] = mood;
+  // 하루 안 변화 이력: 바뀔 때마다 시각과 함께 쌓되, 장난으로 빠르게 바꾸는 건 걸러냅니다 (사용자 결정 2026-12-19).
+  // 같은 기분 연속 탭은 건너뛰고, 마지막 기록 후 1분이 안 됐으면 그 기록을 새 기분으로 교체합니다 (고르는 중으로 간주).
+  const now = new Date();
+  const nowMs = now.getTime();
+  const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  let lastIdx = -1;
+  for (let i = moodEvents.length - 1; i >= 0; i--) { if (moodEvents[i].d === dateStr && moodEvents[i].c === child) { lastIdx = i; break; } }
+  if (lastIdx < 0) {
+    moodEvents.push({ d: dateStr, c: child, m: mood, t: hhmm, ts: nowMs });
+  } else if (moodEvents[lastIdx].m !== mood) {
+    const last = moodEvents[lastIdx];
+    if (last.ts && nowMs - last.ts < 60000) moodEvents[lastIdx] = { ...last, m: mood, t: hhmm, ts: nowMs };
+    else moodEvents.push({ d: dateStr, c: child, m: mood, t: hhmm, ts: nowMs });
+  }
+  // 교체 결과 앞 기록과 기분이 같아졌으면 뒤 기록을 지워 흐름이 겹치지 않게 합니다.
+  const mine = moodEvents.map((e, i) => [e, i]).filter(([e]) => e.d === dateStr && e.c === child);
+  const drop = new Set();
+  for (let i = 1; i < mine.length; i++) if (mine[i][0].m === mine[i - 1][0].m) drop.add(mine[i][1]);
+  if (drop.size) moodEvents = moodEvents.filter((_, i) => !drop.has(i));
+  // 보관 기간 7일 (사용자 결정 2026-12-19): 오늘 포함 최근 7일만 남깁니다.
+  const d = new Date(dateStr + "T12:00:00"); d.setDate(d.getDate() - 6);
+  const cut = dateToStr(d);
+  for (const k of Object.keys(moodLog)) if (k < cut) delete moodLog[k];
+  moodEvents = moodEvents.filter(e => e.d >= cut);
+  try { await store.setSetting("mood_log", JSON.stringify(moodLog)); } catch { /* 저장 실패해도 다음 렌더에서 다시 읽음 */ }
+  try { await store.setSetting("mood_events", JSON.stringify(moodEvents)); } catch { /* 같은 처리 */ }
+  renderAll();
+}
+
+/* 음성 문장을 일정으로 나누기: 날짜 표현(오늘/내일/모레/N월 N일/요일)과 시간 표현(오전·오후 N시 [반|N분])을
+   뽑아내고 나머지를 제목으로 남깁니다. 못 찾은 날짜는 오늘, 시간은 종일로 둡니다. */
+function parseVoiceEvent(text) {
+  const { dateStr } = todayInfo();
+  const base = new Date(dateStr + "T12:00:00");
+  const shift = n => { const d = new Date(base); d.setDate(d.getDate() + n); return dateToStr(d); };
+  let rest = " " + String(text || "").replace(/\s+/g, " ").trim() + " ";
+  let target = dateStr;
+  const md = rest.match(/(\d{1,2})월\s*(\d{1,2})일/);
+  if (rest.includes("내일")) { target = shift(1); rest = rest.replace(/내일/g, " "); }
+  else if (rest.includes("모레")) { target = shift(2); rest = rest.replace(/모레/g, " "); }
+  else if (md) {
+    const y = base.getFullYear();
+    let d = new Date(y, Number(md[1]) - 1, Number(md[2]));
+    if (dateToStr(d) < dateStr) d = new Date(y + 1, Number(md[1]) - 1, Number(md[2]));
+    target = dateToStr(d);
+    rest = rest.replace(md[0], " ");
+  } else {
+    const wd = rest.match(/(월|화|수|목|금|토|일)요일/);
+    if (wd) {
+      const map = { "일": 0, "월": 1, "화": 2, "수": 3, "목": 4, "금": 5, "토": 6 };
+      let add = (map[wd[1]] - base.getDay() + 7) % 7;
+      if (rest.includes("다음 주") || rest.includes("다음주")) add += 7;
+      target = shift(add);
+      rest = rest.replace(/다음\s*주/g, " ").replace(wd[0], " ");
+    }
+  }
+  let timeLabel = "";
+  const tm = rest.match(/(오전|오후|아침|저녁|밤)?\s*(\d{1,2})시\s*(반|\d{1,2}분)?/);
+  if (tm) {
+    let h = Number(tm[2]);
+    const min = tm[3] === "반" ? 30 : tm[3] ? Number(tm[3].replace("분", "")) : 0;
+    let ap = (tm[1] === "오전" || tm[1] === "아침") ? "AM" : tm[1] ? "PM" : "";
+    if (ap === "PM" && h < 12) h += 12;
+    if (ap === "AM" && h === 12) h = 0;
+    if (!ap) ap = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    timeLabel = `${h12}:${String(min).padStart(2, "0")} ${ap}`;
+    rest = rest.replace(tm[0], " ");
+  }
+  if (rest.includes("오늘")) rest = rest.replace(/오늘/g, " ");
+  return { dateStr: target, title: rest.replace(/\s+/g, " ").trim(), timeLabel };
 }
 
 function startPracticeTimer(id) {
@@ -3280,6 +3393,48 @@ function bindUI() {
   });
 
   // 오늘 일정 관리: 부모 모드에서 오늘 일정을 직접 추가
+  /* ---------- 음성으로 일정 추가 (7번 기능의 음성 입력 부분, 사용자 선택 2026-12-19) ----------
+     부모 패널 일정 폼의 마이크 버튼 → 브라우저 음성 인식(ko-KR/en-US) → 날짜·시간·제목으로 나눠
+     확인 상자를 띄우고, "이대로 추가"를 눌러야만 저장됩니다. 인식은 기기 브라우저가 처리합니다. */
+  let voiceParsed = null;
+  const voiceBtn = $("#voice-event-btn");
+  if (voiceBtn) voiceBtn.addEventListener("click", () => {
+    if (!parentUnlocked) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { flash($("#dayevent-msg"), t("voiceUnsupported")); return; }
+    const rec = new SR();
+    rec.lang = lang === "ko" ? "ko-KR" : "en-US";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    flash($("#dayevent-msg"), t("voiceListening"));
+    rec.onresult = e => {
+      const text = (e.results[0][0].transcript || "").trim();
+      if (!text) { flash($("#dayevent-msg"), t("voiceFailed")); return; }
+      voiceParsed = parseVoiceEvent(text);
+      if (!voiceParsed.title) voiceParsed.title = text;
+      $("#voice-heard-text").textContent = text;
+      const d = new Date(voiceParsed.dateStr + "T12:00:00");
+      const dateLabel = lang === "ko"
+        ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일`
+        : d.toLocaleDateString("en-US", { month: "short", day: "numeric", weekday: "short" });
+      $("#voice-parsed-text").textContent = `📅 ${dateLabel} · 🕒 ${voiceParsed.timeLabel || t("voiceAllDay")} · ${voiceParsed.title}`;
+      $("#voice-confirm").hidden = false;
+    };
+    rec.onerror = () => flash($("#dayevent-msg"), t("voiceFailed"));
+    try { rec.start(); } catch { flash($("#dayevent-msg"), t("voiceFailed")); }
+  });
+  const voiceSave = $("#voice-save"), voiceCancel = $("#voice-cancel");
+  if (voiceSave) voiceSave.addEventListener("click", async () => {
+    if (!voiceParsed) return;
+    try { await store.addDayEvent(voiceParsed.dateStr, voiceParsed.title, voiceParsed.timeLabel); }
+    catch { flash($("#dayevent-msg"), t("saveFailed")); return; }
+    voiceParsed = null;
+    $("#voice-confirm").hidden = true;
+    await renderAll();
+    flash($("#dayevent-msg"), t("dayEventAdded"));
+  });
+  if (voiceCancel) voiceCancel.addEventListener("click", () => { voiceParsed = null; $("#voice-confirm").hidden = true; });
+
   const dayEventForm = $("#dayevent-form");
   if (dayEventForm) dayEventForm.addEventListener("submit", async e => {
     e.preventDefault();

@@ -244,6 +244,32 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   box-shadow: var(--shadow);
   display: flex; align-items: stretch; gap: 14px;
 }
+/* 아이들 기분 체크인: 지갑 안 사진 바로 왼쪽 블록 (이모지 5개 중 오늘 기분 선택) */
+.mood-row { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-left: auto; align-self: center; flex: none; }
+.mood-btns { display: flex; align-items: center; gap: 5px; }
+.mood-label { font-size: 0.78rem; font-weight: 800; color: #92400e; }
+.wallet-ian .mood-label { color: #0f766e; }
+.wallet-ian .mood-btn.is-on { border-color: #0d9488; }
+.mood-btn { font-size: 1.25rem; line-height: 1; width: 37px; height: 37px; padding: 0; cursor: pointer;
+  background: rgba(255, 255, 255, .45); border: 2px solid transparent; border-radius: 50%; }
+.mood-btn.is-on { border-color: #d97706; background: #fff7d6; transform: scale(1.14); }
+/* 부모 패널 기분 기록 */
+.mood-hist-row { display: flex; align-items: flex-end; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+.mood-hist-name { font-weight: 800; min-width: 46px; padding-bottom: 4px; }
+.mood-day { display: flex; flex-direction: column; align-items: center; min-width: 38px; }
+.mood-day-date { font-size: 0.66rem; color: var(--muted); }
+.mood-day-emoji { font-size: 1.15rem; line-height: 1.25; }
+.mood-trail { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; flex-wrap: wrap; font-size: 0.9rem; }
+.mood-trail .mood-hist-name { padding-bottom: 0; }
+.mood-trail-label { color: var(--muted); font-weight: 700; font-size: 0.78rem; }
+.mood-trail-flow { font-weight: 600; }
+
+/* 음성 일정 추가 확인 상자 */
+.voice-confirm { border: 2px solid var(--accent2); background: var(--surface); border-radius: 14px; padding: 12px 14px; margin: 8px 0 14px; }
+.voice-heard { font-size: 0.85rem; color: var(--muted); margin: 0 0 4px; }
+.voice-parsed { font-size: 1.05rem; font-weight: 800; margin: 0 0 10px; }
+.voice-actions { display: flex; gap: 8px; }
+
 /* 이름 블록: 바 왼쪽에서 두 줄 높이를 다 차지하는 큰 글씨 (이름은 여기서만 보입니다) */
 .wallet-name {
   flex: none; display: flex; align-items: center; gap: 6px;
@@ -583,7 +609,8 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
     /* 상단 행은 4열 기준: 날씨(1) + 오늘 일정(1) + 부모님 말씀(1) + 메뉴(1). 할 일 타일이 나머지 높이를 전부 차지 */
     /* 섹션 넓이는 똑같이 나누지 않고 내용량 기준 효율적으로: 날씨는 예보 5칸이 안 잘릴 만큼, 일정은 항목이 짧아 좁게, 메뉴는 여유 있게 (2026-12-18) */
     grid-template-columns: 1fr 0.82fr 1fr 1.18fr;
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    /* 첫째 줄:둘째 줄 = 25:75 (사용자 결정 2026-12-19). 첫 행을 그리드 높이의 25%로 고정하고 할 일 타일이 나머지를 차지합니다 */
+    grid-template-rows: 25% auto auto minmax(0, 1fr);
   }
   /* 상단 4타일은 행까지 명시합니다 (DOM 순서가 날씨·일정·메뉴·부모님이라 자동 배치 커서에 밀리지 않게) */
   .tile-weather { grid-column: 1 / 2; grid-row: 1; }
@@ -660,6 +687,9 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 /* ---------- 모바일 (아이폰 세로): 1열, 가로 스크롤 없음, 터치 영역 확보. 페이지 스크롤은 허용 ---------- */
 @media (max-width: 759px) {
   body { padding: 10px; overflow-x: hidden; }
+  /* 폰: 지갑이 좁아 기분 줄은 사진 왼쪽이 아니라 아래 줄로 감아 내립니다 */
+  .wallet { flex-wrap: wrap; }
+  .mood-row { margin-left: 0; flex-direction: row; width: 100%; justify-content: flex-start; }
   /* 폰 세로 순서: 상단 타일(날씨·일정·부모님 말씀) 다음에 메뉴 → 장보기 → 준비물 → 오늘 할 일 순으로 쌓습니다 */
   .tile-weather { order: 1; }
   .tile-schedule { order: 2; }

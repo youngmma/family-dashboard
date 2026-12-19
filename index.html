@@ -219,8 +219,17 @@
     <input id="dayevent-time" type="text" autocomplete="off" maxlength="30"
            data-i18n-ph="dayEventTimePh" placeholder="시간 (예: 6:15-7:15 PM)">
     <button class="btn btn-primary" type="submit" data-i18n="post">올리기</button>
+    <button class="btn" type="button" id="voice-event-btn">🎤 <span data-i18n="voiceAdd">음성으로 추가</span></button>
   </form>
   <p id="dayevent-msg" class="input-msg" role="status"></p>
+  <div id="voice-confirm" class="voice-confirm" hidden>
+    <p class="voice-heard"><span data-i18n="voiceHeard">들은 말</span>: <span id="voice-heard-text"></span></p>
+    <p class="voice-parsed" id="voice-parsed-text"></p>
+    <div class="voice-actions">
+      <button class="btn btn-primary" type="button" id="voice-save" data-i18n="voiceSave">이대로 추가</button>
+      <button class="btn" type="button" id="voice-cancel" data-i18n="cancel">취소</button>
+    </div>
+  </div>
   <p class="section-desc" data-i18n="descDadArrival">아빠가 오늘 몇 시쯤 도착하는지 적는 곳이에요. 보드의 오늘 일정 맨 아래에 크게 보여요. 매일 그날 것만 따로 정해요.</p>
   <form id="dadarrival-form" class="input-form">
     <label class="dadarrival-label" for="dadarrival-time">🚗 <span data-i18n="dadArrival">아빠 도착</span></label>
@@ -263,6 +272,10 @@
   <h3>🗂️ <span data-i18n="historyTitle">최근 지급 기록</span></h3>
   <p class="section-desc" data-i18n="descHistory">현금으로 바꿔준 기록이에요.</p>
   <ul id="payout-history" class="plain-list"></ul>
+
+  <h3>💛 <span data-i18n="moodParentTitle">아이들 기분</span></h3>
+  <p class="section-desc" data-i18n="descMood">아이들이 자기 지갑에서 고른 오늘 기분과 최근 7일 기록이에요.</p>
+  <div id="mood-history"></div>
 
   <h3>🎛️ <span data-i18n="adjTitle">부모 조정</span></h3>
   <p class="section-desc" data-i18n="descAdj">보너스를 주거나 잘못 쌓인 포인트를 바로잡는 곳이에요. 사유를 적으면 아이 화면에도 그대로 보여요.</p>
