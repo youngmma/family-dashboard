@@ -76,8 +76,8 @@ body {
 }
 .tile-parents[hidden] { display: none; }
 .tile-parents h2 { margin: 0; flex: none; font-size: 1rem; }
-.parents-lines { display: flex; flex-wrap: wrap; gap: 4px 22px; min-width: 0; }
-.parent-line { margin: 0; font-size: 0.9rem; font-weight: 600; min-width: 0; line-height: 1.35; min-height: 26px; display: flex; align-items: center; }
+.parents-lines { display: block; min-width: 0; }
+.parent-line { margin: 0 0 4px; font-size: 0.9rem; font-weight: 600; min-width: 0; line-height: 1.35; min-height: 26px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .parent-who { color: #db2777; font-weight: 800; margin-right: 6px; }
 /* 부모 패널의 현재 코멘트 목록 */
 .note-current-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 0.84rem; }
@@ -606,8 +606,8 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   /* 첫 행 타일은 화면 높이의 27%를 넘지 않게 (기기 글자 확대에도 할 일 타일 보호) */
   .tile-weather, .tile-schedule, .tile-menu, .tile-parents { max-height: 27dvh; }
   /* 부모님 말씀 타일: 부모 말·쓰기 버튼은 고정하고, 아이 말이 길면 아이 말 영역 안에서만 스크롤 */
-  .tile-parents .parents-lines { flex: none; }
-  .tile-parents .kid-lines { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .tile-parents .parents-lines { flex: 0 1 auto; min-height: 0; overflow: hidden; }
+  .tile-parents .kid-lines { flex: none; min-height: 0; }
   .tile-parents .kid-write-row { flex: none; }
   .tile-menu .summary-list, .tile-menu .empty { flex: none; }
   /* 리스트 섹션: 항목이 길면 섹션 안에서만 세로 스크롤 (한 화면 고정 유지) */
@@ -635,8 +635,6 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   .wallets { gap: 10px; margin-bottom: 5px; }
   .wallet { padding: 5px 14px; }
   .wallet-photo { width: 54px; height: 54px; }
-  /* 부모님 말씀은 최대 네 줄까지 표시하고 입력도 80자로 맞춰, 쓴 글이 잘려 안 보이는 일이 없게 (2026-12-18) */
-  .parent-line { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .day-events-list li { padding: 2px 0; }
   .wallet-name { font-size: 1.4rem; }
   .kids { gap: 10px; }

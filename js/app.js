@@ -2071,7 +2071,11 @@ function setupListPeek() {
   function openPeek(tile) {
     if (openTile && openTile !== tile) closePeek(openTile);
     const from = tile.getBoundingClientRect();
-    const to = tasks.getBoundingClientRect();
+    const r = tasks.getBoundingClientRect();
+    // 펼친 패널은 화면 전체가 아니라 상단 한 섹션 넓이만, 오른쪽 탭 자리에 붙여 엽니다 (2026-12-19)
+    const sec = document.querySelector(".tile-weather");
+    const w = sec ? sec.getBoundingClientRect().width : Math.round(r.width / 4);
+    const to = { left: r.right - w, top: r.top, width: w, height: r.height };
     tile.classList.add("peek-open");
     Object.assign(tile.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
     requestAnimationFrame(() => Object.assign(tile.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" }));
@@ -2252,7 +2256,6 @@ async function renderAll() {
   const menuList = $("#menu-list");
   menuList.dataset.count = menus.length;
   menuList.innerHTML = menus.map(m => `<li class="menu-row"><span class="menu-photo" data-menu-photo="${m.id}"><span class="menu-photo-ph" aria-hidden="true">🍽️</span></span><span class="menu-name">${escapeHtml(m.text)}</span>${parentUnlocked ? `<button class="btn btn-small" data-del-menu="${m.id}" title="삭제">✕</button>` : ""}</li>`).join("");
-  $("#menu-empty").hidden = menus.length > 0;
   fillMenuPhotos(menus);
 
   // 부모 패널의 메뉴 관리 목록 (삭제하면 아래 renderAll 재호출로 보드 타일에도 즉시 반영됩니다)
