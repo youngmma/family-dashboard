@@ -1677,26 +1677,6 @@ function setMenuPhotoImg(slot, photo) {
 /* ---------- 내일 미리보기 (16:00부터 자정까지, 할 일 타일 안 한 줄) ----------
    내일 요일의 일과표(weekday_schedules) 항목 수를 아이별로 짧게 요약합니다.
    표시 조건은 저녁 모드(18:00)와 별개로 16:00부터입니다. */
-function isTomorrowPreviewTime(nowET) { return nowET.getHours() >= 16; }
-async function renderTomorrowPreview() {
-  const el = document.querySelector("#tomorrow-preview");
-  if (!el || !store) return;
-  if (!isTomorrowPreviewTime(nowInTZ(CFG.TIMEZONE))) { el.hidden = true; el.textContent = ""; return; }
-  try {
-    const now = nowInTZ(CFG.TIMEZONE);
-    const tm = new Date(now);
-    tm.setDate(tm.getDate() + 1);
-    const rows = await store.getSchedules(weekdayMon1(tm));
-    const counts = {};
-    for (const c of CHILDREN) counts[c.key] = rows.filter(r => r.child === c.key).length;
-    const total = CHILDREN.reduce((s, c) => s + counts[c.key], 0);
-    el.textContent = !total
-      ? "🌙 " + t("tmrwNone")
-      : "🌙 " + t("tmrwTitle") + ": " + CHILDREN.map(c => `${childName(c.key)} ${counts[c.key]}${t("tmrwUnit")}`).join(" · ");
-    el.hidden = false;
-  } catch { el.hidden = true; }
-}
-
 /* ---------- 전부 완료 연속 기록 (streak) ----------
    오늘 포함, tasks 기록이 있는 날만 거슬러 세는 연속 전부 완료 일수입니다.
    기록이 없는 날(주말 등 자동 생성이 없는 날)은 건너뛰고,
@@ -1726,7 +1706,16 @@ function renderDayEvents(events) {
   const arrBox = $("#day-arrival");
   const arrTime = $("#day-arrival-time");
   if (!list) return;
-  const arrival = Array.isArray(events) ? findArrival(events) : null;
+  let arrival = Array.isArray(events) ? findArrival(events) : null;
+  // 도착 시각이 지나고 30분이 더 지나면 도착 표시는 자동으로 리셋됩니다 (사용자 지시 2026-12-18).
+  if (arrival && arrival.start_label) {
+    const mm = String(arrival.start_label).match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+    if (mm) {
+      let hh = Number(mm[1]) % 12; if (/pm/i.test(mm[3])) hh += 12;
+      const now = nowInTZ(CFG.TIMEZONE);
+      if (now.getHours() * 60 + now.getMinutes() > hh * 60 + Number(mm[2]) + 30) arrival = null;
+    }
+  }
   const normal = Array.isArray(events) ? events.filter(e => e.title !== ARRIVAL_TITLE) : [];
   if (arrBox) {
     arrBox.hidden = !arrival;
@@ -2161,17 +2150,14 @@ const KID_MSG_SHOW = 4;
 function renderKidMessages(msgs) {
   const lines = $("#kid-lines");
   if (lines) {
-    // 아이별로 한 개씩만 있으므로, 표시는 예린 → 예준 고정 순서로 정렬합니다.
-    const order = Object.fromEntries(CHILDREN.map((c, i) => [c.key, i]));
-    const shown = Array.isArray(msgs) ? [...msgs].sort((a, b) => (order[a.author] ?? 9) - (order[b.author] ?? 9)).slice(0, KID_MSG_SHOW) : [];
-    lines.innerHTML = msgs === null ? "" : shown.map(m => `<p class="kid-line"><span class="kid-who kid-who-${m.author}">${escapeHtml(childName(m.author))}</span><span class="kid-text">${escapeHtml(m.text)}</span><button type="button" class="kid-del" data-del-kidmsg="${m.id}" title="삭제" aria-label="삭제">✕</button></p>`).join("");
-    lines.querySelectorAll("[data-del-kidmsg]").forEach(el => el.addEventListener("click", async () => {
-      if (!writeAllowed()) { flash($("#task-msg"), t("needUnlock")); return; }
-      const msg = (msgs || []).find(m => m.id === Number(el.dataset.delKidmsg));
-      if (!(await askDeleteConfirm(msg ? msg.text : ""))) return; // 확인 창에서 Yes를 눌렀을 때만 삭제
-      try { await store.deleteKidMessage(Number(el.dataset.delKidmsg)); } catch { /* 실패해도 아래 재렌더로 상태 확인 */ }
-      renderAll();
-    }));
+    // 보드에서는 지우기 버튼을 두지 않습니다 (사용자 지시 2026-12-18: × 제거, 삭제는 부모 패널에서만).
+    // 아이별로 최신 한 개만 있고, 글이 없는 아이도 이름 줄을 빈칸으로 항상 표시합니다.
+    const byAuthor = {};
+    if (Array.isArray(msgs)) for (const m of msgs) { if (!byAuthor[m.author]) byAuthor[m.author] = m; }
+    lines.innerHTML = msgs === null ? "" : CHILDREN.map(c => {
+      const m = byAuthor[c.key];
+      return `<p class="kid-line"><span class="kid-who kid-who-${c.key}">${escapeHtml(childName(c.key))}</span><span class="kid-text">${m ? escapeHtml(m.text) : ""}</span></p>`;
+    }).join("");
   }
   // 부모 패널의 부모님 말씀 관리 아래: 아이 말 목록 + 삭제 (부모도 지울 수 있게)
   const cur = $("#kidmsg-current");
@@ -2419,7 +2405,6 @@ async function renderAll() {
 
   await renderBalance(tasks, weekday, dateStr);
   renderEventRecs(dayEvents, tasks, dateStr);
-  await renderTomorrowPreview();
   await renderSchedMgmt();
 
   bindTimerButtons(document);

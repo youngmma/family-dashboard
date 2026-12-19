@@ -449,10 +449,10 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 .footer { display: flex; align-items: center; gap: 10px; color: #7c8aa5; padding: 22px 0 8px; font-size: 0.675rem; }
 /* 푸터 왼쪽 라이브 시계. 푸터 줄 안에서만 처리해 아래 섹션 높이에 영향이 없습니다 */
 .board-clock { flex: 1; text-align: left; font-size: 0.84rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #51617d; }
-.footer-brand { flex: none; }
+.footer-brand { flex: none; font-weight: 700; }
 .footer-spacer { flex: 1; }
 /* 기념일 카운터: 푸터 오른쪽 빈 공간(footer-spacer 자리)에 얇게 얹습니다. 푸터 높이·위치는 그대로 */
-.anniv-line { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 0.72rem; }
+.anniv-line { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 0.6rem; }
 
 .parent-exit { width: 100%; margin-top: 20px; font-size: 0.8626rem; }
 /* 패널 상단 고정 헤더: 스크롤 없이 바로 나갈 수 있게 */
@@ -553,7 +553,6 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   body:has(#parent-panel:not([hidden])) .tile-tasks #kids .kid-col:nth-child(1) { order: 2; }
   body:has(#parent-panel:not([hidden])) .tile-tasks .wallet-ian { order: 3; }
   body:has(#parent-panel:not([hidden])) .tile-tasks #kids .kid-col:nth-child(2) { order: 4; }
-  body:has(#parent-panel:not([hidden])) .tile-tasks #tomorrow-preview { order: 5; }
   body:has(#parent-panel:not([hidden])) .tile-tasks #task-msg { order: 6; }
   /* 짧은 화면에서 열 높이가 0으로 붕괴해 버튼이 지갑 아래에 깔리지 않게 최소 높이를 보장합니다 */
   body:has(#parent-panel:not([hidden])) .tile-tasks .kid-col { flex: 1 1 0; min-height: 96px; }
@@ -571,8 +570,8 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   .grid {
     flex: 1 1 auto; min-height: 0; gap: 6px; margin-top: 6px;
     /* 상단 행은 4열 기준: 날씨(1) + 오늘 일정(1) + 부모님 말씀(1) + 메뉴(1). 할 일 타일이 나머지 높이를 전부 차지 */
-    /* 오른쪽 기둥(메뉴·장보기·준비물)을 좁혀 오늘 할일을 최대한 넓게 */
-    grid-template-columns: repeat(3, 1fr) 0.7fr;
+    /* 섹션 넓이는 내용에 맞게: 날씨는 좁게, 메뉴는 잘리지 않게 넓게 (2026-12-18) */
+    grid-template-columns: 0.82fr 1fr 1.02fr 1.16fr;
     grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   /* 상단 4타일은 행까지 명시합니다 (DOM 순서가 날씨·일정·메뉴·부모님이라 자동 배치 커서에 밀리지 않게) */
@@ -952,9 +951,8 @@ html.evening .edit-form { background: #2f2a16; }
     align-items: center; justify-content: center; cursor: pointer;
     touch-action: none; -webkit-touch-callout: none; user-select: none;
     border-radius: 12px 0 0 12px; box-shadow: -4px 4px 14px rgba(20, 24, 40, 0.12);
+    border-top: none; border-left: 6px solid var(--tile-accent, var(--accent));
   }
-  body:not(:has(#parent-panel:not([hidden]))) .tile-shopping { background: #ffe9ec; }
-  body:not(:has(#parent-panel:not([hidden]))) .tile-prep { background: #e8f3ff; }
   body:not(:has(#parent-panel:not([hidden]))) .tile-shopping > h2,
   body:not(:has(#parent-panel:not([hidden]))) .tile-prep > h2 { writing-mode: vertical-rl; font-size: 0.92rem; white-space: nowrap; }
   body:not(:has(#parent-panel:not([hidden]))) .tile-shopping .list-groups,
