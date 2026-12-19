@@ -2046,6 +2046,23 @@ function renderListItems(items) {
   }
 }
 
+/* 세로 탭 위치: 오늘 할일 타일의 오른쪽 테두리에 붙이고 높이를 타일의 절반씩 나눠 가집니다 */
+function placeRails() {
+  const tasks = document.querySelector(".tile-tasks");
+  if (!tasks) return;
+  const panel = document.querySelector("#parent-panel");
+  const railMode = window.matchMedia("(min-width: 760px)").matches && (!panel || panel.hidden);
+  const r = tasks.getBoundingClientRect();
+  [".tile-shopping", ".tile-prep"].forEach((sel, i) => {
+    const tile = document.querySelector(sel);
+    if (!tile || tile.classList.contains("peek-open")) return;
+    if (!railMode) { tile.style.left = ""; tile.style.top = ""; tile.style.height = ""; return; }
+    tile.style.left = (r.right - 30) + "px";
+    tile.style.top = (i === 0 ? r.top : r.top + r.height / 2) + "px";
+    tile.style.height = (r.height / 2) + "px";
+  });
+}
+
 /* 장보기·준비물 얇은 띠: 누르고 있는 동안만 오늘 할일 위로 펼쳐지는 peek (태블릿 가로, 부모 패널이 닫혔을 때만) */
 function setupListPeek() {
   const tasks = document.querySelector(".tile-tasks");
@@ -2173,7 +2190,11 @@ function syncKidMsgCount() {
   cnt.textContent = t("kidMsgLeft").replace("{n}", Math.max(0, KID_MSG_MAX - inp.value.length));
 }
 
+let railsSettleTimer = null;
 async function renderAll() {
+  placeRails();
+  clearTimeout(railsSettleTimer);
+  railsSettleTimer = setTimeout(placeRails, 350);
   const { dateStr, weekday } = todayInfo();
   const days = lang === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["월", "화", "수", "목", "금", "토", "일"];
   $("#today-line").textContent = `${dateStr} (${days[weekday - 1]})`;
@@ -3059,6 +3080,8 @@ async function boot() {
   applyEveningMode();
   applyDayPalette();
   setupListPeek();
+  placeRails();
+  window.addEventListener("resize", placeRails);
   applyI18n();
   const banner = $("#mode-banner");
   if (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY) {
