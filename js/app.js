@@ -243,12 +243,30 @@ function ensureFullPhotos() {
   }
 }
 
+/* 저장소에 쌓인 전체 사진 목록 (숨김 처리한 사진 제외). 사진 모드에 들어갈 때 한 번만 불러옵니다. */
+let allBucketPhotos = null;
+async function ensureBucketPhotos() {
+  if (allBucketPhotos) return allBucketPhotos;
+  try {
+    let hidden = [];
+    try { const hv = await store.getSetting("hidden_photos"); if (hv) hidden = JSON.parse(hv); } catch { /* 숨김 목록이 없어도 진행 */ }
+    const urls = await store.listBucketPhotos();
+    allBucketPhotos = (urls || []).filter(u => !hidden.some(h => u.endsWith("/" + h)));
+  } catch { allBucketPhotos = []; }
+  return allBucketPhotos;
+}
+
 function slideshowPhotos() {
   try {
     const out = [];
-    // 오늘의 사진(예린·예준·부부·가족 중 있는 것)을 먼저 보여준 뒤, 그날 슬라이드 추가분(slides)을 잇고, 마지막에 내장 사진을 잇습니다.
+    // 오늘의 사진을 먼저 보여준 뒤, 저장된 전체 사진을 무작위로 잇고, 마지막에 내장 사진을 잇습니다 (2026-12-19: 전체 사진 회전으로 변경).
     if (dailyPhotos) for (const k of ["yerin", "ian", "couple", "family"]) { if (dailyPhotos[k]) out.push(dailyPhotos[k]); }
     if (dailyPhotos && Array.isArray(dailyPhotos.slides)) for (const s of dailyPhotos.slides) { if (s && !out.includes(s)) out.push(s); }
+    if (Array.isArray(allBucketPhotos) && allBucketPhotos.length) {
+      const rest = allBucketPhotos.filter(u => !out.includes(u));
+      for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = rest[i]; rest[i] = rest[j]; rest[j] = tmp; }
+      for (const u of rest) out.push(u);
+    }
     const all = slideshowAlbum();
     const a = Array.isArray(all.yerin) ? all.yerin : [];
     const b = Array.isArray(all.ian) ? all.ian : [];
@@ -297,10 +315,12 @@ function renderSsCaption() {
   cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${versePart}</div>`;
 }
 
-function enterSlideshow() {
+async function enterSlideshow() {
   if (ssActive || document.hidden) return;
   if (parentUiOpen()) { resetIdleTimer(); return; } // 부모 모드 중에는 넘어가지 않고 타이머만 다시 겁니다
   if (typeof anyTimerRunning === "function" && anyTimerRunning()) { resetIdleTimer(); return; } // 연습 타이머가 도는 중에는 사진을 덮지 않습니다
+  await ensureBucketPhotos(); // 저장된 전체 사진 목록을 먼저 확보합니다
+  if (ssActive || document.hidden || parentUiOpen()) { resetIdleTimer(); return; }
   ssPhotos = slideshowPhotos();
   const el = document.querySelector("#slideshow");
   if (!ssPhotos.length || !el) { resetIdleTimer(); return; }
@@ -913,6 +933,7 @@ class DemoStore {
   async deleteListItem(id) { this.data.listItems = this.data.listItems.filter(i => i.id !== id); this.save(); }
   // 앱 설정 (데모): 찬송 플레이리스트 같은 기기 공통 설정
   async getSetting(key) { return (this.data.settings || {})[key] ?? null; }
+  async listBucketPhotos() { return []; }
   async setSetting(key, value) { if (!this.data.settings) this.data.settings = {}; this.data.settings[key] = value; this.save(); }
   // 아이들 한마디 (데모): 최신순(id 내림차순)으로 반환
   async getKidMessages() { return [...this.data.kidMessages].sort((a, b) => b.id - a.id); }
@@ -1159,6 +1180,20 @@ class SupaStore {
   async getSetting(key) {
     const rows = await this.req(`app_settings?key=eq.${encodeURIComponent(key)}&select=value`);
     return rows && rows[0] ? rows[0].value : null;
+  }
+  /* 사진 저장소(photos 버킷) 전체 파일의 공개 URL 목록: 스크린세이버가 오늘분만이 아니라 저장된 전체 사진을 돌리기 위함 */
+  async listBucketPhotos() {
+    const origin = this.base.replace(/\/rest\/v1\/$/, "");
+    const res = await fetch(origin + "/storage/v1/object/list/photos", {
+      method: "POST",
+      headers: { apikey: this.key, Authorization: "Bearer " + this.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ prefix: "", limit: 1000, offset: 0, sortBy: { column: "name", order: "asc" } }),
+    });
+    if (!res.ok) throw new Error("storage list " + res.status);
+    const rows = await res.json();
+    return (Array.isArray(rows) ? rows : [])
+      .filter(r => r && r.id && /\.(webp|jpe?g|png)$/i.test(r.name || ""))
+      .map(r => origin + "/storage/v1/object/public/photos/" + r.name);
   }
   async setSetting(key, value) {
     await this.req("app_settings?on_conflict=key", { method: "POST", headers: { Prefer: "return=minimal,resolution=merge-duplicates" }, body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }) });
@@ -1977,6 +2012,18 @@ function renderEventRecs(events, tasks, dateStr) {
 
 /* 부모님 말씀: 보드 섹션(작성자별 최신 1개씩)과 부모 패널의 현재 코멘트 목록을 함께 그립니다.
    notes가 null이면 조회 실패(테이블 없음 등) → 보드 섹션은 숨기고 패널에만 안내를 남깁니다. */
+/* 부모 말은 다음 줄로 넘기지 않습니다: 한 줄에 다 들어가도록 글자 크기를 자동으로 줄입니다 (2026-12-19) */
+function fitParentLines() {
+  document.querySelectorAll(".parent-line").forEach(el => {
+    el.style.fontSize = "";
+    const w = el.clientWidth, sw = el.scrollWidth;
+    if (w > 0 && sw > w) {
+      const base = parseFloat(getComputedStyle(el).fontSize) || 14;
+      el.style.fontSize = Math.max(9, Math.floor(base * w / sw)) + "px";
+    }
+  });
+}
+
 function renderParentNotes(notes) {
   const tile = $("#parents-tile");
   const lines = $("#parents-lines");
@@ -1989,6 +2036,7 @@ function renderParentNotes(notes) {
   if (tile && lines) {
     // 타일은 아이들 한마디 쓰기 버튼의 자리이기도 해서, 부모 코멘트가 없어도 숨기지 않습니다 (v42).
     lines.innerHTML = shown.map(a => `<p class="parent-line"><span class="parent-who">${a === "dad" ? t("noteDad") : t("noteMom")}</span>${escapeHtml(latest[a].body)}</p>`).join("");
+    fitParentLines();
     tile.hidden = false;
     if (grid) grid.classList.toggle("has-notes", shown.length > 0);
   }
@@ -2135,10 +2183,11 @@ async function renderSidePanels() {
     try {
       let html = "";
       const evs = (await store.getDayEvents(fmt(tmr))).filter(kidVisibleEvent);
-      html += `<p class="side-sec">${t("sideTmrEvents")}</p>`;
-      html += evs.length
-        ? `<ul class="side-list">${evs.map(e => `<li>${e.start_label ? escapeHtml(e.start_label) + " · " : ""}${escapeHtml(e.title)}</li>`).join("")}</ul>`
-        : `<p class="side-none">${t("tmrNoEvents")}</p>`;
+      // 일정이 없으면 "내일 일정 · 일정 없음" 섹션 자체를 보여주지 않습니다 (2026-12-19)
+      if (evs.length) {
+        html += `<p class="side-sec">${t("sideTmrEvents")}</p>`;
+        html += `<ul class="side-list">${evs.map(e => `<li>${e.start_label ? escapeHtml(e.start_label) + " · " : ""}${escapeHtml(e.title)}</li>`).join("")}</ul>`;
+      }
       const wd = weekdayMon1(new Date(tmr.getUTCFullYear(), tmr.getUTCMonth(), tmr.getUTCDate()));
       const sched = await store.getSchedules(wd);
       for (const c of CHILDREN) {
@@ -3225,7 +3274,7 @@ async function boot() {
   setupListPeek();
   setupSideTabs();
   placeRails();
-  window.addEventListener("resize", placeRails);
+  window.addEventListener("resize", () => { placeRails(); fitParentLines(); });
   applyI18n();
   const banner = $("#mode-banner");
   if (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY) {
