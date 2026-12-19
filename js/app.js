@@ -150,7 +150,7 @@ function renderAnniv() {
     [PARENT_BIRTHDAYS[1].dateStr, "dcMom"],
     [FAMILY_DATES.wedding, "dcWedding"],
   ];
-  el.textContent = "B-day Counter: " + items.map(([ds, k]) => `${daysSinceCount(ds, dateStr).toLocaleString("en-US")} (${t(k)})`).join(", ");
+  el.textContent = items.map(([ds, k]) => `${daysSinceCount(ds, dateStr).toLocaleString("en-US")} (${t(k)})`).join(", ");
 }
 
 /* 푸터 왼쪽 라이브 시계 (기기 현지 시간, 12시간제 + 대문자 AM/PM. 예: "07:01 AM")
@@ -164,6 +164,16 @@ function renderClock() {
   if (el) el.textContent = text;
   const ss = document.querySelector("#ss-clock");
   if (ss) ss.textContent = text;
+  // 날씨 제목 옆 오늘 날짜·요일 (2026-12-19)
+  const wd = document.querySelector("#weather-date");
+  if (wd) {
+    const days = lang === "en"
+      ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+      : ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+    wd.textContent = lang === "en"
+      ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${days[d.getDay()]}`
+      : `${d.getMonth() + 1}월 ${d.getDate()}일 ${days[d.getDay()]}`;
+  }
 }
 
 /* 오늘의 사진 (daily_photos): 자정 임포트가 채우는 그날 사진 한 세트.
@@ -188,7 +198,7 @@ function kidPhotoSrc(key) {
    건드리면 즉시 보드로 돌아오고, 부모 모드(PIN·패널)가 열려 있으면 넘어가지 않습니다.
    테스트용으로 window.FD_SLIDESHOW_IDLE_MS / FD_SLIDESHOW_PHOTO_MS로 시간을 줄일 수 있고,
    실서비스 기본값은 유휴 5분 · 사진당 40초입니다. */
-const SS_IDLE_MS = (typeof window !== "undefined" && window.FD_SLIDESHOW_IDLE_MS) || 5 * 60 * 1000;
+const SS_IDLE_MS = (typeof window !== "undefined" && window.FD_SLIDESHOW_IDLE_MS) || 40 * 60 * 1000; // 40분 무조작 시 사진 모드 (2026-12-19 사용자 결정)
 const SS_PHOTO_MS = (typeof window !== "undefined" && window.FD_SLIDESHOW_PHOTO_MS) || 25000;
 let ssActive = false;
 let ssIdleTimer = null;
@@ -243,35 +253,25 @@ function ensureFullPhotos() {
   }
 }
 
-/* 저장소에 쌓인 전체 사진 목록 (숨김 처리한 사진 제외). 사진 모드에 들어갈 때 한 번만 불러옵니다. */
+/* 사진 모드 사진의 유일한 출처는 사진 저장소(갤러리 페이지와 같은 목록)입니다.
+   뜰 때마다 숨김 목록까지 새로 읽어서, 갤러리에서 지운 사진은 사진 모드에서도 바로 빠집니다 (2026-12-19 사용자 지시). */
 let allBucketPhotos = null;
-async function ensureBucketPhotos() {
-  if (allBucketPhotos) return allBucketPhotos;
+async function ensureBucketPhotos(force) {
+  if (allBucketPhotos && !force) return allBucketPhotos;
   try {
     let hidden = [];
     try { const hv = await store.getSetting("hidden_photos"); if (hv) hidden = JSON.parse(hv); } catch { /* 숨김 목록이 없어도 진행 */ }
     const urls = await store.listBucketPhotos();
     allBucketPhotos = (urls || []).filter(u => !hidden.some(h => u.endsWith("/" + h)));
-  } catch { allBucketPhotos = []; }
+  } catch { if (!allBucketPhotos) allBucketPhotos = []; }
   return allBucketPhotos;
 }
 
 function slideshowPhotos() {
   try {
-    const out = [];
-    // 오늘의 사진을 먼저 보여준 뒤, 저장된 전체 사진을 무작위로 잇고, 마지막에 내장 사진을 잇습니다 (2026-12-19: 전체 사진 회전으로 변경).
-    if (dailyPhotos) for (const k of ["yerin", "ian", "couple", "family"]) { if (dailyPhotos[k]) out.push(dailyPhotos[k]); }
-    if (dailyPhotos && Array.isArray(dailyPhotos.slides)) for (const s of dailyPhotos.slides) { if (s && !out.includes(s)) out.push(s); }
-    if (Array.isArray(allBucketPhotos) && allBucketPhotos.length) {
-      const rest = allBucketPhotos.filter(u => !out.includes(u));
-      for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = rest[i]; rest[i] = rest[j]; rest[j] = tmp; }
-      for (const u of rest) out.push(u);
-    }
-    const all = slideshowAlbum();
-    const a = Array.isArray(all.yerin) ? all.yerin : [];
-    const b = Array.isArray(all.ian) ? all.ian : [];
-    const n = Math.max(a.length, b.length);
-    for (let i = 0; i < n; i++) { if (a[i]) out.push(a[i]); if (b[i]) out.push(b[i]); }
+    // 저장소의 모든 사진(숨김 제외)을 무작위 순서로 전부 씁니다. 오늘 사진·내장 사진은 섞지 않습니다.
+    const out = Array.isArray(allBucketPhotos) ? allBucketPhotos.slice() : [];
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = out[i]; out[i] = out[j]; out[j] = tmp; }
     return out;
   } catch { return []; }
 }
@@ -325,7 +325,7 @@ async function enterSlideshow() {
   if (ssActive || document.hidden) return;
   if (parentUiOpen()) { resetIdleTimer(); return; } // 부모 모드 중에는 넘어가지 않고 타이머만 다시 겁니다
   if (typeof anyTimerRunning === "function" && anyTimerRunning()) { resetIdleTimer(); return; } // 연습 타이머가 도는 중에는 사진을 덮지 않습니다
-  await ensureBucketPhotos(); // 저장된 전체 사진 목록을 먼저 확보합니다
+  await ensureBucketPhotos(true); // 뜰 때마다 저장소 목록과 숨김 목록을 새로 읽습니다
   if (ssActive || document.hidden || parentUiOpen()) { resetIdleTimer(); return; }
   ssPhotos = slideshowPhotos();
   const el = document.querySelector("#slideshow");
@@ -333,9 +333,7 @@ async function enterSlideshow() {
   renderSsCaption();
   const a = document.querySelector("#ss-img-a");
   const b = document.querySelector("#ss-img-b");
-  // 오늘의 사진이 있으면 그 사진부터(인덱스 0), 없으면 날짜 오프셋에서 시작합니다.
-  const hasDaily = dailyPhotos && ["yerin", "ian", "couple", "family"].some(k => dailyPhotos[k]);
-  ssIdx = hasDaily ? 0 : daySerial(new Date()) % ssPhotos.length;
+  ssIdx = Math.floor(Math.random() * ssPhotos.length); // 매번 무작위 사진부터 시작합니다
   ssFrontIsA = true;
   if (a) { a.src = ssPhotos[ssIdx]; a.classList.add("is-on"); }
   if (b) { b.removeAttribute("src"); b.classList.remove("is-on"); }
@@ -368,6 +366,9 @@ function initSlideshow() {
   for (const ev of ["pointerdown", "touchstart", "keydown", "wheel"]) {
     document.addEventListener(ev, onUserActivity, { passive: true });
   }
+  // 비밀 버튼: 왼쪽 아래 시계(푸터)를 누르면 사진 모드를 바로 시작합니다 (2026-12-19)
+  const clockEl = document.querySelector("#board-clock");
+  if (clockEl) clockEl.addEventListener("click", () => { enterSlideshow(); });
   resetIdleTimer();
 }
 
@@ -1748,6 +1749,22 @@ async function computeStreak(childKey, todayStr) {
 const KID_HIDDEN_EVENT = /payment|invoice|mortgage|bill\s*(due|pay)|결제|납부|청구|보험료|대출|모기지|세금|카드값/i;
 function kidVisibleEvent(e) { return !KID_HIDDEN_EVENT.test((e && e.title) || ""); }
 
+/* 상단 4타일 넓이를 내용 양에 따라 자동으로 조절합니다 (2026-12-19 사용자 승인).
+   날씨 고정, 일정은 개수, 대화창은 부모 말 길이, 메뉴는 개수 기준. 최소·최대 넓이를 보장합니다. */
+let dynCounts = { events: 0, menus: 0, parentChars: 0 };
+function applyTopWidths() {
+  const grid = document.querySelector(".grid");
+  if (!grid) return;
+  if (!window.matchMedia("(min-width: 760px)").matches) { grid.style.gridTemplateColumns = ""; return; }
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const wSchedule = clamp(0.62 + 0.10 * dynCounts.events, 0.62, 1.35);
+  const wParents = clamp(0.88 + 0.014 * dynCounts.parentChars, 0.88, 1.40);
+  const wMenu = clamp(0.70 + 0.17 * dynCounts.menus, 0.70, 1.50);
+  grid.style.gridTemplateColumns = `1fr ${wSchedule.toFixed(2)}fr ${wParents.toFixed(2)}fr ${wMenu.toFixed(2)}fr`;
+  if (typeof placeRails === "function") placeRails();
+}
+window.addEventListener("resize", () => applyTopWidths());
+
 function renderDayEvents(events) {
   const list = $("#day-events-list");
   const empty = $("#day-events-empty");
@@ -1765,6 +1782,7 @@ function renderDayEvents(events) {
     }
   }
   const normal = Array.isArray(events) ? events.filter(e => e.title !== ARRIVAL_TITLE && kidVisibleEvent(e)) : [];
+  dynCounts.events = normal.length; applyTopWidths();
   if (arrBox) {
     arrBox.hidden = !arrival;
     if (arrival && arrTime) arrTime.textContent = arrival.start_label || "";
@@ -2033,6 +2051,7 @@ function renderParentNotes(notes) {
   if (tile && lines) {
     // 타일은 아이들 한마디 쓰기 버튼의 자리이기도 해서, 부모 코멘트가 없어도 숨기지 않습니다 (v42).
     lines.innerHTML = shown.map(a => `<p class="parent-line"><span class="parent-who">${a === "dad" ? t("noteDad") : t("noteMom")}</span>${escapeHtml(latest[a].body)}</p>`).join("");
+    dynCounts.parentChars = shown.reduce((mx, a) => Math.max(mx, (latest[a].body || "").length), 0); applyTopWidths();
     fitParentLines();
     tile.hidden = false;
     if (grid) grid.classList.toggle("has-notes", shown.length > 0);
@@ -2439,6 +2458,7 @@ async function renderAll() {
   // 탭 처리가 재조회 없이 참조할 오늘 상태 캐시 (정합성은 이 renderAll과 주기 갱신이 담당)
   todayTasksCache = tasks;
   todayMenuCount = menus.length;
+  dynCounts.menus = menus.length; applyTopWidths();
 
   // 메뉴 (가로 한 줄: 사진+이름 덩어리가 왼쪽에서 오른쪽으로 나란히. 사진은 Openverse에서 찾아 캐시)
   const menuList = $("#menu-list");

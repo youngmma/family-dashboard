@@ -184,6 +184,8 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   border-radius: 999px; padding: 5px 14px;
 }
 .weather-alert[hidden] { display: none; }
+/* 날씨 제목 옆 오늘 날짜·요일 */
+.weather-date { font-size: 0.82em; font-weight: 600; color: var(--muted); white-space: nowrap; }
 /* 미세먼지 알림: 나쁜 날만 뜨는 보라색 알약 (준비물 알림과 같은 자리·방식) */
 .dust-alert { background: #f1eafd; border-color: #a78bfa; color: #5b21b6; }
 /* 현재 날씨 히어로: 큰 온도 숫자가 첫 시선 */
