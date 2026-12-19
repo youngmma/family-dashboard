@@ -570,8 +570,8 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   .grid {
     flex: 1 1 auto; min-height: 0; gap: 6px; margin-top: 6px;
     /* 상단 행은 4열 기준: 날씨(1) + 오늘 일정(1) + 부모님 말씀(1) + 메뉴(1). 할 일 타일이 나머지 높이를 전부 차지 */
-    /* 섹션 넓이는 내용에 맞게: 날씨는 좁게, 메뉴는 잘리지 않게 넓게 (2026-12-18) */
-    grid-template-columns: 0.82fr 1fr 1.02fr 1.16fr;
+    /* 섹션 넓이는 똑같이 나누지 않고 내용량 기준 효율적으로: 날씨는 예보 5칸이 안 잘릴 만큼, 일정은 항목이 짧아 좁게, 메뉴는 여유 있게 (2026-12-18) */
+    grid-template-columns: 1fr 0.82fr 1fr 1.18fr;
     grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   /* 상단 4타일은 행까지 명시합니다 (DOM 순서가 날씨·일정·메뉴·부모님이라 자동 배치 커서에 밀리지 않게) */
@@ -635,8 +635,8 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   .wallets { gap: 10px; margin-bottom: 5px; }
   .wallet { padding: 5px 14px; }
   .wallet-photo { width: 54px; height: 54px; }
-  /* 부모님 말씀 줄은 한 줄 높이를 유지: 긴 코멘트는 말줄임 (폰에서는 줄바꿈 허용) */
-  .parent-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 부모님 말씀은 최대 네 줄까지 표시하고 입력도 80자로 맞춰, 쓴 글이 잘려 안 보이는 일이 없게 (2026-12-18) */
+  .parent-line { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .day-events-list li { padding: 2px 0; }
   .wallet-name { font-size: 1.4rem; }
   .kids { gap: 10px; }
