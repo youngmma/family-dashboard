@@ -452,6 +452,7 @@ const I18N = {
     balWeek: "이번 주 일과표 기준 주간 총 가능",
     evRecTitle: "오늘 일정에서 할 일 추천", evAddTo: "{name}에 추가",
     wxAlertRain: "오늘 비 · 우산 챙기기", wxAlertSnow: "오늘 눈 · 따뜻하게 입기", wxAlertCold: "오늘 추워요 · 겉옷 단단히",
+    wxClothHot: "반팔 날씨", wxClothMild: "긴팔 날씨", wxClothJacket: "자켓 날씨", wxClothPadding: "패딩 날씨", wxClothFreezing: "한파 · 두꺼운 패딩",
     wxTmrwRain: "내일 비 · 우산 미리 챙기기", wxTmrwSnow: "내일 눈 · 따뜻하게 입기", wxTmrwCold: "내일 추워요 · 겉옷 단단히",
     fridayPayout: "오늘은 금요일 정산 날이에요!",
     tmrwTitle: "내일", tmrwUnit: "개", tmrwNone: "내일은 일과표가 없어요",
@@ -558,6 +559,7 @@ const I18N = {
     balWeek: "Weekly total possible from this week's schedules",
     evRecTitle: "Suggested tasks from today's schedule", evAddTo: "Add to {name}",
     wxAlertRain: "Rain today · Take an umbrella", wxAlertSnow: "Snow today · Dress warm", wxAlertCold: "Cold today · Bundle up",
+    wxClothHot: "T-shirt weather", wxClothMild: "Long-sleeve weather", wxClothJacket: "Jacket weather", wxClothPadding: "Warm coat weather", wxClothFreezing: "Freezing · Heavy coat",
     wxTmrwRain: "Rain tomorrow · Umbrella ready", wxTmrwSnow: "Snow tomorrow · Dress warm", wxTmrwCold: "Cold tomorrow · Bundle up",
     fridayPayout: "It's Friday payout day!",
     tmrwTitle: "Tomorrow", tmrwUnit: "", tmrwNone: "No schedule tomorrow",
@@ -1374,7 +1376,7 @@ async function renderWeather() {
         <span class="wx-temp">${Math.round(j.current.temperature_2m)}<span class="wx-unit">°F</span></span>
         <span class="wx-meta"><span class="wx-desc">${desc.text}</span><br><span class="wx-hilo">Max ${Math.round(j.daily.temperature_2m_max[0])}° · Min ${Math.round(j.daily.temperature_2m_min[0])}°</span></span>
       </div>`;
-    renderWeatherAlert(weatherAlert((j.daily.weather_code || [])[0], (j.daily.temperature_2m_min || [])[0]));
+    renderWeatherAlert(weatherAlert((j.daily.weather_code || [])[0], (j.daily.temperature_2m_min || [])[0]), (j.daily.temperature_2m_max || [])[0]);
     renderTmrwHint(weatherAlert((j.daily.weather_code || [])[1], (j.daily.temperature_2m_min || [])[1]));
     if (fc) {
       fc.innerHTML = forecastDays(j).map((d, i) => `
@@ -1428,15 +1430,24 @@ function weatherAlert(code, minF) {
   return null;
 }
 
-/* 준비물 알림 줄 렌더: 종류가 없으면 줄 자체를 숨깁니다. */
-function renderWeatherAlert(kind) {
+/* 준비물 알림 줄 렌더: 비·눈·한파 알림이 우선이고, 없는 날은 오늘 최고기온 기준 옷차림 한 줄을 보여줍니다.
+   날씨 타일 제목 옆 알약 자리만 쓰므로 타일 넓이에는 영향이 없습니다 (2026-12-19). */
+function renderWeatherAlert(kind, maxF) {
   const el = $("#weather-alert");
   if (!el) return;
-  const msg = kind === "rain" ? "🌂 " + t("wxAlertRain")
-    : kind === "snow" ? "🧣 " + t("wxAlertSnow")
-    : kind === "cold" ? "🧥 " + t("wxAlertCold") : "";
+  let msg = "";
+  if (kind === "rain") msg = "🌂 " + t("wxAlertRain");
+  else if (kind === "snow") msg = "🧣 " + t("wxAlertSnow");
+  else if (kind === "cold") msg = "🧥 " + t("wxAlertCold");
+  else if (typeof maxF === "number" && Number.isFinite(maxF)) {
+    if (maxF >= 78) msg = "👕 " + t("wxClothHot");
+    else if (maxF >= 63) msg = "👕 " + t("wxClothMild");
+    else if (maxF >= 49) msg = "🧥 " + t("wxClothJacket");
+    else if (maxF >= 33) msg = "🧥 " + t("wxClothPadding");
+    else msg = "🧥 " + t("wxClothFreezing");
+  }
   el.textContent = msg;
-  el.hidden = !kind;
+  el.hidden = !msg;
 }
 
 /* 내일 준비물 힌트 (오늘 일정 타일): 내일 예보가 비·눈·한파일 때만 한 줄 보입니다. */
@@ -2544,6 +2555,15 @@ async function renderAll() {
     return `<div class="kid-col">${badge}${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
 
+  // 전부 완료가 되는 순간에만 축하 오버레이+소리를 냅니다 (페이지 첫 로드에서는 내지 않음).
+  if (celebrateArmed) {
+    for (const c of CHILDREN) {
+      if (celebrate[c.key] && !prevAllDone[c.key]) { showCelebration(c); break; }
+    }
+  }
+  for (const c of CHILDREN) prevAllDone[c.key] = !!celebrate[c.key];
+  celebrateArmed = true;
+
   syncParentBtn();
 
   // 부모 패널의 일정 변경 안내 (마감 없음: 언제든 변경 가능)
@@ -2788,6 +2808,53 @@ function bindTimerButtons(scope) {
   scope.querySelectorAll("[data-tt-stop]").forEach(el => el.addEventListener("click", () => stopTimedTimer(Number(el.dataset.ttStop))));
 }
 
+/* ---------- 소리 (타이머 종료·축하) ----------
+   브라우저 정책상 소리는 사용자의 첫 터치 이후에만 낼 수 있어서, 첫 터치 때 오디오를 깨워 둡니다.
+   소리는 부가 기능이라 실패해도 조용히 넘어갑니다. */
+let audioCtx = null;
+function ensureAudio() {
+  try {
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  } catch { /* 무시 */ }
+}
+document.addEventListener("pointerdown", ensureAudio, true);
+function playNotes(notes) {
+  if (!audioCtx) return;
+  try {
+    const t0 = audioCtx.currentTime;
+    for (const [freq, at, dur] of notes) {
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0 + at);
+      g.gain.exponentialRampToValueAtTime(0.16, t0 + at + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
+    }
+  } catch { /* 무시 */ }
+}
+function playTimerChime() { playNotes([[880, 0, 0.25], [1318.5, 0.18, 0.4]]); }
+function playCelebrateChime() { playNotes([[523.25, 0, 0.16], [659.25, 0.12, 0.16], [783.99, 0.24, 0.16], [1046.5, 0.36, 0.42]]); }
+
+/* 전부 완료 축하 오버레이: 잠깐 크게 떴다가 사라집니다 (상시 표시는 아이 칸의 배지가 담당). */
+let celebrateTimer = null;
+function showCelebration(child) {
+  const el = $("#celebrate"); if (!el) return;
+  const txt = $("#celebrate-text");
+  if (txt) txt.textContent = childName(child.key) + " · " + t("allDoneToday");
+  const conf = $("#celebrate-confetti");
+  if (conf) {
+    const colors = ["#f472b6", "#60a5fa", "#34d399", "#fbbf24", "#a78bfa", "#f87171"];
+    conf.innerHTML = Array.from({ length: 26 }, (_, i) =>
+      `<span style="left:${(i * 37) % 100}%;background:${colors[i % colors.length]};animation-delay:${(i % 7) * 0.09}s;animation-duration:${2.4 + (i % 5) * 0.3}s"></span>`).join("");
+  }
+  el.hidden = false;
+  playCelebrateChime();
+  if (celebrateTimer) clearTimeout(celebrateTimer);
+  celebrateTimer = setTimeout(() => { el.hidden = true; }, 5200);
+}
+
 function startPracticeTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
   if (!task || !(task.minutes > 0) || task.status !== "todo" || isTimedTask(task)) return;
@@ -2807,6 +2874,7 @@ function tickPracticeTimers() {
     if (!tm.finished && Date.now() >= tm.endAt) {
       tm.finished = true;
       paintTimerArea(task);
+      playTimerChime();
       const msg = $("#task-msg");
       if (msg) flash(msg, t("timerDone").replace("{title}", task.title));
     } else if (!tm.finished) {
@@ -2822,6 +2890,7 @@ function tickPracticeTimers() {
         timerElapsedNotified.add(task.id);
         paintTimerArea(task);
         paintTaskRow(task, taskTapBusy.has(task.id));
+        playTimerChime();
         const msg = $("#task-msg");
         if (msg) flash(msg, t("timerDone").replace("{title}", task.title));
       }
@@ -2841,6 +2910,9 @@ function anyTimerRunning() {
 const taskTapBusy = new Set();
 let todayTasksCache = [];
 let todayMenuCount = 0;
+// 전부 완료 축하 오버레이의 전이 감지용 (renderAll이 아이별 직전 상태를 기억)
+const prevAllDone = {};
+let celebrateArmed = false;
 
 // 핵심 요약 줄만 다시 그립니다 (낙관적 업데이트에서 전체 재렌더 없이 반영).
 function renderSummary(tasks, menuCount) {

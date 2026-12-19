@@ -306,6 +306,12 @@
 
 <footer class="footer"><span id="board-clock" class="board-clock" aria-label="현재 시간"></span><span class="footer-brand"><a id="photos-link" class="photos-link" href="photos.html">© 2026 Young Ma Studio</a></span><span id="anniv-line" class="footer-spacer anniv-line"></span></footer>
 
+<!-- 전부 완료 축하 오버레이: 터치는 통과시키고 잠깐 떴다가 사라집니다 -->
+<div id="celebrate" class="celebrate" hidden aria-hidden="true">
+  <div id="celebrate-confetti" class="celebrate-confetti"></div>
+  <div class="celebrate-card"><div class="celebrate-emoji">🎉</div><div id="celebrate-text" class="celebrate-text"></div></div>
+</div>
+
 <!-- 사진 모드: 5분간 아무 조작이 없으면 전체화면 슬라이드쇼로 전환, 건드리면 즉시 복귀 -->
 <div id="slideshow" class="slideshow" hidden aria-hidden="true">
   <img id="ss-img-a" class="ss-img is-on" alt="">

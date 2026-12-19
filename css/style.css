@@ -824,6 +824,18 @@ html.day-7 .tile-tasks   { --tile-bg: #e6fcf5; --tile-accent: #0d9488; }
 html.day-7 .tile-parents { --tile-bg: #ffe3ec; --tile-accent: #e11d48; }
 html.day-7 .tile-list    { --tile-bg: #f2fbe9; --tile-accent: #84cc16; }
 
+/* ---------- 전부 완료 축하 오버레이 ---------- */
+.celebrate { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.celebrate[hidden] { display: none; }
+.celebrate-card { background: rgba(255, 255, 255, .94); border: 3px solid var(--accent2, #f59e0b); border-radius: 24px; padding: 26px 40px; text-align: center; box-shadow: 0 18px 50px rgba(0, 0, 0, .28); animation: celebrate-pop .45s ease; }
+html.evening .celebrate-card { background: rgba(30, 32, 44, .95); color: #f8fafc; }
+.celebrate-emoji { font-size: 3.4rem; line-height: 1.1; }
+.celebrate-text { font-size: 1.7rem; font-weight: 800; margin-top: 8px; }
+.celebrate-confetti { position: absolute; inset: 0; overflow: hidden; }
+.celebrate-confetti span { position: absolute; top: -4vh; width: 12px; height: 18px; border-radius: 3px; opacity: 0; animation-name: confetti-fall; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes confetti-fall { 8% { opacity: 1; } 100% { transform: translateY(108vh) rotate(680deg); opacity: .85; } }
+@keyframes celebrate-pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
 /* ---------- 사진 모드 (유휴 시 전체화면 슬라이드쇼) ---------- */
 .slideshow { position: fixed; inset: 0; z-index: 100; background: #000; }
 .slideshow[hidden] { display: none; }
