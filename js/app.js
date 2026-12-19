@@ -298,21 +298,27 @@ function ssShow(nextIdx) {
 
 /* 사진 모드 캡션: 그날 날짜와 오늘의 말씀을 사진 위에 작게 얹습니다 (사진 모드에 들어갈 때 채움). */
 function renderSsCaption() {
+  // 날짜는 왼쪽 맨 위 고정 (시계와 같은 크기, 요일은 다음 줄). 말씀 교대와 함께 움직이지 않게 별도 요소에 둡니다.
+  const dateEl = document.querySelector("#ss-date");
+  if (dateEl) {
+    const now = nowInTZ(CFG.TIMEZONE);
+    const days = lang === "en"
+      ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+      : ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+    const dateLine = lang === "en"
+      ? `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
+      : `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
+    dateEl.innerHTML = `<div>${escapeHtml(dateLine)}</div><div>${escapeHtml(days[now.getDay()])}</div>`;
+  }
+  // 말씀은 왼쪽 맨 아래 박스에 (한·영 교대)
   const cap = document.querySelector("#ss-caption");
   if (!cap) return;
-  const now = nowInTZ(CFG.TIMEZONE);
-  const days = lang === "en"
-    ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-    : ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
-  const dateLine = lang === "en"
-    ? `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${days[now.getDay()]}`
-    : `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}`;
   const v = todaysVerse();
   const refs = verseRefs(v);
   const versePart = versePhase === "en"
     ? `${escapeHtml(v.en)} <span class="ss-ref">(${escapeHtml(refs.en)})</span>`
     : `${escapeHtml(v.ko)} <span class="ss-ref">(${escapeHtml(refs.ko)})</span>`;
-  cap.innerHTML = `<div class="ss-date">${escapeHtml(dateLine)}</div><div class="ss-verse">${versePart}</div>`;
+  cap.innerHTML = `<div class="ss-verse">${versePart}</div>`;
 }
 
 async function enterSlideshow() {
