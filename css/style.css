@@ -104,7 +104,9 @@ body {
 .kid-write-btn { position: absolute; top: 8px; right: 10px; font-size: 0.62rem; font-weight: 800; padding: 2px 9px; min-height: 26px; border-radius: 999px; z-index: 2;
   background: rgba(255, 255, 255, .72); border: 1.5px solid var(--tile-accent, #f472b6); color: #be185d; box-shadow: 0 1px 4px rgba(190, 24, 93, .18); }
 html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color: #f472b6; color: #fbcfe8; box-shadow: none; }
-.tile-parents .parents-lines { padding-right: 104px; }
+/* 쓰기 버튼은 제목(h2) 줄에만 겹쳐서, 부모 말 줄에는 오른쪽 여백을 따로 두지 않습니다.
+   여백 때문에 부모 말이 다음 줄로 넘어가던 문제 (2026-12-19) */
+.tile-parents .parents-lines { padding-right: 0; }
 /* 아이들 한마디 입력 창 (삭제 확인 창과 같은 배경 방식, 배경 탭 = 취소) */
 .kidmsg-dialog { text-align: left; }
 .kidmsg-dialog h2 { text-align: center; }
@@ -956,6 +958,8 @@ html.evening .side-yesterday { --tile-bg: #3a2f14; --tile-accent: #fbbf24; }
 .side-list { margin: 0; padding-left: 18px; font-size: 0.88rem; line-height: 1.5; }
 .side-none { margin: 4px 0; font-size: 0.88rem; color: var(--muted); }
 .side-body .task { margin: 3px 0; }
+/* 어제 패널의 상태 문구(Waiting for approval 등)는 아주 작게 (2026-12-19) */
+.side-body .state-mini { font-size: 0.6rem; letter-spacing: -0.02em; }
 
 /* 장보기·준비물: 오늘 할일 오른쪽 테두리에 붙는 세로 탭 (태블릿 가로, 부모 패널 닫힘).
    누르고 있으면 오늘 할일 위로 펼쳐짐. 탭 위치·높이는 JS placeRails가 할일 타일 rect 기준으로 맞춤 */

@@ -2012,17 +2012,8 @@ function renderEventRecs(events, tasks, dateStr) {
 
 /* 부모님 말씀: 보드 섹션(작성자별 최신 1개씩)과 부모 패널의 현재 코멘트 목록을 함께 그립니다.
    notes가 null이면 조회 실패(테이블 없음 등) → 보드 섹션은 숨기고 패널에만 안내를 남깁니다. */
-/* 부모 말은 다음 줄로 넘기지 않습니다: 한 줄에 다 들어가도록 글자 크기를 자동으로 줄입니다 (2026-12-19) */
-function fitParentLines() {
-  document.querySelectorAll(".parent-line").forEach(el => {
-    el.style.fontSize = "";
-    const w = el.clientWidth, sw = el.scrollWidth;
-    if (w > 0 && sw > w) {
-      const base = parseFloat(getComputedStyle(el).fontSize) || 14;
-      el.style.fontSize = Math.max(9, Math.floor(base * w / sw)) + "px";
-    }
-  });
-}
+/* 부모 말은 글자 크기를 줄이지 않고 한 줄로만 보여줍니다 (줄바꿈 금지 + 여백 제거로 해결, 2026-12-19) */
+function fitParentLines() { /* 호환용 빈 함수: 자동 축소는 하지 않습니다 */ }
 
 function renderParentNotes(notes) {
   const tile = $("#parents-tile");
@@ -2200,20 +2191,26 @@ async function renderSidePanels() {
   const yb = $("#yesterday-body");
   if (yb) {
     try {
-      const ytasks = (await store.getTasks(fmt(yst))).filter(x => x.status === "todo");
-      if (!ytasks.length) {
+      const ytasks = await store.getTasks(fmt(yst));
+      const visible = ytasks.filter(x => x.status === "todo" || x.status === "pending" || x.status === "done");
+      if (!visible.length || visible.every(x => x.status === "done")) {
         yb.innerHTML = `<p class="side-none">${t("yMissedEmpty")}</p>`;
       } else {
         yb.innerHTML = CHILDREN.map(c => {
-          const mine = ytasks.filter(x => x.child === c.key);
+          const mine = visible.filter(x => x.child === c.key);
           if (!mine.length) return "";
-          const rows = mine.map(x => `<div class="task-row"><div class="task">
+          const rows = mine.map(x => {
+            const state = x.status === "pending" ? t("statePending") : x.status === "done" ? t("stateDone") : t("stateTodo");
+            const locked = x.status === "done" && x.points > 0;
+            const aria = x.status === "pending" ? t("checkAriaPending") : x.status === "done" ? (x.points > 0 ? t("checkAriaDone") : t("checkAriaUndo")) : t("checkAriaTodo");
+            return `<div class="task-row"><div class="task ${x.status === "pending" ? "is-pending" : ""} ${x.status === "done" ? "is-done" : ""}">
             <span class="time">${escapeHtml(x.time_label || "")}</span>
             <span class="title">${escapeHtml(x.title)}</span>
-            <span class="state">${t("stateTodo")}</span>
+            <span class="state state-mini">${state}</span>
             <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
-            <button type="button" class="task-check" data-ycheck="${x.id}" aria-label="${t("checkAriaTodo")}"></button>
-          </div></div>`).join("");
+            <button type="button" class="task-check" data-ycheck="${x.id}" aria-label="${aria}" ${locked ? "disabled" : ""}>${x.status === "done" ? "✓" : x.status === "pending" ? CLOCK_SVG : ""}</button>
+          </div></div>`;
+          }).join("");
           return `<p class="side-sec">${childName(c.key)}</p>${rows}`;
         }).join("");
         yb.querySelectorAll("[data-ycheck]").forEach(el => el.addEventListener("click", () => onYesterdayCheck(Number(el.dataset.ycheck))));
@@ -2222,7 +2219,8 @@ async function renderSidePanels() {
   }
 }
 
-/* 어제 항목 마저 체크: 오늘과 같은 규칙(유점은 승인 대기, 0점은 완료). 타이머 항목도 어제는 타이머 없이 체크하고 승인은 부모가 합니다. */
+/* 어제 항목 마저 체크: 메인 보드와 같은 규칙 (유점 todo→승인 대기, 0점 todo→완료, 승인 대기→취소, 승인 완료된 유점은 잠금).
+   타이머 항목도 어제는 타이머 없이 체크하고 승인은 부모가 합니다. 점수는 부모 승인 때 어제 날짜로 적립됩니다. */
 async function onYesterdayCheck(id) {
   if (!writeAllowed()) return;
   const { dateStr } = todayInfo();
@@ -2231,8 +2229,10 @@ async function onYesterdayCheck(id) {
   const ystStr = `${yst.getUTCFullYear()}-${pad2(yst.getUTCMonth() + 1)}-${pad2(yst.getUTCDate())}`;
   try {
     const task = (await store.getTasks(ystStr)).find(x => x.id === id);
-    if (!task || task.status !== "todo") return;
-    await store.setTaskStatus(id, task.points > 0 ? "pending" : "done");
+    if (!task) return;
+    if (task.status === "done" && task.points > 0) return; // 승인 완료된 유점 항목은 되돌릴 수 없음 (메인 보드와 동일)
+    const next = task.status === "todo" ? (task.points > 0 ? "pending" : "done") : "todo";
+    await store.setTaskStatus(id, next);
   } catch { return; }
   renderSidePanels();
   renderAll();
