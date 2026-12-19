@@ -19,6 +19,8 @@ body {
   /* 한국어 단어가 글자 단위로 끊기지 않게: 줄바꿈은 단어 사이에서만 */
   word-break: keep-all;
 }
+/* 화면 보호용 픽셀 이동: 5분마다 전체 화면을 2px씩 살짝 옮깁니다 (눈에 안 띄게, 2026-12-19) */
+.topbar, .mode-banner, .grid, .footer, .slideshow { transform: translate(var(--pxs, 0px), var(--pys, 0px)); }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .topbar h1 { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -.01em; flex: none; }
 /* 헤더 오른쪽: 말씀 구절(부모 버튼 왼쪽) + 부모 모드 버튼. 헤더는 한 줄 높이로 유지 */

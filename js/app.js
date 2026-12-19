@@ -362,6 +362,18 @@ function onUserActivity() {
   resetIdleTimer();
 }
 
+/* 픽셀 이동: 5분마다 화면 전체를 2px 범위에서 천천히 돌려가며 옮깁니다 (잔상 방지, 2026-12-19) */
+let pxShiftIdx = 0;
+function pixelShiftTick() {
+  const steps = [[0, 0], [2, 0], [2, 2], [0, 2]];
+  pxShiftIdx = (pxShiftIdx + 1) % steps.length;
+  const [x, y] = steps[pxShiftIdx];
+  document.documentElement.style.setProperty("--pxs", x + "px");
+  document.documentElement.style.setProperty("--pys", y + "px");
+  if (typeof placeRails === "function") placeRails();
+}
+setInterval(pixelShiftTick, 5 * 60 * 1000);
+
 function initSlideshow() {
   for (const ev of ["pointerdown", "touchstart", "keydown", "wheel"]) {
     document.addEventListener(ev, onUserActivity, { passive: true });
