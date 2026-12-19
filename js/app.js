@@ -1702,6 +1702,11 @@ async function computeStreak(childKey, todayStr) {
    events는 renderAll이 한 번만 조회해 넘깁니다 (null = 조회 실패).
    아빠 도착 행은 일반 목록에서 분리해, 스크롤 영역 밖 타일 맨 아래에 고정 표시합니다.
    도착 행이 없으면 도착 줄 자체를 숨깁니다 (빈 자리·안내 문구 없음). */
+/* 아이들이 알 필요 없는 어른 일정(카드 결제·청구·대출 등)은 보드에 표시하지 않습니다 (2026-12-19).
+   데이터는 그대로 두고 화면에서만 거릅니다. 부모 패널 관리 목록에는 계속 보입니다. */
+const KID_HIDDEN_EVENT = /payment|invoice|mortgage|bill\s*(due|pay)|결제|납부|청구|보험료|대출|모기지|세금|카드값/i;
+function kidVisibleEvent(e) { return !KID_HIDDEN_EVENT.test((e && e.title) || ""); }
+
 function renderDayEvents(events) {
   const list = $("#day-events-list");
   const empty = $("#day-events-empty");
@@ -1718,7 +1723,7 @@ function renderDayEvents(events) {
       if (now.getHours() * 60 + now.getMinutes() > hh * 60 + Number(mm[2]) + 30) arrival = null;
     }
   }
-  const normal = Array.isArray(events) ? events.filter(e => e.title !== ARRIVAL_TITLE) : [];
+  const normal = Array.isArray(events) ? events.filter(e => e.title !== ARRIVAL_TITLE && kidVisibleEvent(e)) : [];
   if (arrBox) {
     arrBox.hidden = !arrival;
     if (arrival && arrTime) arrTime.textContent = arrival.start_label || "";
@@ -2129,7 +2134,7 @@ async function renderSidePanels() {
   if (tb) {
     try {
       let html = "";
-      const evs = await store.getDayEvents(fmt(tmr));
+      const evs = (await store.getDayEvents(fmt(tmr))).filter(kidVisibleEvent);
       html += `<p class="side-sec">${t("sideTmrEvents")}</p>`;
       html += evs.length
         ? `<ul class="side-list">${evs.map(e => `<li>${e.start_label ? escapeHtml(e.start_label) + " · " : ""}${escapeHtml(e.title)}</li>`).join("")}</ul>`
@@ -2205,7 +2210,9 @@ function setupSideTabs() {
     const from = tile.getBoundingClientRect();
     const r = tasks.getBoundingClientRect();
     const sec = document.querySelector(".tile-weather");
-    const w = sec ? sec.getBoundingClientRect().width : Math.round(r.width / 4);
+    const secW = sec ? sec.getBoundingClientRect().width : Math.round(r.width / 4);
+    // 어제 패널은 할 일 행(시간·제목·상태·점수·체크)이 한 줄에 들어가야 해서 두 섹션 넓이로 엽니다 (2026-12-19)
+    const w = tile.classList.contains("side-yesterday") ? secW * 2 : secW;
     tile.classList.add("peek-open");
     Object.assign(tile.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
     requestAnimationFrame(() => Object.assign(tile.style, { left: r.left + "px", top: r.top + "px", width: w + "px", height: r.height + "px" }));

@@ -608,6 +608,13 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   /* 부모님 말씀 타일: 부모 말·쓰기 버튼은 고정하고, 아이 말이 길면 아이 말 영역 안에서만 스크롤 */
   .tile-parents .parents-lines { flex: 0 1 auto; min-height: 0; overflow: hidden; }
   .tile-parents .kid-lines { flex: none; min-height: 0; }
+  /* 대화창 타일은 flex 대신 일반 block 흐름으로 쌓습니다: 태블릿 WebView에서 flex 자식인
+     아이 한마디 줄이 오른쪽 좁은 띠로 밀리는 현상이 있어 가장 단순한 배치로 고정 (2026-12-19) */
+  .tile.tile-parents { display: block; }
+  .tile-parents .kid-lines { width: 100%; }
+  /* 네 줄(부모 2 + 아이 2)이 타일 높이에 여유 있게 들어가도록 글자를 살짝 줄입니다 (2026-12-19) */
+  .tile-parents .parent-line { font-size: 0.84rem; line-height: 1.3; min-height: 24px; }
+  .tile-parents .kid-line { font-size: 0.84rem; line-height: 1.3; min-height: 24px; }
   .tile-parents .kid-write-row { flex: none; }
   .tile-menu .summary-list, .tile-menu .empty { flex: none; }
   /* 리스트 섹션: 항목이 길면 섹션 안에서만 세로 스크롤 (한 화면 고정 유지) */
