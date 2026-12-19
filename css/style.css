@@ -19,8 +19,11 @@ body {
   /* 한국어 단어가 글자 단위로 끊기지 않게: 줄바꿈은 단어 사이에서만 */
   word-break: keep-all;
 }
-/* 화면 보호용 픽셀 이동: 5분마다 전체 화면을 2px씩 살짝 옮깁니다 (눈에 안 띄게, 2026-12-19) */
-.topbar, .mode-banner, .grid, .footer, .slideshow { transform: translate(var(--pxs, 0px), var(--pys, 0px)); }
+/* 화면 보호용 픽셀 이동: 5분마다 전체 화면을 2px씩 살짝 옮깁니다 (눈에 안 띄게, 2026-12-19).
+   .grid는 transform을 쓰면 안 됩니다: transform이 생기면 안쪽 고정 탭(양옆 세로 탭)의 기준점이
+   뷰포트에서 그리드로 바뀌어 탭이 화면 밖으로 밀려납니다 (2026-12-19 실기기 확인). 그래서 그리드만 위치 이동으로 옮깁니다. */
+.topbar, .mode-banner, .footer, .slideshow { transform: translate(var(--pxs, 0px), var(--pys, 0px)); }
+.grid { position: relative; left: var(--pxs, 0px); top: var(--pys, 0px); }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .topbar h1 { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -.01em; flex: none; }
 /* 헤더 오른쪽: 말씀 구절(부모 버튼 왼쪽) + 부모 모드 버튼. 헤더는 한 줄 높이로 유지 */
@@ -103,7 +106,9 @@ body {
 .kid-del:active { transform: scale(.9); }
 /* 한마디 쓰기 버튼: 섹션 맨 위 오른쪽 구석에 작게 고정 (내용 양과 무관하게 항상 같은 자리).
    타일의 분홍 테마에 맞춘 연분홍 알약으로, 어두운 기본 버튼색을 쓰지 않습니다. */
-.kid-write-btn { position: absolute; top: 8px; right: 10px; font-size: 0.62rem; font-weight: 800; padding: 2px 9px; min-height: 26px; border-radius: 999px; z-index: 2;
+/* 한마디 쓰기 버튼: 가족 대화창 제목 바로 옆, 높이는 제목 높이에 맞춤 (2026-12-19) */
+.kid-write-btn { position: static; display: inline-flex; align-items: center; vertical-align: middle; margin-left: 6px;
+  font-size: 0.62rem; font-weight: 800; padding: 0 9px; height: 20px; min-height: 20px; border-radius: 999px;
   background: rgba(255, 255, 255, .72); border: 1.5px solid var(--tile-accent, #f472b6); color: #be185d; box-shadow: 0 1px 4px rgba(190, 24, 93, .18); }
 html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color: #f472b6; color: #fbcfe8; box-shadow: none; }
 /* 쓰기 버튼은 제목(h2) 줄에만 겹쳐서, 부모 말 줄에는 오른쪽 여백을 따로 두지 않습니다.
@@ -838,7 +843,7 @@ html.day-7 .tile-list    { --tile-bg: #f2fbe9; --tile-accent: #84cc16; }
 .ss-date-box {
   position: absolute; top: 22px; left: 28px; z-index: 2; pointer-events: none;
   color: rgba(255, 255, 255, .96); text-shadow: 0 2px 10px rgba(0, 0, 0, .85), 0 0 3px rgba(0, 0, 0, .6);
-  font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 800; line-height: 1.15;
+  font-size: clamp(1.3rem, 2.8vw, 2.2rem); font-weight: 800; line-height: 1.2;
   font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
 }
 /* 사진 모드 말씀: 왼쪽 맨 아래 박스. 터치는 그대로 통과 */
