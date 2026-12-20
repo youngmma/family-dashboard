@@ -215,7 +215,7 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 .day-events-list[data-size="md"] li { font-size: 0.92rem; padding: 5px 0; }
 .day-events-list[data-size="sm"] li { font-size: 0.84rem; padding: 3px 0; }
 .day-events-list .ev-time { color: var(--muted); font-weight: 700; min-width: 62px; flex: none; font-variant-numeric: tabular-nums; }
-.day-events-list .ev-title { min-width: 0; overflow-wrap: break-word; }
+.day-events-list .ev-title { min-width: 0; white-space: nowrap; }
 /* 다가오는 일정: 오늘 목록 아래, 아빠 도착 줄 위에 고정되는 작은 블록 */
 .tmrw-hint { flex: none; margin: 8px 0 0; font-size: 0.8rem; font-weight: 700; color: var(--tile-accent, #8b5cf6); }
 .tmrw-hint[hidden] { display: none; }
@@ -296,6 +296,11 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 .wallet-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wallet b { font-size: 1.275rem; font-weight: 800; }
 .wallet .cash { color: #92600f; font-size: 0.75rem; font-weight: 600; }
+/* 이번주 점수: 총점 바로 옆 괄호 안에 작게 (사용자 지시 2026-12-19 밤) */
+.week-inline { font-size: 0.78rem; font-weight: 600; color: #92600f; white-space: nowrap; }
+.wallet-ian .week-inline { color: #0f766e; }
+html.evening .week-inline { color: #e8c88f; }
+html.evening .wallet-ian .week-inline { color: #8fe3d4; }
 /* 예준 지갑은 민트·틸로 구분합니다 (예린=골드). 요일 팔레트가 바뀌어도 이 구분은 유지됩니다 */
 .wallet-ian {
   border-color: #0d9488; color: #134e4a;
@@ -902,7 +907,7 @@ html.evening .celebrate-card { background: rgba(30, 32, 44, .95); color: #f8fafc
 /* 사진 모드 말씀: 왼쪽 맨 아래 박스. 터치는 그대로 통과 */
 .ss-caption {
   position: absolute; left: 22px; bottom: 22px; z-index: 2; pointer-events: none;
-  width: min(62vmin, 660px);
+  width: fit-content; max-width: min(88vw, 1080px);
   display: flex; flex-direction: column; justify-content: center;
   padding: 22px 26px; border-radius: 18px;
   background: rgba(10, 14, 28, 0.55); backdrop-filter: blur(3px);
@@ -910,7 +915,7 @@ html.evening .celebrate-card { background: rgba(30, 32, 44, .95); color: #f8fafc
   overflow: hidden;
 }
 .ss-verse { font-size: clamp(1.2rem, 2.9vmin, 2rem); font-weight: 700; line-height: 1.45; }
-.ss-ref { opacity: .75; font-weight: 500; }
+.ss-ref { opacity: .75; font-weight: 500; white-space: nowrap; }
 
 /* ---------- 내일 미리보기 (16:00부터 할 일 타일 안에 한 줄) ---------- */
 .tomorrow-preview {

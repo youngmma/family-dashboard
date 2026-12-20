@@ -299,7 +299,8 @@ function renderSsCaption() {
       ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
       : ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
     const dowShort = (lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"])[now.getDay()];
-    dateEl.textContent = `${now.getMonth() + 1}/${now.getDate()}/${String(now.getFullYear()).slice(2)} (${dowShort})`;
+    // 사진 모드 날짜만: 요일은 괄호 없이 날짜 아래 줄에, 크기는 날짜·시계와 같게 (사용자 지시 2026-12-19 밤)
+    dateEl.innerHTML = `<div>${now.getMonth() + 1}/${now.getDate()}/${String(now.getFullYear()).slice(2)}</div><div>${escapeHtml(dowShort)}</div>`;
   }
   // 말씀은 왼쪽 맨 아래 박스에 (한·영 교대)
   const cap = document.querySelector("#ss-caption");
@@ -310,6 +311,32 @@ function renderSsCaption() {
     ? `${escapeHtml(v.en)} <span class="ss-ref">(${escapeHtml(refs.en)})</span>`
     : `${escapeHtml(v.ko)} <span class="ss-ref">(${escapeHtml(refs.ko)})</span>`;
   cap.innerHTML = `<div class="ss-verse">${versePart}</div>`;
+  fitSsVerse(cap);
+}
+
+/* 사진 모드 말씀: 최대 두 줄, 긴 구절은 글자를 줄여서라도 두 줄 안에 넣고
+   구절 출처(reference)가 혼자 줄에 떨어지지 않게 합니다 (사용자 지시 2026-12-19 밤) */
+function fitSsVerse(cap) {
+  requestAnimationFrame(() => {
+    const verse = cap && cap.querySelector(".ss-verse");
+    if (!verse) return;
+    verse.style.fontSize = "";
+    const ref = verse.querySelector(".ss-ref");
+    let size = parseFloat(getComputedStyle(verse).fontSize) || 32;
+    const state = () => {
+      const lh = parseFloat(getComputedStyle(verse).lineHeight) || size * 1.45;
+      const lines = Math.round(verse.scrollHeight / lh);
+      const refAlone = ref ? ref.offsetTop >= (lines - 1) * lh + 2 : false;
+      return { lines, refAlone };
+    };
+    let guard = 0;
+    let s = state();
+    while ((s.lines > 2 || s.refAlone) && size > 15 && guard++ < 24) {
+      size -= 1;
+      verse.style.fontSize = size + "px";
+      s = state();
+    }
+  });
 }
 
 async function enterSlideshow() {
@@ -1780,13 +1807,30 @@ function applyTopWidths() {
   if (!grid) return;
   if (!window.matchMedia("(min-width: 760px)").matches) { grid.style.gridTemplateColumns = ""; return; }
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const wSchedule = clamp(0.62 + 0.10 * dynCounts.events, 0.62, 1.35);
+  const wSchedule = clamp(0.62 + 0.10 * dynCounts.events + 0.016 * Math.max(0, (dynCounts.schedChars || 0) - 12), 0.62, 1.50);
   const wParents = clamp(0.88 + 0.014 * dynCounts.parentChars, 0.88, 1.40);
   const wMenu = clamp(0.70 + 0.17 * dynCounts.menus, 0.70, 1.50);
   grid.style.gridTemplateColumns = `1fr ${wSchedule.toFixed(2)}fr ${wParents.toFixed(2)}fr ${wMenu.toFixed(2)}fr`;
   if (typeof placeRails === "function") placeRails();
 }
 window.addEventListener("resize", () => applyTopWidths());
+
+/* 일정 제목은 절대 줄바꿈하지 않습니다 (사용자 지시 2026-12-19 밤): 섹션 넓이 다이나믹 사이징으로 먼저 넓히고,
+   그래도 넘치면 글자를 단계적으로 줄여 한 줄에 넣습니다. */
+function fitScheduleTitles(list) {
+  requestAnimationFrame(() => {
+    if (!list) return;
+    const items = [...list.querySelectorAll("li")];
+    items.forEach(li => { li.style.fontSize = ""; });
+    let size = parseFloat(getComputedStyle(items[0] || list).fontSize) || 15.7;
+    const over = () => items.some(li => { const t = li.querySelector(".ev-title"); return t && t.scrollWidth > t.clientWidth + 1; });
+    let guard = 0;
+    while (over() && size > 11 && guard++ < 12) {
+      size -= 1;
+      items.forEach(li => { li.style.fontSize = size + "px"; });
+    }
+  });
+}
 
 function renderDayEvents(events) {
   const list = $("#day-events-list");
@@ -1805,7 +1849,9 @@ function renderDayEvents(events) {
     }
   }
   const normal = Array.isArray(events) ? events.filter(e => e.title !== ARRIVAL_TITLE && kidVisibleEvent(e)) : [];
-  dynCounts.events = normal.length; applyTopWidths();
+  dynCounts.events = normal.length;
+  dynCounts.schedChars = normal.reduce((mx, e) => Math.max(mx, String(e.title || "").length), 0);
+  applyTopWidths();
   if (arrBox) {
     arrBox.hidden = !arrival;
     if (arrival && arrTime) arrTime.textContent = arrival.start_label || "";
@@ -1813,6 +1859,7 @@ function renderDayEvents(events) {
   list.innerHTML = normal.map(ev => `<li><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="ev-title">${escapeHtml(ev.title)}</span></li>`).join("");
   // 일정 개수에 따라 글자·간격을 키우고 줄입니다 (dynamic sizing, 사용자 지시 2026-12-19): 적으면 크게 채우고 많으면 촘촘히.
   list.dataset.size = normal.length <= 2 ? "xl" : normal.length === 3 ? "lg" : normal.length === 4 ? "md" : "sm";
+  fitScheduleTitles(list);
   if (empty) { empty.textContent = t("scheduleEmpty"); empty.hidden = normal.length > 0 || !!arrival; }
 }
 
@@ -2222,12 +2269,7 @@ async function renderSidePanels() {
   if (tb) {
     try {
       let html = "";
-      const evs = (await store.getDayEvents(fmt(tmr))).filter(kidVisibleEvent);
-      // 일정이 없으면 "내일 일정 · 일정 없음" 섹션 자체를 보여주지 않습니다 (2026-12-19)
-      if (evs.length) {
-        html += `<p class="side-sec">${t("sideTmrEvents")}</p>`;
-        html += `<ul class="side-list">${evs.map(e => `<li>${e.start_label ? escapeHtml(e.start_label) + " · " : ""}${escapeHtml(e.title)}</li>`).join("")}</ul>`;
-      }
+      // 내일 패널에 내일 일정(캘린더)은 표시하지 않습니다 (사용자 지시 2026-12-19 밤, 아이들 일과표만)
       const wd = weekdayMon1(new Date(tmr.getUTCFullYear(), tmr.getUTCMonth(), tmr.getUTCDate()));
       const sched = await store.getSchedules(wd);
       for (const c of CHILDREN) {
@@ -2504,8 +2546,7 @@ async function renderAll() {
   $("#wallets").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
     const photo = kidPhotoSrc(c.key);
-    return `<div class="wallet wallet-${c.key}">${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}<div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1"><b>${b.balance}</b>${t("pts")}</div>
-      <div class="cash">${t("weekEarnedKid")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
+    return `<div class="wallet wallet-${c.key}">${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}<div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1"><b>${b.balance}</b>${t("pts")} <span class="week-inline">(${t("weekEarnedKid")} ${b.week}${t("pts")})</span></div>${b.lastAdj ? `
       <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div><div class="mood-row"><span class="mood-label">${t("moodTitle")}</span><span class="mood-btns">${MOODS.map(m => `<button type="button" class="mood-btn${(moodLog[dateStr] || {})[c.key] === m ? " is-on" : ""}" data-mood="${c.key}|${m}" aria-label="${t("moodTitle")} ${m}">${m}</button>`).join("")}</span></div></div>`;
   }).join("");
 
