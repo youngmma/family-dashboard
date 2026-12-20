@@ -419,7 +419,7 @@ const I18N = {
     moodTitle: "지금 기분", moodParentTitle: "아이들 기분", descMood: "아이들이 자기 지갑에서 고른 오늘 기분과 최근 7일 기록이에요.", moodTodayTrail: "오늘 바뀐 기분",
     wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "이번주",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
-    stateTodo: "To Do", statePending: "Waiting for approval · Tap to cancel", stateDone: "완료 ✓", pendingToast: "부모님 승인 대기 중이에요", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
+    stateTodo: "To Do", statePending: "Waiting for approval · Tap to cancel", stateDone: "완료 ✓", pendingToast: "부모님 승인 대기 중이에요", pendingPill: "승인 대기", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
     checkAriaTodo: "다 했어요", checkAriaPending: "엄마·아빠 확인 취소", checkAriaDone: "완료",
     posted: "올렸어요!", needUnlock: "이 기기에서는 입력이 잠겨 있어요. (주소의 토큰 확인)",
     demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
@@ -530,7 +530,7 @@ const I18N = {
     moodTitle: "Right now I feel", moodParentTitle: "Kids' Moods", descMood: "The mood each child picked today, with the last 7 days.", moodTodayTrail: "Changed today",
     wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "Earned this week", weekEarnedKid: "This week",
     approve: "Approve", reject: "Reject", payDone: "Record as Paid",
-    stateTodo: "To Do · 할 일", statePending: "Waiting for Mom or Dad's approval (tap to cancel)", stateDone: "Done ✓ · 완료", pendingToast: "Waiting for Mom or Dad's approval", pendingCanceled: "Approval canceled", saveFailed: "Save failed. Please tap again.",
+    stateTodo: "To Do · 할 일", statePending: "Waiting for Mom or Dad's approval (tap to cancel)", stateDone: "Done ✓ · 완료", pendingToast: "Waiting for Mom or Dad's approval", pendingPill: "Waiting", pendingCanceled: "Approval canceled", saveFailed: "Save failed. Please tap again.",
     checkAriaTodo: "Mark done", checkAriaPending: "Cancel waiting", checkAriaDone: "Done",
     posted: "Posted!", needUnlock: "Input is locked on this device. (Check the link token.)",
     demoBanner: "Demo mode: saved on this device only. (Supabase not configured)",
@@ -2621,7 +2621,7 @@ async function renderAll() {
         <span class="time">${escapeHtml(x.time_label || "")}</span>
         <span class="title">${escapeHtml(x.title)}</span>
         <span class="timer-area" data-timer-area="${x.id}">${timerAreaHtml(x)}</span>
-        <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
+        ${x.status === "pending" ? `<span class="pending-pill">⏳ ${t("pendingPill")}</span>` : ""}<span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
         <button type="button" class="task-check${taskTapBusy.has(x.id) ? " is-busy" : ""}${checkLocked(x) ? " is-locked" : ""}" data-check="${x.id}" aria-label="${checkAria}" ${checkLocked(x) ? `title="${t("timerLockedHint")}"` : ""} ${(x.status === "done" && x.points > 0) || checkLocked(x) ? "disabled" : ""}>${x.status === "done" ? "✓" : x.status === "pending" ? CLOCK_SVG : ""}</button>
       </div>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
     }).join("");
