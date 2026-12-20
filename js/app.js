@@ -164,16 +164,9 @@ function renderClock() {
   if (el) el.textContent = text;
   const ss = document.querySelector("#ss-clock");
   if (ss) ss.textContent = text;
-  // 날씨 제목 옆 오늘 날짜·요일 (2026-12-19)
+  // 날씨 제목 옆 오늘 날짜: month/day/yy (요일) 형식으로 통일 (2026-12-19)
   const wd = document.querySelector("#weather-date");
-  if (wd) {
-    const days = lang === "en"
-      ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-      : ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
-    wd.textContent = lang === "en"
-      ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${days[d.getDay()]}`
-      : `${d.getMonth() + 1}월 ${d.getDate()}일 ${days[d.getDay()]}`;
-  }
+  if (wd) wd.textContent = fmtMDY(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getDay());
 }
 
 /* 오늘의 사진 (daily_photos): 자정 임포트가 채우는 그날 사진 한 세트.
@@ -305,10 +298,9 @@ function renderSsCaption() {
     const days = lang === "en"
       ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
       : ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
-    const dateLine = lang === "en"
-      ? `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
-      : `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
-    dateEl.innerHTML = `<div>${escapeHtml(dateLine)}</div><div>${escapeHtml(days[now.getDay()])}</div>`;
+    const dateLine = `${now.getMonth() + 1}/${now.getDate()}/${String(now.getFullYear()).slice(2)}`;
+    const dowShort = (lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"])[now.getDay()];
+    dateEl.innerHTML = `<div>${escapeHtml(dateLine)}</div><div>(${escapeHtml(dowShort)})</div>`;
   }
   // 말씀은 왼쪽 맨 아래 박스에 (한·영 교대)
   const cap = document.querySelector("#ss-caption");
@@ -397,7 +389,7 @@ const I18N = {
     inputPh: "한 줄로 입력하세요", inputPhMenu: "한 줄로 입력하세요 - 여러 메뉴는 쉼표로 나누어 주세요", post: "올리기", parentPanel: "부모 모드",
     pendingTitle: "승인 대기", pendingEmpty: "승인 대기가 없어요.",
     payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
-    moodTitle: "오늘 기분", moodParentTitle: "아이들 기분", descMood: "아이들이 자기 지갑에서 고른 오늘 기분과 최근 7일 기록이에요.", moodTodayTrail: "오늘 바뀐 기분",
+    moodTitle: "지금 기분", moodParentTitle: "아이들 기분", descMood: "아이들이 자기 지갑에서 고른 오늘 기분과 최근 7일 기록이에요.", moodTodayTrail: "오늘 바뀐 기분",
     wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "This week",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
     stateTodo: "To Do", statePending: "Waiting for approval · Tap to cancel", stateDone: "완료 ✓", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
@@ -405,7 +397,7 @@ const I18N = {
     posted: "올렸어요!", needUnlock: "이 기기에서는 입력이 잠겨 있어요. (주소의 토큰 확인)",
     demoBanner: "데모 모드: 이 기기에만 저장됩니다. (Supabase 미설정)",
     pinPrompt: "부모 PIN을 입력하세요", pinWrong: "PIN이 틀렸어요.",
-    summaryMenu: "오늘 저녁 메뉴: {n}개", summaryTasks: "할 일 완료 {done}/{total}",
+    summaryMenu: "오늘 저녁 메뉴: {n}개", summaryTasks: "할 일 완료 {done}/{total}", lunchNext: "다음 급식",
     summaryPending: "승인 대기 중: {n}개",
     today: "오늘", tomorrow: "내일", daysLeft: "일 남음", daysAgo: "일 지남",
     noSchedule: "오늘은 일과표가 없어요.", balance: "잔고",
@@ -506,7 +498,7 @@ const I18N = {
     inputPh: "Type one line", inputPhMenu: "Type one line - separate multiple dishes with commas", post: "Post", parentPanel: "Parent Mode",
     pendingTitle: "Waiting for Approval", pendingEmpty: "Nothing waiting.",
     payoutTitle: "Friday Payout", bonus: "bonus", historyTitle: "Recent Payouts",
-    moodTitle: "Today I feel", moodParentTitle: "Kids' Moods", descMood: "The mood each child picked today, with the last 7 days.", moodTodayTrail: "Changed today",
+    moodTitle: "Right now I feel", moodParentTitle: "Kids' Moods", descMood: "The mood each child picked today, with the last 7 days.", moodTodayTrail: "Changed today",
     wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "Earned this week", weekEarnedKid: "This week",
     approve: "Approve", reject: "Reject", payDone: "Record as Paid",
     stateTodo: "To Do · 할 일", statePending: "Waiting for Mom or Dad's approval (tap to cancel)", stateDone: "Done ✓ · 완료", pendingCanceled: "Approval canceled", saveFailed: "Save failed. Please tap again.",
@@ -514,7 +506,7 @@ const I18N = {
     posted: "Posted!", needUnlock: "Input is locked on this device. (Check the link token.)",
     demoBanner: "Demo mode: saved on this device only. (Supabase not configured)",
     pinPrompt: "Enter parent PIN", pinWrong: "Wrong PIN.",
-    summaryMenu: "Menu today: {n} · 오늘 저녁 메뉴", summaryTasks: "Tasks {done}/{total} done · 할 일 완료",
+    summaryMenu: "Menu today: {n} · 오늘 저녁 메뉴", summaryTasks: "Tasks {done}/{total} done · 할 일 완료", lunchNext: "Next school lunch",
     summaryPending: "Waiting for Mom or Dad's approval: {n}",
     today: "Today", tomorrow: "Tomorrow", daysLeft: "days left", daysAgo: "days ago",
     noSchedule: "No schedule today.", balance: "Balance",
@@ -633,6 +625,11 @@ function parseSeedSql(sql) {
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 function dateToStr(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+/* 보드 날짜 표기 통일: month/day/yy + 요일은 (토) 형식 (사용자 지시 2026-12-19) */
+function fmtMDY(y, m, d, dow) {
+  const names = lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"];
+  return `${m}/${d}/${String(y).slice(2)} (${names[dow]})`;
+}
 /* 임의의 시각을 보드 시간대(ET) 날짜 문자열로 바꿉니다 (체크한 리스트 항목의 자정 정리 판정용) */
 function etDateStr(d) {
   try { return new Intl.DateTimeFormat("en-CA", { timeZone: CFG.TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
@@ -1378,7 +1375,7 @@ async function renderWeather() {
       <div class="wx-now">
         <span class="wx-emoji">${desc.emoji}</span>
         <span class="wx-temp">${Math.round(j.current.temperature_2m)}<span class="wx-unit">°F</span></span>
-        <span class="wx-meta"><span class="wx-desc">${desc.text}</span><br><span class="wx-hilo">Max ${Math.round(j.daily.temperature_2m_max[0])}° · Min ${Math.round(j.daily.temperature_2m_min[0])}°</span></span>
+        <span class="wx-meta"><span class="wx-desc">${desc.text}</span><br><span class="wx-hilo">Min ${Math.round(j.daily.temperature_2m_min[0])}° · Max ${Math.round(j.daily.temperature_2m_max[0])}°</span></span>
       </div>`;
     renderWeatherAlert(weatherAlert((j.daily.weather_code || [])[0], (j.daily.temperature_2m_min || [])[0]), (j.daily.temperature_2m_max || [])[0]);
     renderTmrwHint(weatherAlert((j.daily.weather_code || [])[1], (j.daily.temperature_2m_min || [])[1]));
@@ -1387,7 +1384,7 @@ async function renderWeather() {
         <div class="fc-cell${i === 0 ? " fc-today" : ""}">
           <div class="fc-label">${d.label} <span class="fc-date">${d.dateLabel}</span></div>
           <div class="fc-emoji">${d.emoji}</div>
-          <div class="fc-temps">${d.max}°<span class="fc-lo">/${d.min}°</span></div>
+          <div class="fc-temps">${d.min}°<span class="fc-lo">/${d.max}°</span></div>
         </div>`).join("");
     }
   } catch { body.textContent = "🌤️ —"; if (fc) fc.innerHTML = ""; renderWeatherAlert(null); renderTmrwHint(null); }
@@ -1401,8 +1398,8 @@ function forecastDays(j) {
     const [y, m, dd] = String(timeStr).split("-").map(Number);
     const dow = new Date(y, (m || 1) - 1, dd || 1).getDay();
     return {
-      label: i === 0 ? (lang === "en" ? "Today" : "오늘") : days[dow],
-      dateLabel: m && dd ? `${m}/${dd}` : "",
+      label: i === 0 ? (lang === "en" ? `Today (${days[dow]})` : `오늘 (${days[dow]})`) : `(${days[dow]})`,
+      dateLabel: m && dd ? `${m}/${dd}/${String(y).slice(2)}` : "",
       emoji: weatherText((d.weather_code || [])[i]).emoji,
       max: Math.round((d.temperature_2m_max || [])[i]),
       min: Math.round((d.temperature_2m_min || [])[i]),
@@ -1815,6 +1812,8 @@ function renderDayEvents(events) {
     if (arrival && arrTime) arrTime.textContent = arrival.start_label || "";
   }
   list.innerHTML = normal.map(ev => `<li><span class="ev-time">${ev.all_day ? t("allDay") : escapeHtml(ev.start_label || "")}</span><span class="ev-title">${escapeHtml(ev.title)}</span></li>`).join("");
+  // 일정 개수에 따라 글자·간격을 키우고 줄입니다 (dynamic sizing, 사용자 지시 2026-12-19): 적으면 크게 채우고 많으면 촘촘히.
+  list.dataset.size = normal.length <= 2 ? "xl" : normal.length === 3 ? "lg" : normal.length === 4 ? "md" : "sm";
   if (empty) { empty.textContent = t("scheduleEmpty"); empty.hidden = normal.length > 0 || !!arrival; }
 }
 
@@ -1822,8 +1821,7 @@ function renderDayEvents(events) {
 function upcomingDateLabel(dateStr) {
   const [y, m, d] = String(dateStr).split("-").map(Number);
   const wd = new Date(y, (m || 1) - 1, d || 1).getDay();
-  const names = lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"];
-  return `${m}/${d} (${names[wd]})`;
+  return fmtMDY(y, m, d, wd);
 }
 
 /* 부모 패널의 오늘 일정 관리 목록: 오늘 일정을 그대로 보여주고 항목별 삭제 버튼을 답니다.
@@ -2444,7 +2442,7 @@ async function renderAll() {
   railsSettleTimer = setTimeout(placeRails, 350);
   const { dateStr, weekday } = todayInfo();
   const days = lang === "en" ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["월", "화", "수", "목", "금", "토", "일"];
-  $("#today-line").textContent = `${dateStr} (${days[weekday - 1]})`;
+  { const [yy, mo, dd] = dateStr.split("-").map(Number); $("#today-line").textContent = fmtMDY(yy, mo, dd, weekday === 7 ? 0 : weekday); }
   renderVerse();
   renderAnniv();
   lastDay = daySerial(new Date());
@@ -2507,9 +2505,9 @@ async function renderAll() {
   $("#wallets").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
     const photo = kidPhotoSrc(c.key);
-    return `<div class="wallet wallet-${c.key}"><div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1">${t("wallet")}: <b>${b.balance}</b>${t("pts")}</div>
+    return `<div class="wallet wallet-${c.key}">${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}<div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1">${t("wallet")}: <b>${b.balance}</b>${t("pts")}</div>
       <div class="cash">${t("weekEarnedKid")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
-      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div><div class="mood-row"><span class="mood-label">${t("moodTitle")}</span><span class="mood-btns">${MOODS.map(m => `<button type="button" class="mood-btn${(moodLog[dateStr] || {})[c.key] === m ? " is-on" : ""}" data-mood="${c.key}|${m}" aria-label="${t("moodTitle")} ${m}">${m}</button>`).join("")}</span></div>${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}</div>`;
+      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div><div class="mood-row"><span class="mood-label">${t("moodTitle")}</span><span class="mood-btns">${MOODS.map(m => `<button type="button" class="mood-btn${(moodLog[dateStr] || {})[c.key] === m ? " is-on" : ""}" data-mood="${c.key}|${m}" aria-label="${t("moodTitle")} ${m}">${m}</button>`).join("")}</span></div></div>`;
   }).join("");
 
   // 부모 패널: 아이들 기분 최근 7일
@@ -2605,6 +2603,7 @@ async function renderAll() {
   let pending = tasks.filter(x => x.status === "pending");
   try { pending = await store.getPendingTasks(dateStr); } catch { /* 조회 실패 시 오늘 건만 표시 */ }
   renderSummary(tasks, menus.length);
+  renderLunchLine(dateStr);
 
   // 부모 패널
   $("#pending-list").innerHTML = pending.map(x => {
@@ -3035,13 +3034,32 @@ let todayMenuCount = 0;
 const prevAllDone = {};
 let celebrateArmed = false;
 
+/* 메뉴 타일 아래 아주 작은 급식 줄: 다음 등교일의 급식을 보여줍니다 (사용자 지시 2026-12-19).
+   데이터는 app_settings.lunch_menus ({"2027-01-04": "메뉴", ...})를 수집 작업이 채웁니다. 없으면 숨김. */
+async function renderLunchLine(dateStr) {
+  const el = $("#lunch-line");
+  if (!el) return;
+  let menus = {};
+  try { const v = await store.getSetting("lunch_menus"); menus = v ? JSON.parse(v) : {}; } catch { menus = {}; }
+  const base = new Date(dateStr + "T12:00:00");
+  let found = null;
+  for (let i = 1; i <= 7 && !found; i++) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+    const ds = dateToStr(d);
+    if (menus[ds]) found = { ds, d, text: menus[ds] };
+  }
+  if (!found) { el.hidden = true; return; }
+  el.textContent = `🍱 ${fmtMDY(found.d.getFullYear(), found.d.getMonth() + 1, found.d.getDate(), found.d.getDay())} ${t("lunchNext")}: ${found.text}`;
+  el.hidden = false;
+}
+
 // 핵심 요약 줄만 다시 그립니다 (낙관적 업데이트에서 전체 재렌더 없이 반영).
 function renderSummary(tasks, menuCount) {
   const doneCount = tasks.filter(x => x.status === "done").length;
   const pendingCount = tasks.filter(x => x.status === "pending").length;
   const sums = [];
   sums.push(t("summaryMenu").replace("{n}", menuCount));
-  if (tasks.length) sums.push(t("summaryTasks").replace("{done}", doneCount).replace("{total}", tasks.length));
+  // "할 일 완료 n/n" 줄은 메뉴 타일에서 뺍니다 (사용자 지시 2026-12-19: 할 일 타일과 저녁 메일에서 확인 가능)
   if (pendingCount) sums.push(t("summaryPending").replace("{n}", pendingCount));
   $("#summary-list").innerHTML = sums.map(s => `<li>${escapeHtml(s)}</li>`).join("");
 }
@@ -3422,9 +3440,7 @@ function bindUI() {
       if (!voiceParsed.title) voiceParsed.title = text;
       $("#voice-heard-text").textContent = text;
       const d = new Date(voiceParsed.dateStr + "T12:00:00");
-      const dateLabel = lang === "ko"
-        ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일`
-        : d.toLocaleDateString("en-US", { month: "short", day: "numeric", weekday: "short" });
+      const dateLabel = fmtMDY(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getDay());
       $("#voice-parsed-text").textContent = `📅 ${dateLabel} · 🕒 ${voiceParsed.timeLabel || t("voiceAllDay")} · ${voiceParsed.title}`;
       $("#voice-confirm").hidden = false;
     };
