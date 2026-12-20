@@ -3398,14 +3398,25 @@ async function onApprove(id) {
     task = tasks.find(x => x.id === id);
   }
   if (!task || task.status !== "pending") return;
-  await store.setTaskStatus(id, "done");
-  // 포인트는 항목이 있던 날짜 기준으로 적립합니다 (주간 합계가 실제 한 날에 잡히도록).
-  if (task.points > 0) await store.addLedger(task.child, task.id, task.points, task.task_date || task.date || dateStr);
+  try {
+    await store.setTaskStatus(id, "done");
+    // 포인트는 항목이 있던 날짜 기준으로 적립합니다 (주간 합계가 실제 한 날에 잡히도록).
+    if (task.points > 0) await store.addLedger(task.child, task.id, task.points, task.task_date || task.date || dateStr);
+  } catch {
+    boardToast(t("saveFailed"));
+    return;
+  }
   renderAll();
 }
 async function onReject(id) {
   if (!parentUnlocked) return;
-  await store.setTaskStatus(id, "todo");
+  try {
+    await store.setTaskStatus(id, "todo");
+  } catch {
+    // 저장 실패를 조용히 넘기면 반려가 된 줄 아는 사고가 남 (2026-12-20 책 읽기 반려 무반응)
+    boardToast(t("saveFailed"));
+    return;
+  }
   // 반려되어 돌아오면 마침 기록은 지웁니다 (시작 기록은 남아 있어 바로 다시 체크할 수 있음).
   try { await store.setTaskTimerState(id, { ended_at: null }); } catch { /* 무시 */ }
   renderAll();
