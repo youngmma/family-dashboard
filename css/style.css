@@ -82,7 +82,13 @@ body {
   position: relative;
 }
 .tile-parents[hidden] { display: none; }
-.tile-parents h2 { margin: 0; flex: none; font-size: 1rem; }
+.tile-parents h2 { margin: 0; flex: none; font-size: 1rem; display: flex; align-items: center; width: 100%; }
+/* 날씨·대화창 알약/버튼: 둘 다 타일 맨 위 오른쪽, 같은 크기, 내용에 맞는 다이나믹 폭 (사용자 지시 2026-12-20) */
+.tile-weather h2 { display: flex; align-items: center; }
+.tile-weather h2 #weather-alert:not([hidden]) { margin-left: auto; }
+.tile-weather h2 #weather-alert[hidden] + #dust-alert:not([hidden]) { margin-left: auto; }
+.tile-weather h2 #dust-alert:not([hidden]) { margin-left: 6px; }
+.tile-weather h2 #weather-alert:not([hidden]) + #dust-alert:not([hidden]) { margin-left: 6px; }
 .parents-lines { display: block; min-width: 0; }
 .parent-line { margin: 0 0 10px; font-size: 0.98rem; font-weight: 600; min-width: 0; line-height: 1.35; min-height: 26px; display: block; white-space: nowrap; }
 .parent-line:last-child { margin-bottom: 0; }
@@ -110,8 +116,8 @@ body {
 /* 한마디 쓰기 버튼: 섹션 맨 위 오른쪽 구석에 작게 고정 (내용 양과 무관하게 항상 같은 자리).
    타일의 분홍 테마에 맞춘 연분홍 알약으로, 어두운 기본 버튼색을 쓰지 않습니다. */
 /* 한마디 쓰기 버튼: 가족 대화창 제목 바로 옆, 높이는 제목 높이에 맞춤 (2026-12-19) */
-.kid-write-btn { position: static; display: inline-flex; align-items: center; vertical-align: middle; margin-left: 6px;
-  font-size: 0.62rem; font-weight: 800; padding: 0 9px; height: 20px; min-height: 20px; border-radius: 999px;
+.kid-write-btn { position: static; display: inline-flex; align-items: center; vertical-align: middle; margin-left: auto;
+  font-size: 0.78rem; font-weight: 800; padding: 0 12px; height: 26px; min-height: 26px; border-radius: 999px; white-space: nowrap;
   background: rgba(255, 255, 255, .72); border: 1.5px solid var(--tile-accent, #f472b6); color: #be185d; box-shadow: 0 1px 4px rgba(190, 24, 93, .18); }
 html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color: #f472b6; color: #fbcfe8; box-shadow: none; }
 /* 쓰기 버튼은 제목(h2) 줄에만 겹쳐서, 부모 말 줄에는 오른쪽 여백을 따로 두지 않습니다.
@@ -188,10 +194,10 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 .weather-sub { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
 /* 날씨 준비물 알림: 오늘 예보에 비·눈·한파가 있을 때만, 날씨 타일 제목 "날씨" 바로 오른쪽 같은 줄에 알약으로 붙습니다 */
 .weather-alert {
-  display: inline-block; vertical-align: middle; margin-left: 4px;
-  font-size: 0.74rem; font-weight: 800;
+  display: inline-flex; align-items: center; vertical-align: middle; margin-left: 4px;
+  font-size: 0.78rem; font-weight: 800; height: 26px; white-space: nowrap;
   background: #fff7d6; border: 2px solid var(--accent2); color: #92400e;
-  border-radius: 999px; padding: 5px 14px;
+  border-radius: 999px; padding: 0 12px;
 }
 .weather-alert[hidden] { display: none; }
 /* 날씨 제목 옆 오늘 날짜·요일 */
@@ -721,6 +727,10 @@ html.evening .wallet-ian .week-inline { color: #8fe3d4; }
   /* 행이 블록 높이를 나눠 가져 마지막 행이 잘리거나 아래에 빈 공간이 남지 않게 합니다 (사용자 지시 2026-12-19 밤, 마크한 공간 제거) */
   .kid-col .task-row { flex: 1 1 0; min-height: 0; }
   .kid-col .task { height: 100%; }
+  /* 행 영역은 CSS 그리드: 양쪽 열에 같은 repeat(최대개수, 1fr)를 걸어 행 높이·간격을 구조로 맞춥니다 (2026-12-20) */
+  .kid-rows { flex: 1 1 auto; min-height: 0; display: grid; gap: 8px; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .kid-rows .task-row { min-height: 0; }
+  .kid-rows .task { height: 100%; }
   /* 좁은 높이에서도 한 화면에 들어오도록 살짝 압축 */
   .tile { padding: 8px 12px; }
   .tile h2 { font-size: 0.975rem; margin-bottom: 4px; }

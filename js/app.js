@@ -1820,7 +1820,7 @@ function applyTopWidths() {
   grid.style.gridTemplateColumns = `1fr ${wSchedule.toFixed(2)}fr ${wParents.toFixed(2)}fr ${wMenu.toFixed(2)}fr`;
   if (typeof placeRails === "function") placeRails();
 }
-window.addEventListener("resize", () => { applyTopWidths(); equalizeKidRows(); });
+window.addEventListener("resize", () => { applyTopWidths(); });
 
 /* 일정 제목은 절대 줄바꿈하지 않습니다 (사용자 지시 2026-12-19 밤): 섹션 넓이 다이나믹 사이징으로 먼저 넓히고,
    그래도 넘치면 글자를 단계적으로 줄여 한 줄에 넣습니다. */
@@ -1839,31 +1839,9 @@ function fitScheduleTitles(list) {
   });
 }
 
-/* 두 아이의 행 높이와 행 사이 간격을 전부 동일하게 맞춥니다 (사용자 지시 2026-12-20):
-   항목이 많은 쪽 기준으로 행 높이를 정하고, 간격은 양쪽 다 같은 고정값. 넘치면 스크롤돼도 됩니다. */
-const KID_ROW_GAP = 8;
-function equalizeKidRows() {
-  requestAnimationFrame(() => {
-    const cols = [...document.querySelectorAll("#kids .kid-col")];
-    if (cols.length < 2) return;
-    const rowsOf = cols.map(col => [...col.querySelectorAll(".task-row")]);
-    if (!rowsOf.some(r => r.length)) return;
-    // 행이 쓸 수 있는 높이: 열 높이에서 배너·축하 같은 행 아닌 요소 높이를 뺍니다
-    const availOf = cols.map(col => {
-      let non = 0;
-      col.querySelectorAll(":scope > :not(.task-row)").forEach(el => { non += el.getBoundingClientRect().height + 8; });
-      return col.clientHeight - non;
-    });
-    const units = rowsOf.map((rows, i) => rows.length ? (availOf[i] - (rows.length - 1) * KID_ROW_GAP) / rows.length : Infinity);
-    const unit = Math.min(...units);
-    if (!isFinite(unit) || unit <= 0) return;
-    cols.forEach((col, i) => {
-      col.style.gap = KID_ROW_GAP + "px";
-      col.style.justifyContent = "";
-      rowsOf[i].forEach(r => { r.style.flex = `0 0 ${unit}px`; });
-    });
-  });
-}
+/* 행 높이·간격 통일 (사용자 지시 2026-12-20): .kid-rows를 CSS 그리드로 두고, 행 개수가 많은 쪽 기준으로
+   grid-template-rows: repeat(최대개수, 1fr)를 양쪽에 똑같이 겁니다. 측정값에 의존하지 않는 구조라
+   실기기에서도 행 높이가 어긋나지 않습니다. 적은 쪽은 아래 빈 칸이 남고, 넘치면 스크롤됩니다. */
 
 function renderDayEvents(events) {
   const list = $("#day-events-list");
@@ -2617,6 +2595,7 @@ async function renderAll() {
   }
 
   // 체크리스트
+  const maxKidRows = Math.max(1, ...CHILDREN.map(c => tasks.filter(x => x.child === c.key).length));
   $("#kids").innerHTML = CHILDREN.map(c => {
     const items = tasks.filter(x => x.child === c.key);
     const rows = items.map(x => {
@@ -2651,7 +2630,7 @@ async function renderAll() {
       : "";
     const focus = kidFocusTimer(c.key);
     const banner = focus ? timerBannerHtml(focus) : "";
-    return `<div class="kid-col">${badge}${banner}${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
+    return `<div class="kid-col">${badge}${banner}<div class="kid-rows" style="grid-template-rows: repeat(${maxKidRows}, 1fr)">${rows || `<p class="empty">${t("noSchedule")}</p>`}</div></div>`;
   }).join("");
 
   // 타이머 집중: 한 아이만 타이머가 돌면 그쪽 열을 넓힙니다. 둘 다 돌면 반반 그대로, 각자 배너가 뜹니다.
@@ -2661,7 +2640,6 @@ async function renderAll() {
     if (kidsEl) kidsEl.style.gridTemplateColumns = (fY !== fI) ? (fY ? "1.55fr 0.75fr" : "0.75fr 1.55fr") : "";
     bindBannerButtons(kidsEl);
   }
-  equalizeKidRows();
   // 아이가 오늘 항목을 전부 체크하는 순간에만 축하 오버레이+소리를 냅니다 (페이지 첫 로드에서는 내지 않음).
   if (celebrateArmed) {
     for (const c of CHILDREN) {
