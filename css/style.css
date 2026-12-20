@@ -674,7 +674,14 @@ html.evening .wallet-ian .week-inline { color: #8fe3d4; }
   #menu-list { flex: none; overflow: visible; flex-wrap: wrap; }
   .wallets { flex: none; }
   .kids { flex: 1 1 auto; min-height: 0; }
-  .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  /* 빈 메시지 줄은 높이를 차지하지 않게, 할 일 타일 아래 여백은 얇게: 마지막 행이 녹색 줄 바로 위까지 내려오게 합니다 */
+  .tile-tasks { padding-bottom: 4px; }
+  .tile-tasks #task-msg:empty { display: none; }
+  .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; padding-bottom: 4px;
+    display: flex; flex-direction: column; }
+  /* 행이 블록 높이를 나눠 가져 마지막 행이 잘리거나 아래에 빈 공간이 남지 않게 합니다 (사용자 지시 2026-12-19 밤, 마크한 공간 제거) */
+  .kid-col .task-row { flex: 1 1 0; min-height: 0; }
+  .kid-col .task { height: 100%; }
   /* 좁은 높이에서도 한 화면에 들어오도록 살짝 압축 */
   .tile { padding: 8px 12px; }
   .tile h2 { font-size: 0.975rem; margin-bottom: 4px; }
@@ -762,7 +769,8 @@ html.evening .wallet-ian .week-inline { color: #8fe3d4; }
      지갑 컨테이너(#wallets)와 일정 컨테이너(#kids)를 display:contents로 풀고
      할 일 타일을 flex 열로 만들어, 각 아이의 지갑 바로 아래에 그 아이 일정이 오게 순서를 강제합니다.
      (기본 DOM 순서는 지갑 2개 → 일정 2개라, 폰 1열에서는 예준 지갑 아래에 예린 일정이 붙어 보였습니다) */
-  .tile-tasks { display: flex; flex-direction: column; padding-bottom: 6px; }
+  .tile-tasks { display: flex; flex-direction: column; padding-bottom: 4px; }
+  .tile-tasks #task-msg:empty { display: none; }
   /* 남는 높이는 아이 블록이 흡수해 마지막 행이 잘리지 않게 하고, 녹색 줄 위 여백은 얇게 (사용자 지시 2026-12-19 밤) */
   .tile-tasks .kid-col { flex: 1 1 auto; }
   #wallets, #kids { display: contents; }

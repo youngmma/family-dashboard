@@ -298,9 +298,10 @@ function renderSsCaption() {
     const days = lang === "en"
       ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
       : ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
-    const dowShort = (lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"])[now.getDay()];
-    // 사진 모드 날짜만: 요일은 괄호 없이 날짜 아래 줄에, 크기는 날짜·시계와 같게 (사용자 지시 2026-12-19 밤)
-    dateEl.innerHTML = `<div>${now.getMonth() + 1}/${now.getDate()}/${String(now.getFullYear()).slice(2)}</div><div>${escapeHtml(dowShort)}</div>`;
+    const dowKo = ["일", "월", "화", "수", "목", "금", "토"][now.getDay()];
+    const dowEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()];
+    // 사진 모드 날짜만: 요일은 괄호 없이 날짜 아래 줄에 "토 · Sat"로, 크기는 날짜·시계와 같게 (사용자 지시 2026-12-19 밤)
+    dateEl.innerHTML = `<div>${now.getMonth() + 1}/${now.getDate()}/${String(now.getFullYear()).slice(2)}</div><div>${escapeHtml(dowKo)} · ${escapeHtml(dowEn)}</div>`;
   }
   // 말씀은 왼쪽 맨 아래 박스에 (한·영 교대)
   const cap = document.querySelector("#ss-caption");
@@ -2601,16 +2602,14 @@ async function renderAll() {
           </span>
         </form>`;
       }
-      const state = x.status === "pending" ? t("statePending") : x.status === "done" ? t("stateDone") : t("stateTodo");
-      // 상태 변경은 오른쪽 끝 원형 체크 버튼으로만 (바 본문을 눌러도 바뀌지 않음: 스크롤 중 실수 방지)
+      // 상태 문구(To Do·완료)는 표시하지 않습니다 (사용자 지시 2026-12-19 밤). 상태 변경은 오른쪽 끝 원형 체크 버튼으로만 (바 본문을 눌러도 바뀌지 않음: 스크롤 중 실수 방지)
       // 완료 상태여도 0점(루틴) 항목은 다시 눌러 완료 취소할 수 있게 버튼을 열어 둡니다. 유점 항목의 승인 완료는 잠금.
       const checkAria = x.status === "pending" ? t("checkAriaPending") : x.status === "done" ? (x.points > 0 ? t("checkAriaDone") : t("checkAriaUndo")) : t("checkAriaTodo");
       return `<div class="task-row"><div class="task ${x.status === "pending" ? "is-pending" : ""} ${x.status === "done" ? "is-done" : ""}">
         <span class="time">${escapeHtml(x.time_label || "")}</span>
         <span class="title">${escapeHtml(x.title)}</span>
-        <span class="state">${state}</span>
-        <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
         <span class="timer-area" data-timer-area="${x.id}">${timerAreaHtml(x)}</span>
+        <span class="pts-badge ${x.points ? "" : "zero"}">${x.points ? x.points + t("pts") : "✓"}</span>
         <button type="button" class="task-check${taskTapBusy.has(x.id) ? " is-busy" : ""}${checkLocked(x) ? " is-locked" : ""}" data-check="${x.id}" aria-label="${checkAria}" ${checkLocked(x) ? `title="${t("timerLockedHint")}"` : ""} ${(x.status === "done" && x.points > 0) || checkLocked(x) ? "disabled" : ""}>${x.status === "done" ? "✓" : x.status === "pending" ? CLOCK_SVG : ""}</button>
       </div>${editable ? `<span class="task-actions"><button type="button" class="btn btn-small" data-edit-task="${x.id}" title="${t("edit")}">✎</button><button type="button" class="btn btn-small" data-del-task="${x.id}" title="삭제">✕</button></span>` : ""}</div>`;
     }).join("");
