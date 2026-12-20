@@ -298,6 +298,17 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 .wallet .cash { color: #92600f; font-size: 0.75rem; font-weight: 600; }
 /* 이번주 점수: 총점 바로 옆 괄호 안에 작게 (사용자 지시 2026-12-19 밤) */
 .week-inline { font-size: 0.78rem; font-weight: 600; color: #92600f; white-space: nowrap; }
+/* 주간 목표 막대: 지갑 점수 줄 아래 얇게 (사용자 지시 2026-12-20) */
+.wgoal { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.wgoal-track { width: 92px; height: 7px; border-radius: 5px; background: rgba(120, 90, 20, .25); overflow: hidden; flex: none; }
+.wgoal-fill { display: block; height: 100%; background: #d97706; border-radius: 5px; transition: width .4s ease; }
+.wallet-ian .wgoal-fill { background: #0d9488; }
+.wgoal-txt { font-size: 0.72rem; font-weight: 600; color: #92600f; white-space: nowrap; }
+.wallet-ian .wgoal-txt { color: #0f766e; }
+html.evening .wgoal-txt { color: #e8c88f; }
+html.evening .wallet-ian .wgoal-txt { color: #8fe3d4; }
+.wgoal-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: .9rem; }
+.wgoal-form input { width: 64px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); font-size: .95rem; }
 .wallet-ian .week-inline { color: #0f766e; }
 html.evening .week-inline { color: #e8c88f; }
 html.evening .wallet-ian .week-inline { color: #8fe3d4; }
@@ -362,6 +373,34 @@ html.evening .wallet-ian .week-inline { color: #8fe3d4; }
 .timer-area:empty { display: none; }
 .timer-start { border-color: #0ea5e9; color: #0369a1; background: #e0f2fe; font-variant-numeric: tabular-nums; }
 .timer-left { font-size: 0.885rem; font-weight: 800; color: #0369a1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 타이머 집중 배너: 타이머 도는 아이 섹션 맨 위, 약 두 행 높이로 크게 (사용자 지시 2026-12-20) */
+.timer-banner {
+  flex: none; margin: 2px 0 8px; padding: 14px 18px; border-radius: 18px; color: #fff;
+  background: #7c2d12; box-shadow: var(--shadow-sm);
+}
+#kids .kid-col:nth-child(2) .timer-banner { background: #134e4a; }
+.timer-banner.is-paused { opacity: .82; }
+.tb-top { display: flex; align-items: baseline; gap: 16px; }
+.tb-title { font-size: 1.05rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-left { margin-left: auto; font-size: clamp(2rem, 3.4vw, 2.9rem); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tb-bar { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, .25); overflow: hidden; margin: 10px 0; }
+.tb-bar span { display: block; height: 100%; background: #fbbf24; border-radius: 6px; transition: width .3s linear; }
+.tb-btns { display: flex; align-items: center; gap: 10px; }
+.tb-btn {
+  min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, .65);
+  background: rgba(255, 255, 255, .12); color: #fff; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+}
+.tb-btn:active { background: rgba(255, 255, 255, .3); }
+.tb-state { margin-left: auto; font-size: .85rem; opacity: .85; }
+.timer-banner.is-warn .tb-bar span { background: #ef4444; }
+.timer-banner.is-done { background: #15803d; }
+#kids .kid-col:nth-child(2) .timer-banner.is-done { background: #15803d; }
+.timer-banner.is-done .tb-bar span { background: #bbf7d0; }
+.tb-done-btn { font-size: 1.15rem; padding: 10px 26px; background: #fff; color: #15803d; border-color: #fff; }
+.timer-banner.is-confirm { background: #991b1b; }
+#kids .kid-col:nth-child(2) .timer-banner.is-confirm { background: #991b1b; }
+.timer-banner.is-confirm .tb-title { font-size: 1.15rem; white-space: normal; }
+.tb-yes { background: #fff; color: #991b1b; border-color: #fff; }
 .timer-done { font-size: 0.7874rem; font-weight: 800; color: #b45309; white-space: nowrap; }
 .timer-stop { min-height: 34px; padding: 4px 10px; }
 /* 일과표 관리 행의 타이머 배지 */

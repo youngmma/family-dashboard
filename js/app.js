@@ -506,6 +506,8 @@ const I18N = {
     editMinLabel: "타이머(분)", timerUnit: "분",
     timerDone: "⏰ {title} 시간이 다 됐어요! 다 했으면 체크를 눌러주세요.",
     timerFinished: "시간 끝!", timerStop: "Stop", timerStartLabel: "타이머 시작", timerRunningLabel: "타이머 진행 중",
+    timerPause: "Pause", timerResume: "Resume", timerReset: "Reset", timerPausedWord: "일시정지", timerLeftWord: "남은 시간", bannerDone: "다 했어요",
+    bannerResetAsk: "정말 처음부터 다시 시작할까요?", bannerResetYes: "네, 리셋", bannerResetNo: "취소", weekGoalWord: "이번주 목표",
     editTimerReqLabel: "타이머 시간 확인", timerReqShort: "시간 확인", timerStartWord: "Start",
     timerNeedStart: "타이머를 먼저 시작해주세요.", timerNotYet: "아직 시간이 안 됐어요. 타이머 시간이 끝나야 체크할 수 있어요.",
     timerLockedHint: "타이머 시간이 끝나야 체크할 수 있어요",
@@ -615,6 +617,8 @@ const I18N = {
     editMinLabel: "Timer (min)", timerUnit: " min",
     timerDone: "⏰ Time's up for {title}! Tap the check when you're done.",
     timerFinished: "Time's up!", timerStop: "Stop", timerStartLabel: "Start timer", timerRunningLabel: "Timer running",
+    timerPause: "Pause", timerResume: "Resume", timerReset: "Reset", timerPausedWord: "Paused", timerLeftWord: "left", bannerDone: "All done",
+    bannerResetAsk: "Really start over from the beginning?", bannerResetYes: "Yes, reset", bannerResetNo: "Cancel", weekGoalWord: "Week goal",
     editTimerReqLabel: "Timer check required", timerReqShort: "check req.", timerStartWord: "Start",
     timerNeedStart: "Please start the timer first.", timerNotYet: "Not yet. You can check when the timer finishes.",
     timerLockedHint: "You can check when the timer finishes",
@@ -1843,11 +1847,16 @@ function equalizeKidRows() {
     const cols = [...document.querySelectorAll("#kids .kid-col")];
     if (cols.length < 2) return;
     const rowsOf = cols.map(col => [...col.querySelectorAll(".task-row")]);
-    const n = Math.max(...rowsOf.map(r => r.length));
-    if (!n) return;
-    const full = cols[rowsOf.findIndex(r => r.length === n)];
-    if (!full || !full.clientHeight) return;
-    const unit = (full.clientHeight - (n - 1) * KID_ROW_GAP) / n;
+    if (!rowsOf.some(r => r.length)) return;
+    // 행이 쓸 수 있는 높이: 열 높이에서 배너·축하 같은 행 아닌 요소 높이를 뺍니다
+    const availOf = cols.map(col => {
+      let non = 0;
+      col.querySelectorAll(":scope > :not(.task-row)").forEach(el => { non += el.getBoundingClientRect().height + 8; });
+      return col.clientHeight - non;
+    });
+    const units = rowsOf.map((rows, i) => rows.length ? (availOf[i] - (rows.length - 1) * KID_ROW_GAP) / rows.length : Infinity);
+    const unit = Math.min(...units);
+    if (!isFinite(unit) || unit <= 0) return;
     cols.forEach((col, i) => {
       col.style.gap = KID_ROW_GAP + "px";
       col.style.justifyContent = "";
@@ -2547,6 +2556,7 @@ async function renderAll() {
   try { dailyPhotos = await store.getDailyPhotos(dateStr); } catch { dailyPhotos = null; }
   // 아이들 기분 기록 (app_settings의 mood_log JSON: {날짜: {아이: 이모지}}) + 하루 안 변화 이력 (mood_events)
   try { const mv = await store.getSetting("mood_log"); moodLog = mv ? JSON.parse(mv) : {}; } catch { moodLog = {}; }
+  try { const wg = await store.getSetting("weekly_goal"); weeklyGoal = wg ? JSON.parse(wg) : {}; } catch { weeklyGoal = {}; }
   try { const ev = await store.getSetting("mood_events"); moodEvents = ev ? JSON.parse(ev) : []; } catch { moodEvents = []; }
   // 탭 처리가 재조회 없이 참조할 오늘 상태 캐시 (정합성은 이 renderAll과 주기 갱신이 담당)
   todayTasksCache = tasks;
@@ -2570,7 +2580,7 @@ async function renderAll() {
   $("#wallets").innerHTML = CHILDREN.map(c => {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
     const photo = kidPhotoSrc(c.key);
-    return `<div class="wallet wallet-${c.key}">${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}<div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1"><b>${b.balance}</b>${t("pts")} <span class="week-inline">(${t("weekEarnedKid")} ${b.week}${t("pts")})</span></div>${b.lastAdj ? `
+    return `<div class="wallet wallet-${c.key}">${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}<div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1"><b>${b.balance}</b>${t("pts")} <span class="week-inline">(${t("weekEarnedKid")} ${b.week}${t("pts")})</span></div><div class="wgoal"><span class="wgoal-track"><span class="wgoal-fill" style="width:${Math.min(100, Math.round(b.week / (Number(weeklyGoal[c.key]) || 30) * 100))}%"></span></span><span class="wgoal-txt">${t("weekGoalWord")} ${Number(weeklyGoal[c.key]) || 30}${t("pts")}</span></div>${b.lastAdj ? `
       <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div><div class="mood-row"><span class="mood-label">${t("moodTitle")}</span><span class="mood-btns">${MOODS.map(m => `<button type="button" class="mood-btn${(moodLog[dateStr] || {})[c.key] === m ? " is-on" : ""}" data-mood="${c.key}|${m}" aria-label="${t("moodTitle")} ${m}">${m}</button>`).join("")}</span></div></div>`;
   }).join("");
 
@@ -2639,9 +2649,18 @@ async function renderAll() {
     const badge = celebrate[c.key]
       ? `<div class="kid-celebrate">🎉 ${escapeHtml(t("allDoneToday"))}${celebrate[c.key] >= 2 ? ` · ${escapeHtml(t("streakDays").replace("{n}", celebrate[c.key]))}` : ""}</div>`
       : "";
-    return `<div class="kid-col">${badge}${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
+    const focus = kidFocusTimer(c.key);
+    const banner = focus ? timerBannerHtml(focus) : "";
+    return `<div class="kid-col">${badge}${banner}${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
 
+  // 타이머 집중: 한 아이만 타이머가 돌면 그쪽 열을 넓힙니다. 둘 다 돌면 반반 그대로, 각자 배너가 뜹니다.
+  {
+    const kidsEl = $("#kids");
+    const fY = !!kidFocusTimer("yerin"), fI = !!kidFocusTimer("ian");
+    if (kidsEl) kidsEl.style.gridTemplateColumns = (fY !== fI) ? (fY ? "1.55fr 0.75fr" : "0.75fr 1.55fr") : "";
+    bindBannerButtons(kidsEl);
+  }
   equalizeKidRows();
   // 아이가 오늘 항목을 전부 체크하는 순간에만 축하 오버레이+소리를 냅니다 (페이지 첫 로드에서는 내지 않음).
   if (celebrateArmed) {
@@ -2689,6 +2708,30 @@ async function renderAll() {
       <div class="cash weather-sub">${t("weekEarned")}: ${b.week}${t("pts")}</div>
       <button class="btn btn-primary btn-small" data-payout="${c.key}" ${parentUnlocked && b.balance > 0 ? "" : "disabled"}>${t("payDone")}</button></div>`;
   }).join("");
+
+  // 주간 목표 입력칸 (부모 패널): 값 채우기와 저장 버튼 연결
+  {
+    const gy = $("#wgoal-yerin"), gi = $("#wgoal-ian"), gs = $("#wgoal-save");
+    if (gy && gi) {
+      if (document.activeElement !== gy) gy.value = Number(weeklyGoal.yerin) || 30;
+      if (document.activeElement !== gi) gi.value = Number(weeklyGoal.ian) || 30;
+      const yl = $("#wgoal-yerin-label"), il = $("#wgoal-ian-label");
+      if (yl) yl.textContent = childName("yerin");
+      if (il) il.textContent = childName("ian");
+      if (gs && !gs.dataset.bound) {
+        gs.dataset.bound = "1";
+        gs.addEventListener("click", async () => {
+          const y = Math.min(300, Math.max(1, Number(gy.value) || 30));
+          const i = Math.min(300, Math.max(1, Number(gi.value) || 30));
+          weeklyGoal = { yerin: y, ian: i };
+          try { await store.setSetting("weekly_goal", JSON.stringify(weeklyGoal)); } catch { /* 무시 */ }
+          const m = $("#wgoal-msg");
+          if (m) flash(m, t("noteSaved"));
+          renderAll();
+        });
+      }
+    }
+  }
 
   // 금요일 정산 강조: 금요일(weekday=5)에는 같은 정산 내용을 패널 맨 위 카드로도 띄웁니다.
   // 금액·버튼(data-payout)은 아래 정산 섹션과 완전히 같은 계산·동작을 씁니다.
@@ -2836,19 +2879,166 @@ async function startTimedTimer(id) {
   if (!writeAllowed()) { flash($("#input-msg"), t("needUnlock")); return; }
   const iso = new Date().toISOString();
   task.started_at = iso; // 화면 먼저 반영, 저장은 뒤에서
-  timerElapsedNotified.delete(id);
+  ttPause.clear(id);
+  timerElapsedNotified.delete(id); timerWarned.delete(id);
   paintTimerArea(task);
   paintTaskRow(task, false);
   try { await store.setTaskTimerState(id, { started_at: iso }); } catch { /* 저장 실패해도 이 기기에서는 계속 동작 */ }
+  renderAll();
 }
 async function stopTimedTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
-  if (!task || !task.started_at) return;
+  if (!task || (!task.started_at && !isTimedPaused(task))) return;
   task.started_at = null; // 처음 상태로: 체크는 다시 잠깁니다
-  timerElapsedNotified.delete(id);
+  ttPause.clear(id);
+  timerElapsedNotified.delete(id); timerWarned.delete(id);
   paintTimerArea(task);
   paintTaskRow(task, false);
   try { await store.setTaskTimerState(id, { started_at: null }); } catch { /* 무시 */ }
+  renderAll();
+}
+
+/* 시간 확인 타이머 일시정지: 남은 시간을 이 기기에 저장하고 started_at은 비웁니다.
+   다시 시작하면 남은 시간만큼 역산한 started_at으로 복원합니다 (DB 컬럼 추가 없이 동작). */
+const ttPause = (() => {
+  let map = {};
+  try { map = JSON.parse(localStorage.getItem("fd_tt_pause_v1") || "{}"); } catch { map = {}; }
+  return {
+    get: id => (typeof map[id] === "number" ? map[id] : null),
+    set: (id, ms) => { map[id] = ms; try { localStorage.setItem("fd_tt_pause_v1", JSON.stringify(map)); } catch { /* 무시 */ } },
+    clear: id => { delete map[id]; try { localStorage.setItem("fd_tt_pause_v1", JSON.stringify(map)); } catch { /* 무시 */ } },
+  };
+})();
+function isTimedPaused(x) { return isTimedTask(x) && x.status === "todo" && !x.started_at && ttPause.get(x.id) !== null; }
+async function pauseTimedTimer(id) {
+  const task = todayTasksCache.find(x => x.id === id);
+  if (!task || !timerRunning(task)) return;
+  const leftMs = Math.max(0, Date.parse(task.started_at) + task.minutes * 60000 - Date.now());
+  ttPause.set(id, leftMs);
+  task.started_at = null;
+  paintTimerArea(task);
+  paintTaskRow(task, false);
+  try { await store.setTaskTimerState(id, { started_at: null }); } catch { /* 무시 */ }
+  renderAll();
+}
+async function resumeTimedTimer(id) {
+  const task = todayTasksCache.find(x => x.id === id);
+  if (!task || !isTimedPaused(task)) return;
+  const leftMs = ttPause.get(id);
+  ttPause.clear(id);
+  const iso = new Date(Date.now() + leftMs - task.minutes * 60000).toISOString();
+  task.started_at = iso;
+  timerElapsedNotified.delete(id); timerWarned.delete(id);
+  paintTimerArea(task);
+  paintTaskRow(task, false);
+  try { await store.setTaskTimerState(id, { started_at: iso }); } catch { /* 무시 */ }
+  renderAll();
+}
+/* 연습 타이머(일반 분 항목) 일시정지·재개 */
+function pausePracticeTimer(id) {
+  const tm = practiceTimers.get(id);
+  if (!tm || tm.finished || tm.pausedLeft != null) return;
+  tm.pausedLeft = Math.max(0, tm.endAt - Date.now());
+  const task = todayTasksCache.find(x => x.id === id);
+  if (task) paintTimerArea(task);
+  renderAll();
+}
+function resumePracticeTimer(id) {
+  const tm = practiceTimers.get(id);
+  if (!tm || tm.pausedLeft == null) return;
+  tm.endAt = Date.now() + tm.pausedLeft;
+  tm.pausedLeft = null;
+  const task = todayTasksCache.find(x => x.id === id);
+  if (task) paintTimerArea(task);
+  renderAll();
+}
+/* 그 아이의 진행 중(또는 일시정지·방금 끝난) 타이머 항목: 집중 배너용 */
+function timerFinishedState(x) {
+  if (x.status !== "todo") return false;
+  if (isTimedTask(x)) return !!x.started_at && timerElapsed(x);
+  const tm = practiceTimers.get(x.id);
+  return !!(tm && tm.finished);
+}
+function kidFocusTimer(childKey) {
+  let finished = null;
+  for (const x of todayTasksCache) {
+    if (x.child !== childKey || x.status !== "todo") continue;
+    if (timerRunning(x) || isTimedPaused(x)) return x;
+    const tm = practiceTimers.get(x.id);
+    if (tm && !tm.finished) return x;
+    if (!finished && timerFinishedState(x)) finished = x;
+  }
+  return finished;
+}
+function timerLeftMs(x) {
+  if (isTimedPaused(x)) return ttPause.get(x.id) || 0;
+  if (isTimedTask(x) && x.started_at) return Math.max(0, Date.parse(x.started_at) + x.minutes * 60000 - Date.now());
+  const tm = practiceTimers.get(x.id);
+  if (tm) return tm.pausedLeft != null ? tm.pausedLeft : Math.max(0, tm.endAt - Date.now());
+  return 0;
+}
+function timerIsPaused(x) {
+  if (isTimedPaused(x)) return true;
+  const tm = practiceTimers.get(x.id);
+  return !!(tm && tm.pausedLeft != null);
+}
+
+/* 타이머 집중 배너: 타이머가 도는 아이 섹션 맨 위에 약 두 행 높이로 크게 띄웁니다 (사용자 지시 2026-12-20).
+   두 아이가 동시에 돌려도 각자 배너가 뜨고, 한 아이만 돌릴 때만 그쪽 열이 넓어집니다. */
+let bannerConfirmId = null; // 리셋 확인 중인 항목 (실수 방지: 한 번 더 물어봅니다)
+function timerBannerHtml(x) {
+  if (timerFinishedState(x)) {
+    return `<div class="timer-banner is-done" data-banner="${x.id}">
+      <div class="tb-top"><span class="tb-title">⏱ ${escapeHtml(x.title)}</span><span class="tb-left">⏰ ${t("timerFinished")}</span></div>
+      <div class="tb-bar"><span style="width:100%"></span></div>
+      <div class="tb-btns"><button type="button" class="tb-btn tb-done-btn" data-banner-done="${x.id}">✓ ${t("bannerDone")}</button></div>
+    </div>`;
+  }
+  const paused = timerIsPaused(x);
+  const left = timerLeftMs(x);
+  const frac = x.minutes > 0 ? left / (x.minutes * 60000) : 1;
+  const pct = Math.min(100, Math.max(0, (1 - frac) * 100));
+  const warn = !paused && frac <= 0.2;
+  if (bannerConfirmId === x.id) {
+    return `<div class="timer-banner is-confirm" data-banner="${x.id}">
+      <div class="tb-top"><span class="tb-title">${t("bannerResetAsk")}</span></div>
+      <div class="tb-btns"><button type="button" class="tb-btn tb-yes" data-banner-reset-yes="${x.id}">↺ ${t("bannerResetYes")}</button><button type="button" class="tb-btn" data-banner-reset-no="${x.id}">${t("bannerResetNo")}</button></div>
+    </div>`;
+  }
+  return `<div class="timer-banner${paused ? " is-paused" : ""}${warn ? " is-warn" : ""}" data-banner="${x.id}">
+    <div class="tb-top"><span class="tb-title">⏱ ${escapeHtml(x.title)}</span><span class="tb-left" data-banner-left="${x.id}">${fmtTimerLeft(left)}</span></div>
+    <div class="tb-bar"><span data-banner-bar="${x.id}" style="width:${pct.toFixed(1)}%"></span></div>
+    <div class="tb-btns">${paused
+      ? `<button type="button" class="tb-btn" data-banner-resume="${x.id}">▶ ${t("timerResume")}</button>`
+      : `<button type="button" class="tb-btn" data-banner-pause="${x.id}">⏸ ${t("timerPause")}</button>`}<button type="button" class="tb-btn" data-banner-reset="${x.id}">↺ ${t("timerReset")}</button><span class="tb-state">${paused ? t("timerPausedWord") : t("timerLeftWord")}</span></div>
+  </div>`;
+}
+function bannerPause(id) { const x = todayTasksCache.find(v => v.id === id); if (!x) return; if (isTimedTask(x)) pauseTimedTimer(id); else pausePracticeTimer(id); }
+function bannerResume(id) { const x = todayTasksCache.find(v => v.id === id); if (!x) return; if (isTimedTask(x)) resumeTimedTimer(id); else resumePracticeTimer(id); }
+/* 리셋은 바로 하지 않고 한 번 더 물어봅니다 (사용자 지시 2026-12-20). 5초 지나면 확인 상태가 풀립니다. */
+let bannerConfirmTimer = null;
+function bannerReset(id) {
+  bannerConfirmId = id;
+  renderAll();
+  clearTimeout(bannerConfirmTimer);
+  bannerConfirmTimer = setTimeout(() => { if (bannerConfirmId === id) { bannerConfirmId = null; renderAll(); } }, 5000);
+}
+function bannerResetYes(id) {
+  bannerConfirmId = null;
+  clearTimeout(bannerConfirmTimer);
+  const x = todayTasksCache.find(v => v.id === id);
+  if (!x) return;
+  if (isTimedTask(x)) stopTimedTimer(id); else stopPracticeTimer(id);
+}
+function bannerResetNo() { bannerConfirmId = null; clearTimeout(bannerConfirmTimer); renderAll(); }
+function bindBannerButtons(scope) {
+  if (!scope) return;
+  scope.querySelectorAll("[data-banner-pause]").forEach(el => el.addEventListener("click", () => bannerPause(Number(el.dataset.bannerPause))));
+  scope.querySelectorAll("[data-banner-resume]").forEach(el => el.addEventListener("click", () => bannerResume(Number(el.dataset.bannerResume))));
+  scope.querySelectorAll("[data-banner-reset]").forEach(el => el.addEventListener("click", () => bannerReset(Number(el.dataset.bannerReset))));
+  scope.querySelectorAll("[data-banner-reset-yes]").forEach(el => el.addEventListener("click", () => bannerResetYes(Number(el.dataset.bannerResetYes))));
+  scope.querySelectorAll("[data-banner-reset-no]").forEach(el => el.addEventListener("click", () => bannerResetNo()));
+  scope.querySelectorAll("[data-banner-done]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.bannerDone))));
 }
 
 // 행 안 타이머 영역 내용 (상태별): 시작 버튼 / 남은 시간+그만 버튼 / 시간 끝 표시
@@ -2856,6 +3046,9 @@ function timerAreaHtml(x) {
   // 시간 확인 항목: 시작 전 → 시작 버튼 / 진행 중 → 남은 시간+그만 / 경과 → 시간 끝 / 대기·완료 → 시작·마침 보고
   if (isTimedTask(x)) {
     if (x.status === "todo") {
+      if (isTimedPaused(x)) {
+        return `<span class="timer-left">⏸ ${fmtTimerLeft(ttPause.get(x.id) || 0)}</span><button type="button" class="btn btn-small timer-stop" data-tt-resume="${x.id}">${t("timerResume")}</button>`;
+      }
       if (!x.started_at) {
         return `<button type="button" class="btn btn-small timer-start" data-tt-start="${x.id}" aria-label="${t("timerStartLabel")}">⏱ ${x.minutes}${t("timerUnit")} ${t("timerStartWord")}</button>`;
       }
@@ -2875,6 +3068,9 @@ function timerAreaHtml(x) {
     return `<span class="timer-done">⏰ ${t("timerFinished")}</span><button type="button" class="btn btn-small timer-stop" data-timer-stop="${x.id}">${t("timerStop")}</button>`;
   }
   if (tm) {
+    if (tm.pausedLeft != null) {
+      return `<span class="timer-left">⏸ ${fmtTimerLeft(tm.pausedLeft)}</span><button type="button" class="btn btn-small timer-stop" data-timer-resume="${x.id}">${t("timerResume")}</button>`;
+    }
     return `<span class="timer-left" data-timer-left="${x.id}" aria-label="${t("timerRunningLabel")}">${fmtTimerLeft(tm.endAt - Date.now())}</span><button type="button" class="btn btn-small timer-stop" data-timer-stop="${x.id}">${t("timerStop")}</button>`;
   }
   if (x.minutes > 0 && x.status === "todo") {
@@ -2896,6 +3092,8 @@ function bindTimerButtons(scope) {
   scope.querySelectorAll("[data-timer-stop]").forEach(el => el.addEventListener("click", () => stopPracticeTimer(Number(el.dataset.timerStop))));
   scope.querySelectorAll("[data-tt-start]").forEach(el => el.addEventListener("click", () => startTimedTimer(Number(el.dataset.ttStart))));
   scope.querySelectorAll("[data-tt-stop]").forEach(el => el.addEventListener("click", () => stopTimedTimer(Number(el.dataset.ttStop))));
+  scope.querySelectorAll("[data-tt-resume]").forEach(el => el.addEventListener("click", () => resumeTimedTimer(Number(el.dataset.ttResume))));
+  scope.querySelectorAll("[data-timer-resume]").forEach(el => el.addEventListener("click", () => resumePracticeTimer(Number(el.dataset.timerResume))));
 }
 
 /* ---------- 소리 (타이머 종료·축하) ----------
@@ -2925,6 +3123,22 @@ function playNotes(notes) {
   } catch { /* 무시 */ }
 }
 function playTimerChime() { playNotes([[880, 0, 0.25], [1318.5, 0.18, 0.4]]); }
+/* 타이머 종료 음성 안내: 기기에 한국어 음성이 있으면 한국어로 말합니다. 없으면 조용히 넘어가고 종료음만 울립니다. */
+function announceTimerDone(task) {
+  try {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    const isEn = lang === "en";
+    const u = new SpeechSynthesisUtterance(isEn ? `${task.title}, time's up!` : `${task.title} 다 했어요!`);
+    u.lang = isEn ? "en-US" : "ko-KR";
+    const v = synth.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(isEn ? "en" : "ko"));
+    if (v) u.voice = v;
+    synth.cancel();
+    synth.speak(u);
+  } catch { /* 음성 안내는 부가 기능 */ }
+}
+function playWarnBeep() { playNotes([[660, 0, 0.14], [660, 0.22, 0.14]]); }
+const timerWarned = new Set(); // 마지막 20% 구간 진입 소리를 이미 낸 항목
 function playCelebrateChime() { playNotes([[523.25, 0, 0.16], [659.25, 0.12, 0.16], [783.99, 0.24, 0.16], [1046.5, 0.36, 0.42]]); }
 
 /* 전부 완료 축하 오버레이: 잠깐 크게 떴다가 사라집니다 (상시 표시는 아이 칸의 배지가 담당). */
@@ -2951,6 +3165,7 @@ function showCelebration(child) {
 const MOODS = ["😄", "😊", "😐", "😢", "😡"];
 let moodLog = {};
 let moodEvents = [];
+let weeklyGoal = {}; // app_settings weekly_goal: {yerin: 30, ian: 30} (없으면 30)
 async function onMoodTap(spec) {
   const [child, mood] = String(spec || "").split("|");
   if (!CHILDREN.some(c => c.key === child) || !MOODS.includes(mood)) return;
@@ -3041,23 +3256,46 @@ function parseVoiceEvent(text) {
 function startPracticeTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
   if (!task || !(task.minutes > 0) || task.status !== "todo" || isTimedTask(task)) return;
-  practiceTimers.set(id, { endAt: Date.now() + task.minutes * 60000, finished: false });
+  timerWarned.delete(id);
+  practiceTimers.set(id, { endAt: Date.now() + task.minutes * 60000, finished: false, pausedLeft: null });
   paintTimerArea(task);
+  renderAll();
 }
 function stopPracticeTimer(id) {
   if (!practiceTimers.delete(id)) return;
+  timerWarned.delete(id);
   const task = todayTasksCache.find(x => x.id === id);
   if (task) paintTimerArea(task);
+  renderAll();
 }
 // 250ms 간격: 남은 시간을 갱신하고, 끝나면 알림 상태로 바꿉니다. 항목이 오늘 목록에서 사라지면 정리합니다.
 function tickPracticeTimers() {
+  // 집중 배너의 남은 시간·진행 막대 갱신 (일시정지 중에는 그대로 둡니다)
+  for (const task of todayTasksCache) {
+    const b = document.querySelector(`[data-banner-left="${task.id}"]`);
+    if (!b || timerIsPaused(task)) continue;
+    const left = timerLeftMs(task);
+    b.textContent = fmtTimerLeft(left);
+    const bar = document.querySelector(`[data-banner-bar="${task.id}"]`);
+    if (bar && task.minutes > 0) bar.style.width = Math.min(100, Math.max(0, (1 - left / (task.minutes * 60000)) * 100)).toFixed(1) + "%";
+    // 마지막 20%: 막대가 빨개지고 짧은 알림음이 한 번 울립니다
+    if (task.minutes > 0 && left > 0) {
+      const frac = left / (task.minutes * 60000);
+      const banner = document.querySelector(`[data-banner="${task.id}"]`);
+      if (banner) banner.classList.toggle("is-warn", frac <= 0.2);
+      if (frac <= 0.2 && !timerWarned.has(task.id)) { timerWarned.add(task.id); playWarnBeep(); }
+    }
+  }
   for (const [id, tm] of practiceTimers) {
     const task = todayTasksCache.find(x => x.id === id);
     if (!task || task.status !== "todo") { practiceTimers.delete(id); continue; }
+    if (tm.pausedLeft != null) continue;
     if (!tm.finished && Date.now() >= tm.endAt) {
       tm.finished = true;
       paintTimerArea(task);
+      renderAll();
       playTimerChime();
+      announceTimerDone(task);
       const msg = $("#task-msg");
       if (msg) flash(msg, t("timerDone").replace("{title}", task.title));
     } else if (!tm.finished) {
@@ -3073,7 +3311,9 @@ function tickPracticeTimers() {
         timerElapsedNotified.add(task.id);
         paintTimerArea(task);
         paintTaskRow(task, taskTapBusy.has(task.id));
+        renderAll();
         playTimerChime();
+        announceTimerDone(task);
         const msg = $("#task-msg");
         if (msg) flash(msg, t("timerDone").replace("{title}", task.title));
       }
