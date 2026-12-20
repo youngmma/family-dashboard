@@ -669,10 +669,7 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   #menu-list { flex: none; overflow: visible; flex-wrap: wrap; }
   .wallets { flex: none; }
   .kids { flex: 1 1 auto; min-height: 0; }
-  .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; padding-bottom: 8px;
-    display: flex; flex-direction: column; justify-content: space-between; }
-  /* 행 높이는 그대로 두고 남는 공간만 행 사이 간격으로 나눠 아래 줄 바로 위까지 채웁니다 (사용자 지시 2026-12-19 밤) */
-  .kid-col .task-row { flex: none; }
+  .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
   /* 좁은 높이에서도 한 화면에 들어오도록 살짝 압축 */
   .tile { padding: 8px 12px; }
   .tile h2 { font-size: 0.975rem; margin-bottom: 4px; }
@@ -760,7 +757,9 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
      지갑 컨테이너(#wallets)와 일정 컨테이너(#kids)를 display:contents로 풀고
      할 일 타일을 flex 열로 만들어, 각 아이의 지갑 바로 아래에 그 아이 일정이 오게 순서를 강제합니다.
      (기본 DOM 순서는 지갑 2개 → 일정 2개라, 폰 1열에서는 예준 지갑 아래에 예린 일정이 붙어 보였습니다) */
-  .tile-tasks { display: flex; flex-direction: column; }
+  .tile-tasks { display: flex; flex-direction: column; padding-bottom: 6px; }
+  /* 남는 높이는 아이 블록이 흡수해 마지막 행이 잘리지 않게 하고, 녹색 줄 위 여백은 얇게 (사용자 지시 2026-12-19 밤) */
+  .tile-tasks .kid-col { flex: 1 1 auto; }
   #wallets, #kids { display: contents; }
   .tile-tasks .wallet { flex: none; width: 100%; margin: 0; }
   .tile-tasks .wallet-yerin { order: 1; }
@@ -893,11 +892,11 @@ html.evening .celebrate-card { background: rgba(30, 32, 44, .95); color: #f8fafc
   font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 800; line-height: 1.1;
   font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
 }
-/* 사진 모드 날짜: 왼쪽 맨 위 고정, 오른쪽 시계와 같은 크기. 말씀 교대와 함께 움직이지 않습니다 (2026-12-19) */
+/* 사진 모드 날짜: 왼쪽 맨 위 고정, 한 줄로, 오른쪽 시계와 똑같은 크기 (사용자 지시 2026-12-19 밤) */
 .ss-date-box {
   position: absolute; top: 22px; left: 28px; z-index: 2; pointer-events: none;
   color: rgba(255, 255, 255, .96); text-shadow: 0 2px 10px rgba(0, 0, 0, .85), 0 0 3px rgba(0, 0, 0, .6);
-  font-size: clamp(1.3rem, 2.8vw, 2.2rem); font-weight: 800; line-height: 1.2;
+  font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 800; line-height: 1.1;
   font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap;
 }
 /* 사진 모드 말씀: 왼쪽 맨 아래 박스. 터치는 그대로 통과 */

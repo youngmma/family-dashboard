@@ -298,9 +298,8 @@ function renderSsCaption() {
     const days = lang === "en"
       ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
       : ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
-    const dateLine = `${now.getMonth() + 1}/${now.getDate()}/${String(now.getFullYear()).slice(2)}`;
     const dowShort = (lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"])[now.getDay()];
-    dateEl.innerHTML = `<div>${escapeHtml(dateLine)}</div><div>(${escapeHtml(dowShort)})</div>`;
+    dateEl.textContent = `${now.getMonth() + 1}/${now.getDate()}/${String(now.getFullYear()).slice(2)} (${dowShort})`;
   }
   // 말씀은 왼쪽 맨 아래 박스에 (한·영 교대)
   const cap = document.querySelector("#ss-caption");
@@ -1389,12 +1388,12 @@ async function renderWeather() {
     }
   } catch { body.textContent = "🌤️ —"; if (fc) fc.innerHTML = ""; renderWeatherAlert(null); renderTmrwHint(null); }
 }
-/* 앞으로 5일 예보 셀 데이터 (순수 함수: API 응답 → 표시용 배열) */
+/* 앞으로 4일 예보 셀 데이터 (순수 함수: API 응답 → 표시용 배열; 4칸은 사용자 지시 2026-12-19) */
 function forecastDays(j) {
   const days = lang === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["일", "월", "화", "수", "목", "금", "토"];
   const d = (j && j.daily) || {};
   const times = d.time || [];
-  return times.slice(0, 5).map((timeStr, i) => {
+  return times.slice(0, 4).map((timeStr, i) => {
     const [y, m, dd] = String(timeStr).split("-").map(Number);
     const dow = new Date(y, (m || 1) - 1, dd || 1).getDay();
     return {
