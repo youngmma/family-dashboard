@@ -398,7 +398,7 @@ const I18N = {
     pendingTitle: "승인 대기", pendingEmpty: "승인 대기가 없어요.",
     payoutTitle: "금요일 정산", bonus: "보너스", historyTitle: "최근 지급 기록",
     moodTitle: "오늘 기분", moodParentTitle: "아이들 기분", descMood: "아이들이 자기 지갑에서 고른 오늘 기분과 최근 7일 기록이에요.", moodTodayTrail: "오늘 바뀐 기분",
-    wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "이번 주 적립",
+    wallet: "지갑", cashValue: "현금 가치", weekEarned: "이번 주 적립", weekEarnedKid: "This week",
     approve: "승인", reject: "반려", payDone: "지급 완료로 기록",
     stateTodo: "To Do", statePending: "Waiting for approval · Tap to cancel", stateDone: "완료 ✓", pendingCanceled: "승인 대기를 취소했어요", saveFailed: "저장에 실패했어요. 다시 눌러주세요.",
     checkAriaTodo: "다 했어요", checkAriaPending: "엄마·아빠 확인 취소", checkAriaDone: "완료",
@@ -507,7 +507,7 @@ const I18N = {
     pendingTitle: "Waiting for Approval", pendingEmpty: "Nothing waiting.",
     payoutTitle: "Friday Payout", bonus: "bonus", historyTitle: "Recent Payouts",
     moodTitle: "Today I feel", moodParentTitle: "Kids' Moods", descMood: "The mood each child picked today, with the last 7 days.", moodTodayTrail: "Changed today",
-    wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "Earned this week", weekEarnedKid: "Earned this week · 이번 주 적립",
+    wallet: "Wallet · 지갑", cashValue: "Cash value · 현금 가치", weekEarned: "Earned this week", weekEarnedKid: "This week",
     approve: "Approve", reject: "Reject", payDone: "Record as Paid",
     stateTodo: "To Do · 할 일", statePending: "Waiting for Mom or Dad's approval (tap to cancel)", stateDone: "Done ✓ · 완료", pendingCanceled: "Approval canceled", saveFailed: "Save failed. Please tap again.",
     checkAriaTodo: "Mark done", checkAriaPending: "Cancel waiting", checkAriaDone: "Done",
@@ -2508,8 +2508,8 @@ async function renderAll() {
     const b = bal[c.key]; const cash = pointsToCash(b.balance);
     const photo = kidPhotoSrc(c.key);
     return `<div class="wallet wallet-${c.key}"><div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1">${t("wallet")}: <b>${b.balance}</b>${t("pts")}</div>
-      <div class="cash">${t("cashValue")} $${cash.total.toFixed(2)} · ${t("weekEarnedKid")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
-      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div><div class="mood-row"><span class="mood-label">${t("moodTitle")}</span><span class="mood-btns">${MOODS.map(m => `<button type="button" class="mood-btn${(moodLog[dateStr] || {})[c.key] === m ? " is-on" : ""}" data-mood="${c.key}|${m}" aria-label="${t("moodTitle")} ${m}">${m}</button>`).join("")}</span></div>${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}</div>`;
+      <div class="cash">${t("weekEarnedKid")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
+      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div><div class="mood-row"><span class="mood-btns">${MOODS.map(m => `<button type="button" class="mood-btn${(moodLog[dateStr] || {})[c.key] === m ? " is-on" : ""}" data-mood="${c.key}|${m}" aria-label="${t("moodTitle")} ${m}">${m}</button>`).join("")}</span></div>${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}</div>`;
   }).join("");
 
   // 부모 패널: 아이들 기분 최근 7일
@@ -2524,7 +2524,7 @@ async function renderAll() {
     }).join("") + CHILDREN.map(c => {
       const evs = moodEvents.filter(e => e.d === dateStr && e.c === c.key);
       if (!evs.length) return "";
-      return `<div class="mood-trail"><span class="mood-hist-name">${childName(c.key)}</span><span class="mood-trail-label">${t("moodTodayTrail")}</span><span class="mood-trail-flow">${evs.map(e => `${e.m} ${e.t}`).join(" → ")}</span></div>`;
+      return `<div class="mood-trail"><span class="mood-hist-name">${childName(c.key)}</span><span class="mood-trail-label">${t("moodTodayTrail")}</span><span class="mood-trail-flow">${evs.map(e => `${e.m || "✕"} ${e.t}`).join(" → ")}</span></div>`;
     }).join("");
   }
 
@@ -2893,21 +2893,29 @@ async function onMoodTap(spec) {
   const [child, mood] = String(spec || "").split("|");
   if (!CHILDREN.some(c => c.key === child) || !MOODS.includes(mood)) return;
   const { dateStr } = todayInfo();
-  if (!moodLog[dateStr]) moodLog[dateStr] = {};
-  moodLog[dateStr][child] = mood;
+  // 이미 골라둔 기분을 또 누르면 선택 해제 (사용자 지시 2026-12-19).
+  const isDeselect = !!(moodLog[dateStr] && moodLog[dateStr][child] === mood);
+  const newMood = isDeselect ? "" : mood;
+  if (isDeselect) delete moodLog[dateStr][child];
+  else { if (!moodLog[dateStr]) moodLog[dateStr] = {}; moodLog[dateStr][child] = mood; }
   // 하루 안 변화 이력: 바뀔 때마다 시각과 함께 쌓되, 장난으로 빠르게 바꾸는 건 걸러냅니다 (사용자 결정 2026-12-19).
   // 같은 기분 연속 탭은 건너뛰고, 마지막 기록 후 1분이 안 됐으면 그 기록을 새 기분으로 교체합니다 (고르는 중으로 간주).
+  // 해제도 변화로 남기되(✕로 표시), 1분 안에 해제하면 방금 기록 자체를 지웁니다 (실수 탭으로 간주).
   const now = new Date();
   const nowMs = now.getTime();
   const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
   let lastIdx = -1;
   for (let i = moodEvents.length - 1; i >= 0; i--) { if (moodEvents[i].d === dateStr && moodEvents[i].c === child) { lastIdx = i; break; } }
   if (lastIdx < 0) {
-    moodEvents.push({ d: dateStr, c: child, m: mood, t: hhmm, ts: nowMs });
-  } else if (moodEvents[lastIdx].m !== mood) {
+    if (!isDeselect) moodEvents.push({ d: dateStr, c: child, m: mood, t: hhmm, ts: nowMs });
+  } else if (moodEvents[lastIdx].m !== newMood) {
     const last = moodEvents[lastIdx];
-    if (last.ts && nowMs - last.ts < 60000) moodEvents[lastIdx] = { ...last, m: mood, t: hhmm, ts: nowMs };
-    else moodEvents.push({ d: dateStr, c: child, m: mood, t: hhmm, ts: nowMs });
+    if (last.ts && nowMs - last.ts < 60000) {
+      if (isDeselect && last.m === mood) moodEvents.splice(lastIdx, 1);
+      else moodEvents[lastIdx] = { ...last, m: newMood, t: hhmm, ts: nowMs };
+    } else {
+      moodEvents.push({ d: dateStr, c: child, m: newMood, t: hhmm, ts: nowMs });
+    }
   }
   // 교체 결과 앞 기록과 기분이 같아졌으면 뒤 기록을 지워 흐름이 겹치지 않게 합니다.
   const mine = moodEvents.map((e, i) => [e, i]).filter(([e]) => e.d === dateStr && e.c === child);
