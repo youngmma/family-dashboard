@@ -1328,6 +1328,8 @@ function todayInfo() {
   const now = nowInTZ(CFG.TIMEZONE);
   return { dateStr: dateToStr(now), weekday: weekdayMon1(now), now };
 }
+/* 쓰기 게이트: 부모 입력 폼 전용. 아이 입력(할 일 체크·타이머·어제 체크·장보기 체크·한마디)은
+   2026-12-20 사용자 결정으로 토큰 없이 동작합니다 (토큰을 잃은 태블릿에서 아이 입력이 막힌 사고). */
 function writeAllowed() {
   if (!CFG.ACCESS_TOKEN) return true;
   try {
@@ -2324,7 +2326,6 @@ async function renderSidePanels() {
 /* 어제 항목 마저 체크: 메인 보드와 같은 규칙 (유점 todo→승인 대기, 0점 todo→완료, 승인 대기→취소, 승인 완료된 유점은 잠금).
    타이머 항목도 어제는 타이머 없이 체크하고 승인은 부모가 합니다. 점수는 부모 승인 때 어제 날짜로 적립됩니다. */
 async function onYesterdayCheck(id) {
-  if (!writeAllowed()) return;
   const { dateStr } = todayInfo();
   const [ty, tm, td] = dateStr.split("-").map(Number);
   const yst = new Date(Date.UTC(ty, tm - 1, td)); yst.setUTCDate(yst.getUTCDate() - 1);
@@ -2390,7 +2391,6 @@ function setupSideTabs() {
 }
 
 async function onListToggle(id) {
-  if (!writeAllowed()) { lockedNotice(); return; }
   const item = todayListCache.find(i => i.id === id);
   if (!item) return;
   const next = !item.done;
@@ -2830,7 +2830,6 @@ const timerElapsedNotified = new Set(); // 시간이 다 됐다고 이미 안내
 async function startTimedTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
   if (!task || !isTimedTask(task) || task.status !== "todo" || task.started_at) return;
-  if (!writeAllowed()) { lockedNotice(); return; }
   const iso = new Date().toISOString();
   task.started_at = iso; // 화면 먼저 반영, 저장은 뒤에서
   ttPause.clear(id);
@@ -3341,7 +3340,6 @@ function paintTaskRow(task, busy) {
 }
 
 async function onTaskTap(id) {
-  if (!writeAllowed()) { lockedNotice(); return; }
   if (taskTapBusy.has(id)) return; // 이 항목 저장 중: 연속 탭 무시 (토글 되돌아감 방지)
   const task = todayTasksCache.find(x => x.id === id); // 매 탭마다 getTasks 재조회하지 않고 캐시로 판단
   if (!task) return;
@@ -3654,7 +3652,6 @@ function bindUI() {
   // 아이들 한마디: 보드의 쓰기 버튼 (PIN 없음) + 입력 창 (작성자 칩·글자 수·저장/취소·배경 탭 닫기)
   const kidOpen = $("#kidmsg-open");
   if (kidOpen) kidOpen.addEventListener("click", () => {
-    if (!writeAllowed()) { lockedNotice(); return; }
     openKidMsgDialog();
   });
   document.querySelectorAll("#kidmsg-author-chips .chip").forEach(ch => ch.addEventListener("click", () => {
@@ -3671,7 +3668,6 @@ function bindUI() {
   const kidForm = $("#kidmsg-form");
   if (kidForm) kidForm.addEventListener("submit", async e => {
     e.preventDefault();
-    if (!writeAllowed()) { flash($("#kidmsg-msg"), t("needUnlock")); return; }
     const input = $("#kidmsg-text");
     const text = input.value.trim().slice(0, KID_MSG_MAX); // maxlength와 별개로 저장 단계에서도 25자 강제
     if (!text) { flash($("#kidmsg-msg"), t("kidMsgNeedText")); return; }
