@@ -2390,7 +2390,7 @@ function setupSideTabs() {
 }
 
 async function onListToggle(id) {
-  if (!writeAllowed()) { flash($("#list-msg"), t("needUnlock")); return; }
+  if (!writeAllowed()) { lockedNotice(); return; }
   const item = todayListCache.find(i => i.id === id);
   if (!item) return;
   const next = !item.done;
@@ -2830,7 +2830,7 @@ const timerElapsedNotified = new Set(); // 시간이 다 됐다고 이미 안내
 async function startTimedTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
   if (!task || !isTimedTask(task) || task.status !== "todo" || task.started_at) return;
-  if (!writeAllowed()) { flash($("#input-msg"), t("needUnlock")); return; }
+  if (!writeAllowed()) { lockedNotice(); return; }
   const iso = new Date().toISOString();
   task.started_at = iso; // 화면 먼저 반영, 저장은 뒤에서
   ttPause.clear(id);
@@ -3341,7 +3341,7 @@ function paintTaskRow(task, busy) {
 }
 
 async function onTaskTap(id) {
-  if (!writeAllowed()) { flash($("#input-msg"), t("needUnlock")); return; }
+  if (!writeAllowed()) { lockedNotice(); return; }
   if (taskTapBusy.has(id)) return; // 이 항목 저장 중: 연속 탭 무시 (토글 되돌아감 방지)
   const task = todayTasksCache.find(x => x.id === id); // 매 탭마다 getTasks 재조회하지 않고 캐시로 판단
   if (!task) return;
@@ -3482,6 +3482,16 @@ async function onAdjust(child, form) {
 }
 
 function flash(el, msg) { el.textContent = msg; setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 2600); }
+let toastTimer = null;
+function boardToast(msg) {
+  const el = $("#board-toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 4000);
+}
+function lockedNotice() { boardToast(t("needUnlock")); }
 
 function syncParentBtn() {
   const btn = $("#parent-btn");
@@ -3584,7 +3594,7 @@ function bindUI() {
 
   $("#input-form").addEventListener("submit", async e => {
     e.preventDefault();
-    if (!writeAllowed()) { flash($("#input-msg"), t("needUnlock")); return; }
+    if (!writeAllowed()) { lockedNotice(); return; }
     const text = $("#input-text").value.trim();
     if (!text) return;
     const { dateStr } = todayInfo();
@@ -3644,7 +3654,7 @@ function bindUI() {
   // 아이들 한마디: 보드의 쓰기 버튼 (PIN 없음) + 입력 창 (작성자 칩·글자 수·저장/취소·배경 탭 닫기)
   const kidOpen = $("#kidmsg-open");
   if (kidOpen) kidOpen.addEventListener("click", () => {
-    if (!writeAllowed()) { flash($("#task-msg"), t("needUnlock")); return; }
+    if (!writeAllowed()) { lockedNotice(); return; }
     openKidMsgDialog();
   });
   document.querySelectorAll("#kidmsg-author-chips .chip").forEach(ch => ch.addEventListener("click", () => {

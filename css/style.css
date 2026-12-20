@@ -1139,3 +1139,9 @@ html.evening .side-yesterday { --tile-bg: #3a2f14; --tile-accent: #fbbf24; }
       font-size: 16px; align-items: center; justify-content: center; cursor: pointer; z-index: 3;
     }
   }
+/* 보드 토스트: 입력 잠금 같은 중요한 안내를 보드 한가운데 위에 크게 띄웁니다.
+   부모 패널 안 메시지는 보드에서 안 보여 버튼이 죽은 것처럼 보이는 사고 방지 (2026-12-20). */
+.board-toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 300;
+  background: #991b1b; color: #fff; font-size: 1.05rem; font-weight: 800; line-height: 1.4;
+  padding: 14px 22px; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.45); max-width: 88vw; text-align: center; }
+.board-toast[hidden] { display: none; }

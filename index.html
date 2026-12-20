@@ -100,6 +100,7 @@
     <p id="task-msg" class="input-msg" role="status"></p>
   </section>
 </main>
+<div id="board-toast" class="board-toast" hidden></div>
 
 <!-- 부모 PIN 입력 (prompt() 대신 인라인: 키오스크 WebView에서 prompt가 막히는 문제 회피) -->
 <section class="parent-panel" id="pin-panel" hidden>
@@ -337,7 +338,7 @@
 
 <script src="js/config.js?v=55"></script>
 <script src="js/photos.js?v=55"></script>
-<script src="js/app.js?v=59"></script>
+<script src="js/app.js?v=60"></script>
 <script>
 if ("serviceWorker" in navigator) {
   // 새 버전이 활성화되면 app.js의 주기 점검이 (타이머가 안 돌 때) 페이지를 새로고침해 반영합니다.
