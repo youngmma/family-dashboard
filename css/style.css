@@ -245,9 +245,9 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   display: flex; align-items: stretch; gap: 14px;
 }
 /* 아이들 기분 체크인: 지갑 안 사진 바로 왼쪽 블록 (이모지 5개 중 오늘 기분 선택) */
-.mood-row { display: flex; align-items: center; margin-left: auto; margin-right: -8px; align-self: center; flex: none; }
+.mood-row { display: flex; align-items: center; gap: 7px; margin-left: auto; margin-right: -8px; align-self: center; flex: none; }
 .mood-btns { display: flex; align-items: center; gap: 5px; }
-.mood-label { font-size: 0.78rem; font-weight: 800; color: #92400e; }
+.mood-label { font-size: 0.6rem; font-weight: 800; color: #92400e; white-space: nowrap; }
 .wallet-ian .mood-label { color: #0f766e; }
 .wallet-ian .mood-btn.is-on { border-color: #0d9488; }
 .mood-btn { font-size: 1.25rem; line-height: 1; width: 37px; height: 37px; padding: 0; cursor: pointer;
@@ -609,8 +609,8 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
     /* 상단 행은 4열 기준: 날씨(1) + 오늘 일정(1) + 부모님 말씀(1) + 메뉴(1). 할 일 타일이 나머지 높이를 전부 차지 */
     /* 섹션 넓이는 똑같이 나누지 않고 내용량 기준 효율적으로: 날씨는 예보 5칸이 안 잘릴 만큼, 일정은 항목이 짧아 좁게, 메뉴는 여유 있게 (2026-12-18) */
     grid-template-columns: 1fr 0.82fr 1fr 1.18fr;
-    /* 첫째 줄:둘째 줄 = 40:60 (사용자 결정 2026-12-19 저녁, 실기기 사진 보고 25:75에서 변경). 첫 행을 그리드 높이의 40%로 고정하고 할 일 타일이 나머지를 차지합니다 */
-    grid-template-rows: 40% auto auto minmax(0, 1fr);
+    /* 첫째 줄:둘째 줄 = 30:70 (사용자 결정 2026-12-19 밤, 40:60 실기기에서 위 타일만 비고 할 일 줄이 잘려 중간값으로). 첫 행을 그리드 높이의 30%로 고정하고 할 일 타일이 나머지를 차지합니다 */
+    grid-template-rows: 30% auto auto minmax(0, 1fr);
   }
   /* 상단 4타일은 행까지 명시합니다 (DOM 순서가 날씨·일정·메뉴·부모님이라 자동 배치 커서에 밀리지 않게) */
   .tile-weather { grid-column: 1 / 2; grid-row: 1; }
@@ -641,8 +641,8 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   .tile-weather .fc-date { font-size: 0.56rem; }
   .tile-weather .fc-emoji { font-size: 1.1rem; line-height: 1.15; }
   .tile-weather .fc-temps { font-size: 0.7rem; }
-  /* 첫 행 타일 상한: 40:60 비율(그리드 높이의 40% ≈ 36dvh)이 실제로 먹도록 둡니다 (사용자 결정 2026-12-19) */
-  .tile-weather, .tile-schedule, .tile-menu, .tile-parents { max-height: 36dvh; }
+  /* 첫 행 타일 상한: 30:70 비율(그리드 높이의 30% ≈ 27dvh)이 실제로 먹도록 둡니다 (사용자 결정 2026-12-19) */
+  .tile-weather, .tile-schedule, .tile-menu, .tile-parents { max-height: 27dvh; }
   /* 부모님 말씀 타일: 부모 말·쓰기 버튼은 고정하고, 아이 말이 길면 아이 말 영역 안에서만 스크롤 */
   .tile-parents .parents-lines { flex: 0 1 auto; min-height: 0; overflow: hidden; }
   .tile-parents .kid-lines { flex: none; min-height: 0; }

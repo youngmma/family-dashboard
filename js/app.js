@@ -2509,7 +2509,7 @@ async function renderAll() {
     const photo = kidPhotoSrc(c.key);
     return `<div class="wallet wallet-${c.key}"><div class="wallet-name"><span>${childName(c.key)}</span></div><div class="wallet-lines"><div class="wallet-line1">${t("wallet")}: <b>${b.balance}</b>${t("pts")}</div>
       <div class="cash">${t("weekEarnedKid")} ${b.week}${t("pts")}</div>${b.lastAdj ? `
-      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div><div class="mood-row"><span class="mood-btns">${MOODS.map(m => `<button type="button" class="mood-btn${(moodLog[dateStr] || {})[c.key] === m ? " is-on" : ""}" data-mood="${c.key}|${m}" aria-label="${t("moodTitle")} ${m}">${m}</button>`).join("")}</span></div>${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}</div>`;
+      <div class="cash adj-note">${t("adjLabel")} ${fmtAdjPoints(b.lastAdj.points)} · ${escapeHtml(b.lastAdj.reason)}</div>` : ""}</div><div class="mood-row"><span class="mood-label">${t("moodTitle")}</span><span class="mood-btns">${MOODS.map(m => `<button type="button" class="mood-btn${(moodLog[dateStr] || {})[c.key] === m ? " is-on" : ""}" data-mood="${c.key}|${m}" aria-label="${t("moodTitle")} ${m}">${m}</button>`).join("")}</span></div>${photo ? `<span class="wallet-photo"><img src="${photo}" alt="" loading="lazy"></span>` : ""}</div>`;
   }).join("");
 
   // 부모 패널: 아이들 기분 최근 7일
