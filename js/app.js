@@ -1797,8 +1797,10 @@ async function computeStreak(childKey, todayStr) {
    도착 행이 없으면 도착 줄 자체를 숨깁니다 (빈 자리·안내 문구 없음). */
 /* 아이들이 알 필요 없는 어른 일정(카드 결제·청구·대출 등)은 보드에 표시하지 않습니다 (2026-12-19).
    데이터는 그대로 두고 화면에서만 거릅니다. 부모 패널 관리 목록에는 계속 보입니다. */
-const KID_HIDDEN_EVENT = /payment|invoice|mortgage|bill\s*(due|pay)|결제|납부|청구|보험료|대출|모기지|세금|카드값/i;
-function kidVisibleEvent(e) { return !KID_HIDDEN_EVENT.test((e && e.title) || ""); }
+/* 오늘 일정 타일에는 아이들 일정만 넣습니다 (사용자 지시 2026-12-20): 아이 이름이나 아이 프로그램이
+   제목에 있는 일정만 표시하고, 그 외(어른 생일·결제·부모 일정 등)는 전부 숨깁니다. */
+const KID_EVENT_ALLOW = /예린|예준|Irene|Ian|KidsStrong|KidStrong|KidsUnited|AWANA|Awana|순모임/i;
+function kidVisibleEvent(e) { return KID_EVENT_ALLOW.test((e && e.title) || ""); }
 
 /* 상단 4타일 넓이를 내용 양에 따라 자동으로 조절합니다 (2026-12-19 사용자 승인).
    날씨 고정, 일정은 개수, 대화창은 부모 말 길이, 메뉴는 개수 기준. 최소·최대 넓이를 보장합니다. */
@@ -1814,7 +1816,7 @@ function applyTopWidths() {
   grid.style.gridTemplateColumns = `1fr ${wSchedule.toFixed(2)}fr ${wParents.toFixed(2)}fr ${wMenu.toFixed(2)}fr`;
   if (typeof placeRails === "function") placeRails();
 }
-window.addEventListener("resize", () => applyTopWidths());
+window.addEventListener("resize", () => { applyTopWidths(); equalizeKidRows(); });
 
 /* 일정 제목은 절대 줄바꿈하지 않습니다 (사용자 지시 2026-12-19 밤): 섹션 넓이 다이나믹 사이징으로 먼저 넓히고,
    그래도 넘치면 글자를 단계적으로 줄여 한 줄에 넣습니다. */
@@ -1830,6 +1832,27 @@ function fitScheduleTitles(list) {
       size -= 1;
       items.forEach(li => { li.style.fontSize = size + "px"; });
     }
+  });
+}
+
+/* 두 아이의 행 높이와 행 사이 간격을 전부 동일하게 맞춥니다 (사용자 지시 2026-12-20):
+   항목이 많은 쪽 기준으로 행 높이를 정하고, 간격은 양쪽 다 같은 고정값. 넘치면 스크롤돼도 됩니다. */
+const KID_ROW_GAP = 8;
+function equalizeKidRows() {
+  requestAnimationFrame(() => {
+    const cols = [...document.querySelectorAll("#kids .kid-col")];
+    if (cols.length < 2) return;
+    const rowsOf = cols.map(col => [...col.querySelectorAll(".task-row")]);
+    const n = Math.max(...rowsOf.map(r => r.length));
+    if (!n) return;
+    const full = cols[rowsOf.findIndex(r => r.length === n)];
+    if (!full || !full.clientHeight) return;
+    const unit = (full.clientHeight - (n - 1) * KID_ROW_GAP) / n;
+    cols.forEach((col, i) => {
+      col.style.gap = KID_ROW_GAP + "px";
+      col.style.justifyContent = "";
+      rowsOf[i].forEach(r => { r.style.flex = `0 0 ${unit}px`; });
+    });
   });
 }
 
@@ -2619,6 +2642,7 @@ async function renderAll() {
     return `<div class="kid-col">${badge}${rows || `<p class="empty">${t("noSchedule")}</p>`}</div>`;
   }).join("");
 
+  equalizeKidRows();
   // 아이가 오늘 항목을 전부 체크하는 순간에만 축하 오버레이+소리를 냅니다 (페이지 첫 로드에서는 내지 않음).
   if (celebrateArmed) {
     for (const c of CHILDREN) {
