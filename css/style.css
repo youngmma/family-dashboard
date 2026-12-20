@@ -84,7 +84,7 @@ body {
 .tile-parents[hidden] { display: none; }
 .tile-parents h2 { margin: 0; flex: none; font-size: 1rem; }
 .parents-lines { display: block; min-width: 0; }
-.parent-line { margin: 0 0 10px; font-size: 0.9rem; font-weight: 600; min-width: 0; line-height: 1.35; min-height: 26px; display: block; white-space: nowrap; }
+.parent-line { margin: 0 0 10px; font-size: 0.98rem; font-weight: 600; min-width: 0; line-height: 1.35; min-height: 26px; display: block; white-space: nowrap; }
 .parent-line:last-child { margin-bottom: 0; }
 .parent-who { color: #db2777; font-weight: 800; margin-right: 6px; }
 /* 부모 패널의 현재 코멘트 목록 */
@@ -95,7 +95,7 @@ body {
 .tile-parents { flex-wrap: wrap; }
 .kid-lines { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .kid-lines:empty { display: none; }
-.kid-line { margin: 0; font-size: 0.9rem; font-weight: 600; min-width: 0; display: flex; align-items: center; gap: 2px; line-height: 1.35; min-height: 26px; }
+.kid-line { margin: 0; font-size: 0.98rem; font-weight: 600; min-width: 0; display: flex; align-items: center; gap: 2px; line-height: 1.35; min-height: 26px; }
 .kid-who { font-weight: 800; margin-right: 6px; flex: none; }
 .kid-who-yerin { color: #d97706; }
 .kid-who-ian { color: #0d9488; }
@@ -167,12 +167,12 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   display: flex; align-items: center; gap: 8px; padding: 0; border-bottom: 0;
   flex: 0 1 auto; min-width: 0; max-width: 100%;
 }
-.menu-name { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-name { min-width: 0; font-weight: 600; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 메뉴가 많을수록 간격·글자를 먼저 조여 한 줄에 다 들어가게 합니다 (말줄임은 최후 수단) */
 #menu-list[data-count="4"] { gap: 6px 10px; }
-#menu-list[data-count="4"] .menu-name { font-size: 0.78rem; }
+#menu-list[data-count="4"] .menu-name { font-size: 0.9rem; }
 #menu-list[data-count="5"] { gap: 6px 8px; }
-#menu-list[data-count="5"] .menu-name { font-size: 0.72rem; }
+#menu-list[data-count="5"] .menu-name { font-size: 0.84rem; }
 #menu-list .btn-small { flex: none; min-height: 34px; padding: 4px 10px; }
 .menu-photo {
   flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
@@ -211,12 +211,9 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 .fc-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255, 255, 255, .65); border: 2px solid transparent; border-radius: 16px; padding: 10px 2px; }
 /* 날씨와 오늘 일정은 각각 독립 타일입니다 (.tile-weather / .tile-schedule) */
 .day-events-list { list-style: none; margin: 0; padding: 0; }
-.day-events-list li { display: flex; gap: 8px; padding: 3px 0; font-size: 0.84rem; font-weight: 600; min-width: 0; }
+.day-events-list li { display: flex; gap: 8px; padding: 6px 0; font-size: 0.98rem; font-weight: 600; min-width: 0; }
 .day-events-list[data-size="md"] li { font-size: 0.92rem; padding: 5px 0; }
-.day-events-list[data-size="lg"] li { font-size: 1.0rem; padding: 7px 0; }
-.day-events-list[data-size="lg"] .ev-time { min-width: 70px; }
-.day-events-list[data-size="xl"] li { font-size: 1.15rem; padding: 10px 0; }
-.day-events-list[data-size="xl"] .ev-time { min-width: 78px; }
+.day-events-list[data-size="sm"] li { font-size: 0.84rem; padding: 3px 0; }
 .day-events-list .ev-time { color: var(--muted); font-weight: 700; min-width: 62px; flex: none; font-variant-numeric: tabular-nums; }
 .day-events-list .ev-title { min-width: 0; overflow-wrap: break-word; }
 /* 다가오는 일정: 오늘 목록 아래, 아빠 도착 줄 위에 고정되는 작은 블록 */
@@ -238,7 +235,7 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 .fc-temps { font-size: 0.7874rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fc-lo { color: var(--muted); font-weight: 500; }
 /* 핵심 요약: 오늘 메뉴 타일 안에서 메뉴 항목과 같은 크기로 */
-.summary-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.84rem; font-weight: 600; }
+.summary-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.98rem; font-weight: 600; }
 /* 다음 급식 줄: 메뉴 타일 맨 아래에 아주 작게 (사용자 지시 2026-12-19) */
 .lunch-line { margin: auto 0 0; padding-top: 8px; font-size: 0.6rem; font-weight: 600; color: var(--muted); line-height: 1.35;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -645,10 +642,7 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   .day-events-list {
     flex: 1 1 auto; min-height: 0;
     overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch;
-    display: flex; flex-direction: column;
   }
-  /* 일정이 적을 때는 타일 높이에 고르게 퍼지게 (많을 때는 스크롤 흐름 유지) */
-  .day-events-list[data-size="xl"], .day-events-list[data-size="lg"], .day-events-list[data-size="md"] { justify-content: space-evenly; }
   /* 1열 폭에 맞춘 예보: 5칸을 한 줄에 유지하되 칩 안 글자를 조여 전부 보이게 */
   .tile-weather .weather-forecast { flex-wrap: nowrap; gap: 4px; margin-top: auto; }
   .tile-weather .fc-cell { flex: 1 1 0; min-width: 0; padding: 3px 1px; gap: 1px; }
@@ -658,23 +652,21 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   .tile-weather .fc-temps { font-size: 0.7rem; }
   /* 첫 행 타일 상한: 30:70 비율(그리드 높이의 30% ≈ 27dvh)이 실제로 먹도록 둡니다 (사용자 결정 2026-12-19) */
   .tile-weather, .tile-schedule, .tile-menu, .tile-parents { max-height: 27dvh; }
-  /* 부모님 말씀 타일: 타일 높이를 다 쓰도록 부모 줄·아이 줄이 각자 영역 안에서 위아래로 고르게 퍼집니다 (사용자 지시 2026-12-19) */
-  .tile-parents .parents-lines { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-evenly; }
-  .tile-parents .kid-lines { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
-  .tile.tile-parents { display: flex; }
+  /* 부모님 말씀 타일: 일반 block 흐름으로 위에서부터 자연스럽게 쌓습니다 (높이 분산 배치는 실기기에서 산만해 보여 폐기, 2026-12-19) */
+  .tile-parents .parents-lines { flex: 0 1 auto; min-height: 0; overflow: hidden; }
+  .tile-parents .kid-lines { flex: none; min-height: 0; }
+  .tile.tile-parents { display: block; }
+  /* 제목 아래와 가족 메시지 사이 간격을 똑같이 10px로 여유 있게 (사용자 지시 2026-12-19) */
   .tile.tile-parents h2 { margin-bottom: 10px; }
-  .tile-parents .kid-lines { width: 100%; }
-  .tile-parents .parent-line { margin-bottom: 0; }
+  .tile-parents .kid-lines { width: 100%; margin-top: 10px; }
   /* 아이 줄 글자만 살짝 줄입니다. 부모 줄은 다음 줄로 넘기지 않고 JS가 한 줄에 맞게 글자 크기를 자동 축소합니다 (2026-12-19) */
-  .tile-parents .kid-line { font-size: 0.84rem; line-height: 1.3; min-height: 24px; }
+  .tile-parents .kid-line { line-height: 1.3; min-height: 24px; }
   .tile-parents .kid-write-row { flex: none; }
   .tile-menu .summary-list, .tile-menu .empty { flex: none; }
   /* 리스트 섹션: 항목이 길면 섹션 안에서만 세로 스크롤 (한 화면 고정 유지) */
-  .tile-list .list-groups { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch;
-    display: flex; flex-direction: column; }
-  .tile-list .list-group { flex: 1 1 auto; }
+  .tile-list .list-groups { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
   .tile-list .input-msg { flex: none; }
-  #menu-list { flex: 1 1 auto; overflow: visible; flex-wrap: wrap; align-content: space-evenly; }
+  #menu-list { flex: none; overflow: visible; flex-wrap: wrap; }
   .wallets { flex: none; }
   .kids { flex: 1 1 auto; min-height: 0; }
   .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
@@ -1056,9 +1048,7 @@ html.evening .side-yesterday { --tile-bg: #3a2f14; --tile-accent: #fbbf24; }
     border-radius: 16px; border-right: 1px solid var(--line, rgba(20,24,40,.08));
   }
   body:not(:has(#parent-panel:not([hidden]))) .side-tab.peek-open > h2 { writing-mode: horizontal-tb; margin-bottom: 6px; }
-  body:not(:has(#parent-panel:not([hidden]))) .side-tab.peek-open .side-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-  .side-body > ul.side-list { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; }
-  .side-body > .task-row { flex: 1 1 auto; max-height: 118px; }
+  body:not(:has(#parent-panel:not([hidden]))) .side-tab.peek-open .side-body { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   body:not(:has(#parent-panel:not([hidden]))) .tile-shopping,
   body:not(:has(#parent-panel:not([hidden]))) .tile-prep {
     position: fixed; z-index: 65; width: 30px; margin: 0; padding: 8px 0;
