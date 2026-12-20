@@ -2629,7 +2629,7 @@ async function renderAll() {
       : "";
     const focus = kidFocusTimer(c.key);
     const banner = focus ? timerBannerHtml(focus) : "";
-    return `<div class="kid-col">${badge}${banner}<div class="kid-rows" style="grid-template-rows: repeat(${maxKidRows}, 1fr)">${rows || `<p class="empty">${t("noSchedule")}</p>`}</div></div>`;
+    return `<div class="kid-col">${badge}${banner}<div class="kid-rows" style="grid-template-rows: repeat(${maxKidRows}, minmax(60px, 1fr))">${rows || `<p class="empty">${t("noSchedule")}</p>`}</div></div>`;
   }).join("");
 
   // 타이머 집중: 한 아이만 타이머가 돌면 그쪽 열을 넓힙니다. 둘 다 돌면 반반 그대로, 각자 배너가 뜹니다.
@@ -3848,6 +3848,14 @@ async function boot() {
   setInterval(tickPracticeTimers, 250);
   // 편집 폼이 열려 있는 동안은 자동 새로고침으로 폼이 날아가지 않게 합니다.
   setInterval(() => { renderWeather(); if (editingTaskId == null) renderAll(); }, 5 * 60 * 1000);
+  // 새 버전 반영: 5분마다 업데이트를 확인하고, 새 서비스워커가 활성화돼 있으면
+  // 타이머가 돌지 않고 편집 중이 아닐 때만 페이지를 새로고침해 새 코드를 받습니다 (연습 타이머는 메모리에만 있어 새로고침하면 사라짐).
+  setInterval(() => { if (window.__swReg) window.__swReg.update().catch(() => {}); }, 5 * 60 * 1000);
+  setInterval(() => {
+    if (!window.__swUpdateReady || editingTaskId != null) return;
+    if (kidFocusTimer("yerin") || kidFocusTimer("ian")) return;
+    location.reload();
+  }, 5000);
   // 저녁 모드 경계(18:00/07:00)와 자정 경계(말씀·사진 교체)를 새로고침 없이 넘기도록 1분마다 확인하고,
   // 화면이 다시 보일 때도(키오스크 절전 복귀 등) 즉시 다시 맞춥니다.
   setInterval(() => {

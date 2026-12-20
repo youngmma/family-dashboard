@@ -337,10 +337,16 @@
 
 <script src="js/config.js?v=55"></script>
 <script src="js/photos.js?v=55"></script>
-<script src="js/app.js?v=58"></script>
+<script src="js/app.js?v=59"></script>
 <script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  // 새 버전이 활성화되면 app.js의 주기 점검이 (타이머가 안 돌 때) 페이지를 새로고침해 반영합니다.
+  // 벽 태블릿은 페이지를 계속 열어두므로 이 절차가 없으면 옛 코드가 계속 돕니다 (2026-12-20 실기기 사고).
+  const hadController = !!navigator.serviceWorker.controller;
+  window.__swReg = null;
+  window.__swUpdateReady = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) window.__swUpdateReady = true; });
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(r => { window.__swReg = r; }).catch(() => {}));
 }
 </script>
 </body>
