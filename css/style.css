@@ -1145,3 +1145,4 @@ html.evening .side-yesterday { --tile-bg: #3a2f14; --tile-accent: #fbbf24; }
   background: #991b1b; color: #fff; font-size: 1.05rem; font-weight: 800; line-height: 1.4;
   padding: 14px 22px; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.45); max-width: 88vw; text-align: center; }
 .board-toast[hidden] { display: none; }
+.board-toast.is-ok { background: #15803d; }
