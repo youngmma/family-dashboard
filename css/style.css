@@ -72,8 +72,8 @@ body {
 .tile-menu      { --tile-bg: #fff3e2; --tile-accent: #fb923c; }
 .tile-list      { --tile-bg: #fefce8; --tile-accent: #ca8a04; }
 .tile-tasks     { --tile-bg: #ecfdf1; --tile-accent: #4ade80; }
-/* 할 일 타일 아래 테두리는 현실적으로 얇게 1px (사용자 지시 2026-12-19, 실기기 근접 사진에서 두꺼워 보임) */
-.tile-tasks { border-bottom-width: 1px; }
+/* 할 일 타일 아래에도 위와 같은 액센트 줄을 넣습니다 (사용자 지시 2026-12-19 밤, 앞선 1px 지시는 이 지시로 대체) */
+.tile-tasks { border-bottom: 8px solid var(--tile-accent, var(--accent)); }
 /* 부모님 말씀: 상단 행에서 메뉴 왼쪽에 붙는 타일 (코멘트 없으면 숨김, 태블릿 배치 규칙은 한 화면 고정 블록에서) */
 .tile.tile-parents {
   --tile-bg: #fdf2f8; --tile-accent: #f472b6;
@@ -211,7 +211,7 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 .fc-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255, 255, 255, .65); border: 2px solid transparent; border-radius: 16px; padding: 10px 2px; }
 /* 날씨와 오늘 일정은 각각 독립 타일입니다 (.tile-weather / .tile-schedule) */
 .day-events-list { list-style: none; margin: 0; padding: 0; }
-.day-events-list li { display: flex; gap: 8px; padding: 6px 0; font-size: 0.98rem; font-weight: 600; min-width: 0; }
+.day-events-list li { display: flex; gap: 8px; padding: 4px 0; font-size: 0.98rem; font-weight: 600; min-width: 0; line-height: 1.3; }
 .day-events-list[data-size="md"] li { font-size: 0.92rem; padding: 5px 0; }
 .day-events-list[data-size="sm"] li { font-size: 0.84rem; padding: 3px 0; }
 .day-events-list .ev-time { color: var(--muted); font-weight: 700; min-width: 62px; flex: none; font-variant-numeric: tabular-nums; }
@@ -669,7 +669,10 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
   #menu-list { flex: none; overflow: visible; flex-wrap: wrap; }
   .wallets { flex: none; }
   .kids { flex: 1 1 auto; min-height: 0; }
-  .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .kid-col { min-height: 0; overflow-y: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; padding-bottom: 8px;
+    display: flex; flex-direction: column; justify-content: space-between; }
+  /* 행 높이는 그대로 두고 남는 공간만 행 사이 간격으로 나눠 아래 줄 바로 위까지 채웁니다 (사용자 지시 2026-12-19 밤) */
+  .kid-col .task-row { flex: none; }
   /* 좁은 높이에서도 한 화면에 들어오도록 살짝 압축 */
   .tile { padding: 8px 12px; }
   .tile h2 { font-size: 0.975rem; margin-bottom: 4px; }
