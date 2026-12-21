@@ -4000,6 +4000,14 @@ async function toggleMusicPanel(forceOpen) {
     return;
   }
   panel.hidden = false;
+  if (!panel.style.left && !panel.style.top) {
+    const menu = document.querySelector(".tile-menu");
+    const topY = menu ? Math.round(menu.getBoundingClientRect().top) : 64;
+    panel.style.top = Math.min(topY, Math.max(0, window.innerHeight - MUSIC_DOCK_PX)) + "px";
+    panel.style.left = Math.max(0, window.innerWidth - MUSIC_DOCK_PX) + "px";
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+  }
+  applyMusicDock(panel);
   try {
     await loadYouTubeApi();
     if (!ytPlayer) {
@@ -4085,44 +4093,77 @@ function fillMusicSettings() {
 }
 
 /* 플레이어 창 끌어서 옮기기: 머리줄을 잡고 끌면 이동하고, 마지막 위치는 이 기기에 기억합니다. */
+const MUSIC_DOCK_PX = 10;
+function musicDockState(panel) {
+  const r = panel.getBoundingClientRect();
+  if (r.left >= window.innerWidth - MUSIC_DOCK_PX - 2) return "r";
+  if (r.top >= window.innerHeight - MUSIC_DOCK_PX - 2) return "b";
+  return "";
+}
+function applyMusicDock(panel) {
+  const st = panel.hidden ? "" : musicDockState(panel);
+  panel.classList.toggle("docked-r", st === "r");
+  panel.classList.toggle("docked-b", st === "b");
+  const grip = $("#music-grip");
+  if (grip) { grip.hidden = !st; grip.textContent = ""; }
+}
 function initMusicDrag() {
   const panel = $("#music-panel");
   const head = panel ? panel.querySelector(".music-head") : null;
   if (!panel || !head) return;
+  const grip = $("#music-grip");
   try {
-    const saved = JSON.parse(localStorage.getItem("fd_music_pos") || "null");
+    const saved = JSON.parse(localStorage.getItem("fd_music_pos2") || "null");
     if (saved && typeof saved.x === "number" && typeof saved.y === "number") {
-      panel.style.left = saved.x + "px"; panel.style.top = saved.y + "px";
+      const x = Math.min(Math.max(0, saved.x), Math.max(0, window.innerWidth - MUSIC_DOCK_PX));
+      const y = Math.min(Math.max(0, saved.y), Math.max(0, window.innerHeight - MUSIC_DOCK_PX));
+      panel.style.left = x + "px"; panel.style.top = y + "px";
       panel.style.right = "auto"; panel.style.bottom = "auto";
     }
   } catch { /* 저장값이 깨졌으면 기본 위치 */ }
   let drag = null;
-  head.addEventListener("pointerdown", (e) => {
+  const startDrag = (e) => {
     if (e.target.closest("button") || e.target.closest("a")) return; // 닫기·로그인 버튼은 끌기로 취급하지 않음
     const r = panel.getBoundingClientRect();
-    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, fromGrip: e.currentTarget === grip };
     panel.style.left = r.left + "px"; panel.style.top = r.top + "px";
     panel.style.right = "auto"; panel.style.bottom = "auto";
-    head.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
     e.preventDefault();
-  });
-  head.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    const w = panel.offsetWidth, h = panel.offsetHeight;
-    const x = Math.min(Math.max(0, e.clientX - drag.dx), Math.max(0, window.innerWidth - w));
-    const y = Math.min(Math.max(0, e.clientY - drag.dy), Math.max(0, window.innerHeight - h));
-    panel.style.left = x + "px"; panel.style.top = y + "px";
-  });
-  const end = () => {
-    if (!drag) return;
-    drag = null;
-    try {
-      const r = panel.getBoundingClientRect();
-      localStorage.setItem("fd_music_pos", JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
-    } catch { /* 저장 실패는 무시 */ }
   };
-  head.addEventListener("pointerup", end);
-  head.addEventListener("pointercancel", end);
+  const moveDrag = (e) => {
+    if (!drag) return;
+    const x = Math.min(Math.max(0, e.clientX - drag.dx), Math.max(0, window.innerWidth - MUSIC_DOCK_PX));
+    const y = Math.min(Math.max(0, e.clientY - drag.dy), Math.max(0, window.innerHeight - MUSIC_DOCK_PX));
+    panel.style.left = x + "px"; panel.style.top = y + "px";
+  };
+  const endDrag = (e) => {
+    if (!drag) return;
+    const wasGripTap = drag.fromGrip && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6;
+    drag = null;
+    const w = panel.offsetWidth, hgt = panel.offsetHeight;
+    let x = parseFloat(panel.style.left) || 0, y = parseFloat(panel.style.top) || 0;
+    if (wasGripTap) {
+      if (panel.classList.contains("docked-r")) x = window.innerWidth - w;
+      if (panel.classList.contains("docked-b")) y = window.innerHeight - hgt;
+    } else {
+      if (x > window.innerWidth - w / 2) x = window.innerWidth - MUSIC_DOCK_PX;
+      if (y > window.innerHeight - hgt / 2) y = window.innerHeight - MUSIC_DOCK_PX;
+    }
+    panel.style.left = x + "px"; panel.style.top = y + "px";
+    try { localStorage.setItem("fd_music_pos2", JSON.stringify({ x: Math.round(x), y: Math.round(y) })); } catch { /* 저장 실패는 무시 */ }
+    applyMusicDock(panel);
+  };
+  head.addEventListener("pointerdown", startDrag);
+  head.addEventListener("pointermove", moveDrag);
+  head.addEventListener("pointerup", endDrag);
+  head.addEventListener("pointercancel", endDrag);
+  if (grip) {
+    grip.addEventListener("pointerdown", startDrag);
+    grip.addEventListener("pointermove", moveDrag);
+    grip.addEventListener("pointerup", endDrag);
+    grip.addEventListener("pointercancel", endDrag);
+  }
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {

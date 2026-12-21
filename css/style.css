@@ -1162,6 +1162,11 @@ html.evening .side-yesterday { --tile-bg: #3a2f14; --tile-accent: #fbbf24; }
 .music-title { flex: 1 1 auto; font-size: 0.72rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .music-login { flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; line-height: 1; color: #ccd1db; background: transparent; border: none; text-decoration: none; }
 #yt-player { display: block; width: 200px; height: 200px; margin: 0 auto; }
+.music-grip { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 10px; height: 64px; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; }
+.music-grip::before { content: ""; width: 3px; height: 28px; border-radius: 2px; background: #ccd1db; }
+.music-grip[hidden] { display: none; }
+.docked-b .music-grip { left: 50%; top: 0; transform: translateX(-50%); width: 64px; height: 10px; }
+.docked-b .music-grip::before { width: 28px; height: 3px; }
 #music-close { flex: none; width: 18px; height: 18px; min-height: 0; border-radius: 50%; border: 1px solid #e3e6ee; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; line-height: 1; color: #9aa1b1; }
 .music-form { display: flex; gap: 6px; flex-wrap: wrap; }
 .music-form input { flex: 1 1 220px; min-height: 38px; }
