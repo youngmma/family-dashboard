@@ -1156,12 +1156,13 @@ html.evening .side-yesterday { --tile-bg: #3a2f14; --tile-accent: #fbbf24; }
 /* 공부 음악 (유튜브 내장 플레이어): 상단 버튼 묶음 + 플레이어 창 */
 .music-cluster { display: flex; gap: 2px; align-items: center; flex: none; }
 .music-ctl { min-width: 40px; min-height: 38px; padding: 4px 6px; font-size: 0.95rem; }
-.music-panel { position: fixed; right: 12px; bottom: 48px; z-index: 70; width: 224px; max-width: calc(100vw - 24px); background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(30, 41, 82, 0.25); padding: 8px 10px; }
+.music-panel { position: fixed; right: 12px; bottom: 48px; z-index: 70; width: 206px; max-width: calc(100vw - 24px); background: var(--card, #fff); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(30, 41, 82, 0.25); padding: 2px; }
 .music-panel[hidden] { display: none; }
-.music-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
-.music-title { flex: 1 1 auto; font-size: 0.78rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.music-login { flex: none; text-decoration: none; }
+.music-head { display: flex; align-items: center; gap: 2px; margin-bottom: 2px; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
+.music-title { flex: 1 1 auto; font-size: 0.72rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-login { flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; line-height: 1; color: #ccd1db; background: transparent; border: none; text-decoration: none; }
 #yt-player { display: block; width: 200px; height: 200px; margin: 0 auto; }
+#music-close { flex: none; width: 18px; height: 18px; min-height: 0; border-radius: 50%; border: 1px solid #e3e6ee; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; line-height: 1; color: #9aa1b1; }
 .music-form { display: flex; gap: 6px; flex-wrap: wrap; }
 .music-form input { flex: 1 1 220px; min-height: 38px; }
 @media (max-width: 760px) { .music-panel { bottom: 56px; } }
