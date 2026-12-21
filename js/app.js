@@ -928,6 +928,11 @@ class DemoStore {
   async setTaskStatus(id, status) {
     const t = this.data.tasks.find(x => x.id === id); if (t) { t.status = status; this.save(); }
   }
+  // 반려: 상태와 타이머 기록을 한 번에 되돌립니다 (부분 실패로 배너가 되살아나지 않게).
+  async rejectTask(id) {
+    const t = this.data.tasks.find(x => x.id === id);
+    if (t) { t.status = "todo"; t.started_at = null; t.ended_at = null; this.save(); }
+  }
   // 타이머 시작·마침 기록 (started_at/ended_at 패치)
   async setTaskTimerState(id, patch) {
     const t = this.data.tasks.find(x => x.id === id);
@@ -1157,6 +1162,10 @@ class SupaStore {
   }
   async setTaskStatus(id, status) {
     await this.req(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status }) });
+  }
+  // 반려: 상태+시작·마침 기록을 한 PATCH로 처리해 부분 실패를 없앱니다.
+  async rejectTask(id) {
+    await this.req(`tasks?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "todo", started_at: null, ended_at: null }) });
   }
   // 타이머 시작·마침 기록: 컬럼이 없는 DB에서는 조용히 무시합니다 (이 기기의 화면 상태로 계속 동작).
   async setTaskTimerState(id, patch) {
@@ -3411,15 +3420,14 @@ async function onApprove(id) {
 async function onReject(id) {
   if (!parentUnlocked) return;
   try {
-    await store.setTaskStatus(id, "todo");
+    // 상태와 시작·마침 기록을 한 번에 지웁니다. 따로 지우면 두 번째 저장이
+    // 조용히 실패했을 때 "시간 끝" 배너가 되살아나 반려가 무효가 됩니다 (2026-12-20).
+    await store.rejectTask(id);
   } catch {
     // 저장 실패를 조용히 넘기면 반려가 된 줄 아는 사고가 남 (2026-12-20 책 읽기 반려 무반응)
     boardToast(t("saveFailed"));
     return;
   }
-  // 반려되면 시작·마침 기록을 모두 지워 처음 상태로 되돌립니다. 시작 기록을 남기면
-  // "시간 끝" 배너가 다시 떠서 아이가 한 번만 누르면 승인 대기로 되돌아가는 문제가 있었습니다 (2026-12-20).
-  try { await store.setTaskTimerState(id, { started_at: null, ended_at: null }); } catch { /* 무시 */ }
   renderAll();
 }
 // 오늘 항목 편집 가능 여부 재확인 (렌더 시점과 실제 조작 시점 사이에 상태가 바뀔 수 있어 조작 직전에도 검사)
