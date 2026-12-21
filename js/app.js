@@ -479,8 +479,8 @@ const I18N = {
     allDoneToday: "오늘 할 일 전부 완료!", streakDays: "{n}일 연속 전부 완료",
     annivYerin: "예린 태어난 지 {n}일", annivIan: "예준 태어난 지 {n}일", annivWedding: "결혼한 지 {n}일",
     dcYerin: "예린", dcIan: "예준", dcDad: "아빠", dcMom: "엄마", dcWedding: "결혼기념일",
-    musicBtn: "찬송", musicSettingsTitle: "찬송 플레이리스트", musicSettingsDesc: "내 유튜브 플레이리스트 링크를 넣으면 🎵 버튼이 유튜브 앱에서 그 목록을 틀어요. 비워 두면 기본 찬송 연주 목록이 열려요. 공개·미등록 플레이리스트만 돼요.",
-    musicSave: "저장", musicReset: "기본 목록으로", musicSaved: "저장했어요. 🎵 버튼을 누르면 유튜브 앱에서 이 목록이 열려요.", musicResetDone: "기본 찬송 목록으로 되돌렸어요.",
+    musicBtn: "공부 음악", musicLogin: "로그인", musicSettingsTitle: "공부 음악 플레이리스트", musicSettingsDesc: "내 유튜브 플레이리스트 링크를 넣으면 위쪽 ⏯ 버튼이 그 목록을 틀어요. 비워 두면 기본 찬송 연주 목록이 재생돼요. 공개·미등록 플레이리스트만 돼요. 플레이어 창의 로그인 버튼으로 유튜브에 로그인하면 프리미엄이 적용될 수 있어요.",
+    musicSave: "저장", musicReset: "기본 목록으로", musicSaved: "저장했어요. ⏯ 버튼을 누르면 이 목록이 재생돼요.", musicResetDone: "기본 찬송 목록으로 되돌렸어요.",
     musicNeedLink: "플레이리스트 링크를 넣어 주세요.", musicBadLink: "링크에서 플레이리스트를 찾지 못했어요. 유튜브 플레이리스트 링크를 넣어 주세요.", musicSaveFail: "저장에 실패했어요. 잠시 뒤 다시 해 주세요.", musicLoadFail: "유튜브를 불러오지 못했어요. 인터넷을 확인해 주세요.",
     bdayYerin: "예린 생일", bdayIan: "예준 생일", weddingAnniv: "결혼기념일",
     bdayDad: "아빠 생일", bdayMom: "엄마 생일",
@@ -510,6 +510,7 @@ const I18N = {
     bannerResetAsk: "정말 처음부터 다시 시작할까요?", bannerResetYes: "네, 리셋", bannerResetNo: "취소", weekGoalWord: "이번주 목표",
     editTimerReqLabel: "타이머 시간 확인", timerReqShort: "시간 확인", timerStartWord: "Start",
     timerNeedStart: "타이머를 먼저 시작해주세요.", timerNotYet: "아직 시간이 안 됐어요. 타이머 시간이 끝나야 체크할 수 있어요.",
+    timerOneOnly: "⏱ {title} 타이머가 돌고 있어요. 그걸 먼저 끝내요. 한 번에 하나만 켤 수 있어요.",
     timerLockedHint: "타이머 시간이 끝나야 체크할 수 있어요",
     timerReportStart: "시작", timerReportEnd: "마침",
     propagatedDays: "다른 날에도 적용했어요", propagatedToday: "오늘 항목에도 적용했어요",
@@ -590,8 +591,8 @@ const I18N = {
     allDoneToday: "All of today's tasks are done!", streakDays: "All done {n} days in a row",
     annivYerin: "Ye-rin day {n}", annivIan: "Ian day {n}", annivWedding: "Married day {n}",
     dcYerin: "Ye-rin", dcIan: "Ian", dcDad: "Dad", dcMom: "Mom", dcWedding: "Wedding anniversary",
-    musicBtn: "Hymns", musicSettingsTitle: "Hymn Playlist", musicSettingsDesc: "Paste your YouTube playlist link and the 🎵 button will open it in the YouTube app. Leave it empty to use the default hymn list. Public or unlisted playlists only.",
-    musicSave: "Save", musicReset: "Use default list", musicSaved: "Saved. The 🎵 button will now open this playlist in the YouTube app.", musicResetDone: "Back to the default hymn list.",
+    musicBtn: "Study Music", musicLogin: "Sign in", musicSettingsTitle: "Study Music Playlist", musicSettingsDesc: "Paste your YouTube playlist link and the ⏯ button up top will play it. Leave it empty to use the default hymn list. Public or unlisted playlists only. Signing in to YouTube with the player's login button may apply your Premium.",
+    musicSave: "Save", musicReset: "Use default list", musicSaved: "Saved. The ⏯ button will now play this playlist.", musicResetDone: "Back to the default hymn list.",
     musicNeedLink: "Please paste a playlist link.", musicBadLink: "No playlist found in that link. Please paste a YouTube playlist link.", musicSaveFail: "Saving failed. Please try again in a moment.", musicLoadFail: "Could not load YouTube. Please check the internet connection.",
     bdayYerin: "Ye-rin's birthday", bdayIan: "Ian's birthday", weddingAnniv: "Wedding anniversary",
     bdayDad: "Dad's birthday", bdayMom: "Mom's birthday",
@@ -621,6 +622,7 @@ const I18N = {
     bannerResetAsk: "Really start over from the beginning?", bannerResetYes: "Yes, reset", bannerResetNo: "Cancel", weekGoalWord: "Week goal",
     editTimerReqLabel: "Timer check required", timerReqShort: "check req.", timerStartWord: "Start",
     timerNeedStart: "Please start the timer first.", timerNotYet: "Not yet. You can check when the timer finishes.",
+    timerOneOnly: "The {title} timer is already going. Finish that one first. Only one timer at a time.",
     timerLockedHint: "You can check when the timer finishes",
     timerReportStart: "started", timerReportEnd: "finished",
     propagatedDays: "Applied to other days too", propagatedToday: "Applied to today's item too",
@@ -949,6 +951,16 @@ class DemoStore {
   async addLedger(child, taskId, points, dateStr) {
     this.data.ledger.push({ id: this.nextId(), child, task_id: taskId, points, date: dateStr }); this.save();
   }
+  async approveTask(task) {
+    // 적립을 먼저 확인·기록하고 상태를 done으로 바꿉니다. 중간에 실패해도 다시 누르면
+    // 이미 적립된 항목은 건너뛰어 중복 적립 없이 이어서 처리됩니다.
+    if (task.points > 0 && !this.data.ledger.some(l => l.task_id === task.id)) {
+      this.data.ledger.push({ id: this.nextId(), child: task.child, task_id: task.id, points: task.points, date: task.task_date || task.date });
+    }
+    const t = this.data.tasks.find(x => x.id === task.id);
+    if (t) t.status = "done";
+    this.save();
+  }
   async getLedger() { return this.data.ledger; }
   async getPayouts() { return [...this.data.payouts].sort((a, b) => b.id - a.id); }
   async addPayout(p) { this.data.payouts.push({ id: this.nextId(), ...p }); this.save(); }
@@ -1187,6 +1199,15 @@ class SupaStore {
   async deleteTask(id) { await this.req(`tasks?id=eq.${id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } }); }
   async addLedger(child, taskId, points) {
     await this.req("point_ledger", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ child, task_id: taskId, points }) });
+  }
+  async approveTask(task) {
+    // 적립을 먼저 확인·기록하고 상태를 done으로 바꿉니다. 상태 저장이 실패해도
+    // 다시 승인하면 적립은 건너뛰고 상태만 마저 바꿔, 점수가 사라지거나 두 번 쌓이지 않습니다.
+    if (task.points > 0) {
+      const existing = await this.req(`point_ledger?task_id=eq.${task.id}&select=id`);
+      if (!existing || !existing.length) await this.addLedger(task.child, task.id, task.points);
+    }
+    await this.setTaskStatus(task.id, "done");
   }
   async getLedger() {
     const rows = await this.req("point_ledger?order=id.asc");
@@ -2837,9 +2858,27 @@ function timerReportText(x) {
 
 const timerElapsedNotified = new Set(); // 시간이 다 됐다고 이미 안내한 항목 (중복 안내 방지)
 
+/* 아이 한 명당 타이머는 한 번에 하나만 (사용자 지시 2026-12-21, 푸시 보류·수집 중).
+   실행 중·일시정지·끝났지만 체크 전인 타이머가 있으면 새 시작/재개를 막고 보드 토스트로 안내합니다.
+   두 아이가 각자 하나씩 동시에 도는 건 허용합니다. */
+function kidTimerOccupiedBy(childKey, exceptId) {
+  for (const x of todayTasksCache) {
+    if (x.child !== childKey || x.id === exceptId || x.status !== "todo") continue;
+    if (timerRunning(x) || isTimedPaused(x) || timerFinishedState(x) || practiceTimers.has(x.id)) return x;
+  }
+  return null;
+}
+function blockSecondTimer(task) {
+  const other = kidTimerOccupiedBy(task.child, task.id);
+  if (!other) return false;
+  boardToast(t("timerOneOnly").replace("{title}", other.title));
+  return true;
+}
+
 async function startTimedTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
   if (!task || !isTimedTask(task) || task.status !== "todo" || task.started_at) return;
+  if (blockSecondTimer(task)) return;
   const iso = new Date().toISOString();
   task.started_at = iso; // 화면 먼저 반영, 저장은 뒤에서
   ttPause.clear(id);
@@ -2887,6 +2926,7 @@ async function pauseTimedTimer(id) {
 async function resumeTimedTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
   if (!task || !isTimedPaused(task)) return;
+  if (blockSecondTimer(task)) return;
   const leftMs = ttPause.get(id);
   ttPause.clear(id);
   const iso = new Date(Date.now() + leftMs - task.minutes * 60000).toISOString();
@@ -2909,6 +2949,8 @@ function pausePracticeTimer(id) {
 function resumePracticeTimer(id) {
   const tm = practiceTimers.get(id);
   if (!tm || tm.pausedLeft == null) return;
+  const owner = todayTasksCache.find(x => x.id === id);
+  if (owner && blockSecondTimer(owner)) return;
   tm.endAt = Date.now() + tm.pausedLeft;
   tm.pausedLeft = null;
   const task = todayTasksCache.find(x => x.id === id);
@@ -3218,6 +3260,7 @@ function parseVoiceEvent(text) {
 function startPracticeTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
   if (!task || !(task.minutes > 0) || task.status !== "todo" || isTimedTask(task)) return;
+  if (blockSecondTimer(task)) return;
   timerWarned.delete(id);
   practiceTimers.set(id, { endAt: Date.now() + task.minutes * 60000, finished: false, pausedLeft: null });
   paintTimerArea(task);
@@ -3408,9 +3451,7 @@ async function onApprove(id) {
   }
   if (!task || task.status !== "pending") return;
   try {
-    await store.setTaskStatus(id, "done");
-    // 포인트는 항목이 있던 날짜 기준으로 적립합니다 (주간 합계가 실제 한 날에 잡히도록).
-    if (task.points > 0) await store.addLedger(task.child, task.id, task.points, task.task_date || task.date || dateStr);
+    await store.approveTask(task);
   } catch {
     boardToast(t("saveFailed"));
     return;
@@ -3580,7 +3621,7 @@ function bindUI() {
     try { sessionStorage.setItem("fd_parent", "1"); } catch {}
     $("#pin-panel").hidden = true;
     $("#pin-input").value = "";
-    $("#parent-panel").hidden = false; syncParentBtn(); renderAll();
+    $("#parent-panel").hidden = false; syncParentBtn(); fillMusicSettings(); renderAll();
   });
 
   // PIN 창이 떠 있을 때 창 바깥 배경을 누르면 진입을 취소하고 창을 닫습니다.
@@ -3866,6 +3907,7 @@ async function boot() {
     banner.hidden = false;
   }
   bindUI();
+  initMusic();
   initSlideshow();
   setTimeout(ensureFullPhotos, 3000); // 슬라이드쇼용 큰 사진은 부팅을 막지 않게 뒤에 불러옵니다
   renderClock();
@@ -3893,6 +3935,194 @@ async function boot() {
     if (lastDay !== null && daySerial(new Date()) !== lastDay && editingTaskId == null) renderAll();
   }, 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { applyEveningMode(); applyDayPalette(); } });
+}
+
+/* ---------- 공부 음악 (유튜브 내장 플레이어) ----------
+   부모 모드 버튼 왼쪽의 ⏮ ▶/⏸ ⏭ 버튼이 조종합니다. 유튜브 규정상 플레이어가 보여야 재생할 수 있어
+   재생할 때는 작은 플레이어 창(200x200)이 함께 뜹니다. v57~v61의 내장 플레이어 설계를 복원한 것으로,
+   목록은 부모 모드에서 바꿀 수 있고 비워 두면 기본 찬송 연주 3곡이 반복 재생됩니다.
+   내장 플레이어 안에는 로그인 화면이 없어서, 플레이어 창의 로그인 버튼이 유튜브를 새 탭으로 열어
+   그 브라우저에서 로그인하게 돕습니다. 로그인 적용 여부는 태블릿 브라우저 설정에 따라 달라집니다. */
+const MUSIC_DEFAULT_VIDEOS = ["JqIyOAgg2Ps", "tLxz2hRmFFY", "_1VV0ZiNwQ4"];
+let ytPlayer = null, ytApiLoading = false, musicCustomList = null;
+
+function parsePlaylistId(text) {
+  const s = String(text || "").trim();
+  const m = s.match(/[?&]list=([A-Za-z0-9_-]{10,})/);
+  if (m) return m[1];
+  if (/^[A-Za-z0-9_-]{10,}$/.test(s)) return s;
+  return null;
+}
+
+function loadYouTubeApi() {
+  if (window.YT && YT.Player) return Promise.resolve();
+  if (ytApiLoading) return new Promise(res => { const iv = setInterval(() => { if (window.YT && YT.Player) { clearInterval(iv); res(); } }, 200); });
+  ytApiLoading = true;
+  return new Promise((res, rej) => {
+    window.onYouTubeIframeAPIReady = () => res();
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    tag.onerror = () => rej(new Error("yt api load failed"));
+    document.head.appendChild(tag);
+    setTimeout(() => { if (!(window.YT && YT.Player)) rej(new Error("yt api timeout")); }, 8000);
+  });
+}
+
+function cueMusic() {
+  if (!ytPlayer || !ytPlayer.loadPlaylist) return;
+  try {
+    if (musicCustomList) ytPlayer.loadPlaylist({ list: musicCustomList, listType: "playlist" });
+    else ytPlayer.loadPlaylist(MUSIC_DEFAULT_VIDEOS.slice());
+    ytPlayer.setLoop(true);
+  } catch { /* 플레이어가 아직 준비 전이면 무시 */ }
+}
+
+function updateMusicUi() {
+  const btn = $("#music-playpause");
+  const now = $("#music-now");
+  if (!ytPlayer || !ytPlayer.getPlayerState) { if (btn) btn.textContent = "▶"; return; }
+  const st = ytPlayer.getPlayerState();
+  if (btn) btn.textContent = st === 1 ? "⏸" : "▶";
+  if (now) {
+    const d = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
+    now.textContent = d && d.title ? "🎵 " + d.title : "🎵";
+  }
+}
+
+async function toggleMusicPanel(forceOpen) {
+  const panel = $("#music-panel");
+  if (!panel) return;
+  const open = typeof forceOpen === "boolean" ? forceOpen : panel.hidden;
+  if (!open) {
+    panel.hidden = true;
+    if (ytPlayer && ytPlayer.pauseVideo) { try { ytPlayer.pauseVideo(); } catch {} }
+    updateMusicUi();
+    return;
+  }
+  panel.hidden = false;
+  try {
+    await loadYouTubeApi();
+    if (!ytPlayer) {
+      ytPlayer = new YT.Player("yt-player", {
+        width: "200", height: "200",
+        playerVars: { playsinline: 1, rel: 0 },
+        events: {
+          onReady: () => { cueMusic(); updateMusicUi(); },
+          onStateChange: () => updateMusicUi(),
+        },
+      });
+    } else {
+      if (ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== 1) ytPlayer.playVideo();
+      updateMusicUi();
+    }
+  } catch {
+    const now = $("#music-now");
+    if (now) now.textContent = "🎵 " + t("musicLoadFail");
+  }
+}
+
+async function onMusicPlayPause() {
+  const panel = $("#music-panel");
+  if (!panel) return;
+  if (panel.hidden) { await toggleMusicPanel(true); return; }
+  if (!ytPlayer || !ytPlayer.getPlayerState) return;
+  if (ytPlayer.getPlayerState() === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
+  setTimeout(updateMusicUi, 300);
+}
+
+async function initMusic() {
+  initMusicDrag();
+  try { musicCustomList = await store.getSetting("music_playlist"); } catch { musicCustomList = null; }
+  const pp = $("#music-playpause");
+  if (pp) pp.addEventListener("click", () => onMusicPlayPause());
+  const nx = $("#music-next");
+  if (nx) nx.addEventListener("click", async () => {
+    const panel = $("#music-panel");
+    if (panel && panel.hidden) { await toggleMusicPanel(true); return; }
+    if (ytPlayer && ytPlayer.nextVideo) ytPlayer.nextVideo();
+  });
+  const pv = $("#music-prev");
+  if (pv) pv.addEventListener("click", async () => {
+    const panel = $("#music-panel");
+    if (panel && panel.hidden) { await toggleMusicPanel(true); return; }
+    if (ytPlayer && ytPlayer.previousVideo) ytPlayer.previousVideo();
+  });
+  const close = $("#music-close");
+  if (close) close.addEventListener("click", () => toggleMusicPanel(false));
+  const form = $("#music-form");
+  if (form) form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = $("#music-playlist-input");
+    const msg = $("#music-msg");
+    const raw = input ? input.value : "";
+    if (!raw.trim()) { if (msg) msg.textContent = t("musicNeedLink"); return; }
+    const id = parsePlaylistId(raw);
+    if (!id) { if (msg) msg.textContent = t("musicBadLink"); return; }
+    try {
+      await store.setSetting("music_playlist", id);
+      musicCustomList = id;
+      if (msg) msg.textContent = t("musicSaved");
+      if (ytPlayer) cueMusic();
+    } catch { if (msg) msg.textContent = t("musicSaveFail"); }
+  });
+  const reset = $("#music-reset");
+  if (reset) reset.addEventListener("click", async () => {
+    const msg = $("#music-msg");
+    const input = $("#music-playlist-input");
+    try {
+      await store.setSetting("music_playlist", null);
+      musicCustomList = null;
+      if (input) input.value = "";
+      if (msg) msg.textContent = t("musicResetDone");
+      if (ytPlayer) cueMusic();
+    } catch { if (msg) msg.textContent = t("musicSaveFail"); }
+  });
+}
+
+function fillMusicSettings() {
+  const input = $("#music-playlist-input");
+  if (input) input.value = musicCustomList ? `https://www.youtube.com/playlist?list=${musicCustomList}` : "";
+}
+
+/* 플레이어 창 끌어서 옮기기: 머리줄을 잡고 끌면 이동하고, 마지막 위치는 이 기기에 기억합니다. */
+function initMusicDrag() {
+  const panel = $("#music-panel");
+  const head = panel ? panel.querySelector(".music-head") : null;
+  if (!panel || !head) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem("fd_music_pos") || "null");
+    if (saved && typeof saved.x === "number" && typeof saved.y === "number") {
+      panel.style.left = saved.x + "px"; panel.style.top = saved.y + "px";
+      panel.style.right = "auto"; panel.style.bottom = "auto";
+    }
+  } catch { /* 저장값이 깨졌으면 기본 위치 */ }
+  let drag = null;
+  head.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button") || e.target.closest("a")) return; // 닫기·로그인 버튼은 끌기로 취급하지 않음
+    const r = panel.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    panel.style.left = r.left + "px"; panel.style.top = r.top + "px";
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+    head.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  head.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const x = Math.min(Math.max(0, e.clientX - drag.dx), Math.max(0, window.innerWidth - w));
+    const y = Math.min(Math.max(0, e.clientY - drag.dy), Math.max(0, window.innerHeight - h));
+    panel.style.left = x + "px"; panel.style.top = y + "px";
+  });
+  const end = () => {
+    if (!drag) return;
+    drag = null;
+    try {
+      const r = panel.getBoundingClientRect();
+      localStorage.setItem("fd_music_pos", JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+    } catch { /* 저장 실패는 무시 */ }
+  };
+  head.addEventListener("pointerup", end);
+  head.addEventListener("pointercancel", end);
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {

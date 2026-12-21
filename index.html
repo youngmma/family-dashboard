@@ -27,6 +27,11 @@
     <div id="verse-box" class="verse-box" aria-label="오늘의 말씀">
       <div id="verse-en" class="verse-en"></div>
     </div>
+    <div class="music-cluster" role="group" aria-label="공부 음악">
+      <button id="music-prev" class="btn btn-ghost music-ctl" type="button" aria-label="이전 곡">⏮</button>
+      <button id="music-playpause" class="btn btn-ghost music-ctl" type="button" aria-label="재생 또는 일시정지">▶</button>
+      <button id="music-next" class="btn btn-ghost music-ctl" type="button" aria-label="다음 곡">⏭</button>
+    </div>
     <button id="parent-btn" class="btn btn-ghost" type="button">🔒 <span data-i18n="parentMode">부모 모드</span></button>
   </div>
 </header>
@@ -321,6 +326,15 @@
   </form>
 
 
+  <h3>🎵 <span data-i18n="musicSettingsTitle">공부 음악 플레이리스트</span></h3>
+  <p class="section-desc" data-i18n="musicSettingsDesc">내 유튜브 플레이리스트 링크를 넣으면 위쪽 ⏯ 버튼이 그 목록을 틀어요. 비워 두면 기본 찬송 연주 목록이 재생돼요. 공개·미등록 플레이리스트만 돼요. 플레이어 창의 로그인 버튼으로 유튜브에 로그인하면 프리미엄이 적용될 수 있어요.</p>
+  <form id="music-form" class="music-form">
+    <input id="music-playlist-input" type="text" placeholder="https://www.youtube.com/playlist?list=..." autocomplete="off">
+    <button class="btn btn-primary" type="submit" data-i18n="musicSave">저장</button>
+    <button class="btn" type="button" id="music-reset" data-i18n="musicReset">기본 목록으로</button>
+  </form>
+  <p id="music-msg" class="input-msg" role="status"></p>
+
   <button id="parent-exit-btn" class="btn parent-exit parent-exit-btn" type="button">🔓 <span data-i18n="parentExit">부모 모드 나가기</span></button>
 </section>
 
@@ -342,9 +356,19 @@
   <div id="ss-caption" class="ss-caption"></div>
 </div>
 
+<!-- 공부 음악 플레이어: 유튜브 규정상 플레이어가 보여야 재생할 수 있어 재생할 때만 뜹니다 -->
+<div id="music-panel" class="music-panel" hidden>
+  <div class="music-head">
+    <span class="music-title" id="music-now">🎵</span>
+    <a id="music-login" class="btn btn-small music-login" href="https://www.youtube.com" target="_blank" rel="noopener" data-i18n="musicLogin">로그인</a>
+    <button class="btn btn-small" type="button" id="music-close" aria-label="close">✕</button>
+  </div>
+  <div id="yt-player"></div>
+</div>
+
 <script src="js/config.js?v=55"></script>
 <script src="js/photos.js?v=55"></script>
-<script src="js/app.js?v=67"></script>
+<script src="js/app.js?v=68"></script>
 <script>
 if ("serviceWorker" in navigator) {
   // 새 버전이 활성화되면 app.js의 주기 점검이 (타이머가 안 돌 때) 페이지를 새로고침해 반영합니다.

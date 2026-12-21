@@ -1152,3 +1152,16 @@ html.evening .side-yesterday { --tile-bg: #3a2f14; --tile-accent: #fbbf24; }
 /* 메타랑 얘기하기 (부모 모드): Muse를 여는 버튼 */
 .meta-talk { margin: 4px 0 14px; }
 .btn.meta-talk-btn { background: #7c3aed; color: #fff; border: none; font-weight: 800; font-size: 1rem; padding: 10px 18px; text-decoration: none; display: inline-block; }
+
+/* 공부 음악 (유튜브 내장 플레이어): 상단 버튼 묶음 + 플레이어 창 */
+.music-cluster { display: flex; gap: 2px; align-items: center; flex: none; }
+.music-ctl { min-width: 40px; min-height: 38px; padding: 4px 6px; font-size: 0.95rem; }
+.music-panel { position: fixed; right: 12px; bottom: 48px; z-index: 70; width: 224px; max-width: calc(100vw - 24px); background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(30, 41, 82, 0.25); padding: 8px 10px; }
+.music-panel[hidden] { display: none; }
+.music-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
+.music-title { flex: 1 1 auto; font-size: 0.78rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-login { flex: none; text-decoration: none; }
+#yt-player { display: block; width: 200px; height: 200px; margin: 0 auto; }
+.music-form { display: flex; gap: 6px; flex-wrap: wrap; }
+.music-form input { flex: 1 1 220px; min-height: 38px; }
+@media (max-width: 760px) { .music-panel { bottom: 56px; } }
