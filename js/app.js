@@ -3417,8 +3417,9 @@ async function onReject(id) {
     boardToast(t("saveFailed"));
     return;
   }
-  // 반려되어 돌아오면 마침 기록은 지웁니다 (시작 기록은 남아 있어 바로 다시 체크할 수 있음).
-  try { await store.setTaskTimerState(id, { ended_at: null }); } catch { /* 무시 */ }
+  // 반려되면 시작·마침 기록을 모두 지워 처음 상태로 되돌립니다. 시작 기록을 남기면
+  // "시간 끝" 배너가 다시 떠서 아이가 한 번만 누르면 승인 대기로 되돌아가는 문제가 있었습니다 (2026-12-20).
+  try { await store.setTaskTimerState(id, { started_at: null, ended_at: null }); } catch { /* 무시 */ }
   renderAll();
 }
 // 오늘 항목 편집 가능 여부 재확인 (렌더 시점과 실제 조작 시점 사이에 상태가 바뀔 수 있어 조작 직전에도 검사)
