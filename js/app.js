@@ -3907,7 +3907,7 @@ async function boot() {
     banner.hidden = false;
   }
   bindUI();
-  initMusic();
+  initMusic().then(() => { try { startMusicAutoplay(); } catch { /* 자동 시작 실패는 무시 */ } });
   initSlideshow();
   setTimeout(ensureFullPhotos, 3000); // 슬라이드쇼용 큰 사진은 부팅을 막지 않게 뒤에 불러옵니다
   renderClock();
@@ -3950,6 +3950,8 @@ function parsePlaylistId(text) {
   const s = String(text || "").trim();
   const m = s.match(/[?&]list=([A-Za-z0-9_-]{10,})/);
   if (m) return m[1];
+  const v = s.match(/[?&]v=([A-Za-z0-9_-]{11})/);
+  if (v) return v[1];
   if (/^[A-Za-z0-9_-]{10,}$/.test(s)) return s;
   return null;
 }
@@ -3968,19 +3970,39 @@ function loadYouTubeApi() {
   });
 }
 
+function shuffleArr(a) {
+  const x = a.slice();
+  for (let i = x.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = x[i]; x[i] = x[j]; x[j] = t;
+  }
+  return x;
+}
 function cueMusic() {
   if (!ytPlayer || !ytPlayer.loadPlaylist) return;
   try {
-    if (musicCustomList) ytPlayer.loadPlaylist({ list: musicCustomList, listType: "playlist" });
-    else ytPlayer.loadPlaylist(MUSIC_DEFAULT_VIDEOS.slice());
     ytPlayer.setLoop(true);
-    if (ytPlayer.setShuffle) ytPlayer.setShuffle(true);
-    setTimeout(() => {
-      try {
-        const list = ytPlayer && ytPlayer.getPlaylist ? ytPlayer.getPlaylist() : null;
-        if (list && list.length > 1 && ytPlayer.playVideoAt) ytPlayer.playVideoAt(Math.floor(Math.random() * list.length));
-      } catch { /* 무작위 시작 실패는 무시 */ }
-    }, 600);
+    if (!musicCustomList) { ytPlayer.loadPlaylist(shuffleArr(MUSIC_DEFAULT_VIDEOS)); return; }
+    if (/^[A-Za-z0-9_-]{11}$/.test(musicCustomList)) { ytPlayer.loadPlaylist([musicCustomList]); ytPlayer.setLoop(true); return; }
+    // 유튜브 자체 셔플은 약해서, 목록의 영상 ID를 받아 직접 섞은 순서로 재생합니다.
+    if (ytPlayer.cuePlaylist) ytPlayer.cuePlaylist({ list: musicCustomList, listType: "playlist" });
+    else ytPlayer.loadPlaylist({ list: musicCustomList, listType: "playlist" });
+    let tries = 0;
+    const iv = setInterval(() => {
+      tries++;
+      let ids = null;
+      try { ids = ytPlayer.getPlaylist ? ytPlayer.getPlaylist() : null; } catch { /* 아직 준비 전 */ }
+      if (ids && ids.length > 1) {
+        clearInterval(iv);
+        try { ytPlayer.loadPlaylist(shuffleArr(ids)); ytPlayer.setLoop(true); } catch { /* 무시 */ }
+      } else if (tries >= 12) {
+        clearInterval(iv);
+        try {
+          ytPlayer.loadPlaylist({ list: musicCustomList, listType: "playlist" });
+          if (ytPlayer.setShuffle) ytPlayer.setShuffle(true);
+        } catch { /* 무시 */ }
+      }
+    }, 300);
   } catch { /* 플레이어가 아직 준비 전이면 무시 */ }
 }
 
@@ -3994,6 +4016,28 @@ function updateMusicUi() {
     const d = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
     now.textContent = d && d.title ? "🎵 " + d.title : "🎵";
   }
+}
+
+async function startMusicAutoplay() {
+  const panel = $("#music-panel");
+  if (!panel) return;
+  if (panel.style.left || panel.style.top) {
+    const topY = parseFloat(panel.style.top);
+    panel.style.left = Math.max(0, window.innerWidth - MUSIC_DOCK_PX) + "px";
+    if (!isNaN(topY)) panel.style.top = Math.min(Math.max(0, topY), Math.max(0, window.innerHeight - MUSIC_DOCK_PX)) + "px";
+    panel.style.right = "auto"; panel.style.bottom = "auto";
+  }
+  await toggleMusicPanel(true);
+  setTimeout(() => {
+    if (!ytPlayer || !ytPlayer.getPlayerState) return;
+    if (ytPlayer.getPlayerState() === 1) return;
+    const kick = () => {
+      document.removeEventListener("pointerdown", kick);
+      try { if (ytPlayer.getPlayerState() !== 1) ytPlayer.playVideo(); } catch { /* 무시 */ }
+    };
+    document.addEventListener("pointerdown", kick);
+    setTimeout(() => document.removeEventListener("pointerdown", kick), 60000);
+  }, 2500);
 }
 
 async function toggleMusicPanel(forceOpen) {
