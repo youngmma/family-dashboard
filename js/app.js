@@ -3974,6 +3974,13 @@ function cueMusic() {
     if (musicCustomList) ytPlayer.loadPlaylist({ list: musicCustomList, listType: "playlist" });
     else ytPlayer.loadPlaylist(MUSIC_DEFAULT_VIDEOS.slice());
     ytPlayer.setLoop(true);
+    if (ytPlayer.setShuffle) ytPlayer.setShuffle(true);
+    setTimeout(() => {
+      try {
+        const list = ytPlayer && ytPlayer.getPlaylist ? ytPlayer.getPlaylist() : null;
+        if (list && list.length > 1 && ytPlayer.playVideoAt) ytPlayer.playVideoAt(Math.floor(Math.random() * list.length));
+      } catch { /* 무작위 시작 실패는 무시 */ }
+    }, 600);
   } catch { /* 플레이어가 아직 준비 전이면 무시 */ }
 }
 
