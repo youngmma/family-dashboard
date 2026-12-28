@@ -3112,22 +3112,30 @@ function ensureAudio() {
   } catch { /* 무시 */ }
 }
 document.addEventListener("pointerdown", ensureAudio, true);
-function playNotes(notes) {
+function playNotes(notes, vol) {
   if (!audioCtx) return;
+  const peak = vol || 0.16;
   try {
     const t0 = audioCtx.currentTime;
     for (const [freq, at, dur] of notes) {
       const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
       o.type = "sine"; o.frequency.value = freq;
       g.gain.setValueAtTime(0.0001, t0 + at);
-      g.gain.exponentialRampToValueAtTime(0.16, t0 + at + 0.03);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + at + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
       o.connect(g); g.connect(audioCtx.destination);
       o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
     }
   } catch { /* 무시 */ }
 }
-function playTimerChime() { playNotes([[880, 0, 0.25], [1318.5, 0.18, 0.4]]); }
+/* 타이머 종료음: 음악이 깔려 있어도 들리게 크고(볼륨 0.5) 길게 3번 반복 (2026-12-28 사용자 지시, 배포 대기) */
+function playTimerChime() {
+  const notes = [];
+  for (let i = 0; i < 3; i++) {
+    notes.push([880, i * 0.9, 0.25], [1318.5, i * 0.9 + 0.18, 0.4]);
+  }
+  playNotes(notes, 0.5);
+}
 /* 타이머 종료 음성 안내: 기기에 한국어 음성이 있으면 한국어로 말합니다. 없으면 조용히 넘어가고 종료음만 울립니다. */
 function announceTimerDone(task) {
   try {
