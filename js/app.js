@@ -507,7 +507,9 @@ const I18N = {
     timerDone: "⏰ {title} 시간이 다 됐어요! 다 했으면 체크를 눌러주세요.",
     timerFinished: "시간 끝!", timerStop: "Stop", timerStartLabel: "타이머 시작", timerRunningLabel: "타이머 진행 중",
     timerPause: "Pause", timerResume: "Resume", timerReset: "Reset", timerPausedWord: "일시정지", timerLeftWord: "남은 시간", bannerDone: "다 했어요",
-    bannerResetAsk: "정말 처음부터 다시 시작할까요?", bannerResetYes: "네, 리셋", bannerResetNo: "취소", weekGoalWord: "이번주 목표",
+    bannerResetAsk: "정말 처음부터 다시 시작할까요?", bannerResetYes: "네, 리셋", bannerResetNo: "취소",
+    bannerStopAsk: "타이머를 끌까요?", bannerStopYes: "네, 끄기",
+    timerTotalDone: "⏱ {title} 총 {min}분 했어요!", timerTotalRunning: "총 {min}분째", weekGoalWord: "이번주 목표",
     editTimerReqLabel: "타이머 시간 확인", timerReqShort: "시간 확인", timerStartWord: "Start",
     timerNeedStart: "타이머를 먼저 시작해주세요.", timerNotYet: "아직 시간이 안 됐어요. 타이머 시간이 끝나야 체크할 수 있어요.",
     timerOneOnly: "⏱ {title} 타이머가 돌고 있어요. 그걸 먼저 끝내요. 한 번에 하나만 켤 수 있어요.",
@@ -619,7 +621,9 @@ const I18N = {
     timerDone: "⏰ Time's up for {title}! Tap the check when you're done.",
     timerFinished: "Time's up!", timerStop: "Stop", timerStartLabel: "Start timer", timerRunningLabel: "Timer running",
     timerPause: "Pause", timerResume: "Resume", timerReset: "Reset", timerPausedWord: "Paused", timerLeftWord: "left", bannerDone: "All done",
-    bannerResetAsk: "Really start over from the beginning?", bannerResetYes: "Yes, reset", bannerResetNo: "Cancel", weekGoalWord: "Week goal",
+    bannerResetAsk: "Really start over from the beginning?", bannerResetYes: "Yes, reset", bannerResetNo: "Cancel",
+    bannerStopAsk: "Turn off the timer?", bannerStopYes: "Yes, turn off",
+    timerTotalDone: "⏱ {title}: {min} minutes total!", timerTotalRunning: "{min} min total", weekGoalWord: "Week goal",
     editTimerReqLabel: "Timer check required", timerReqShort: "check req.", timerStartWord: "Start",
     timerNeedStart: "Please start the timer first.", timerNotYet: "Not yet. You can check when the timer finishes.",
     timerOneOnly: "The {title} timer is already going. Finish that one first. Only one timer at a time.",
@@ -2957,6 +2961,14 @@ function resumePracticeTimer(id) {
   if (task) paintTimerArea(task);
   renderAll();
 }
+/* 타이머를 시작한 뒤 지금까지의 총 경과 시간 (끝난 뒤 초과 시간 포함).
+   시간 확인 항목은 started_at 기준, 연습 타이머는 (endAt - 설정 분) 기준. */
+function timerTotalElapsedMs(x) {
+  if (isTimedTask(x) && x.started_at) return Math.max(0, Date.now() - Date.parse(x.started_at));
+  const tm = practiceTimers.get(x.id);
+  if (tm) return Math.max(0, Date.now() - (tm.endAt - x.minutes * 60000));
+  return 0;
+}
 /* 그 아이의 진행 중(또는 일시정지·방금 끝난) 타이머 항목: 집중 배너용 */
 function timerFinishedState(x) {
   if (x.status !== "todo") return false;
@@ -2994,7 +3006,7 @@ let bannerConfirmId = null; // 리셋 확인 중인 항목 (실수 방지: 한 �
 function timerBannerHtml(x) {
   if (timerFinishedState(x)) {
     return `<div class="timer-banner is-done" data-banner="${x.id}">
-      <div class="tb-top"><span class="tb-title">⏱ ${escapeHtml(x.title)}</span><span class="tb-left">⏰ ${t("timerFinished")}</span></div>
+      <div class="tb-top"><span class="tb-title">⏱ ${escapeHtml(x.title)}</span><span class="tb-left" data-banner-total="${x.id}">⏰ ${t("timerFinished")} · ${t("timerTotalRunning").replace("{min}", Math.max(x.minutes, Math.floor(timerTotalElapsedMs(x) / 60000)))}</span></div>
       <div class="tb-bar"><span style="width:100%"></span></div>
       <div class="tb-btns"><button type="button" class="tb-btn tb-done-btn" data-banner-done="${x.id}">✓ ${t("bannerDone")}</button></div>
     </div>`;
@@ -3005,9 +3017,12 @@ function timerBannerHtml(x) {
   const pct = Math.min(100, Math.max(0, (1 - frac) * 100));
   const warn = !paused && frac <= 0.2;
   if (bannerConfirmId === x.id) {
+    const stopAsk = bannerConfirmMode === "stop";
     return `<div class="timer-banner is-confirm" data-banner="${x.id}">
-      <div class="tb-top"><span class="tb-title">${t("bannerResetAsk")}</span></div>
-      <div class="tb-btns"><button type="button" class="tb-btn tb-yes" data-banner-reset-yes="${x.id}">↺ ${t("bannerResetYes")}</button><button type="button" class="tb-btn" data-banner-reset-no="${x.id}">${t("bannerResetNo")}</button></div>
+      <div class="tb-top"><span class="tb-title">${stopAsk ? t("bannerStopAsk") : t("bannerResetAsk")}</span></div>
+      <div class="tb-btns">${stopAsk
+        ? `<button type="button" class="tb-btn tb-yes" data-banner-stop-yes="${x.id}">⏹ ${t("bannerStopYes")}</button>`
+        : `<button type="button" class="tb-btn tb-yes" data-banner-reset-yes="${x.id}">↺ ${t("bannerResetYes")}</button>`}<button type="button" class="tb-btn" data-banner-reset-no="${x.id}">${t("bannerResetNo")}</button></div>
     </div>`;
   }
   return `<div class="timer-banner${paused ? " is-paused" : ""}${warn ? " is-warn" : ""}" data-banner="${x.id}">
@@ -3015,20 +3030,53 @@ function timerBannerHtml(x) {
     <div class="tb-bar"><span data-banner-bar="${x.id}" style="width:${pct.toFixed(1)}%"></span></div>
     <div class="tb-btns">${paused
       ? `<button type="button" class="tb-btn" data-banner-resume="${x.id}">▶ ${t("timerResume")}</button>`
-      : `<button type="button" class="tb-btn" data-banner-pause="${x.id}">⏸ ${t("timerPause")}</button>`}<button type="button" class="tb-btn" data-banner-reset="${x.id}">↺ ${t("timerReset")}</button><span class="tb-state">${paused ? t("timerPausedWord") : t("timerLeftWord")}</span></div>
+      : `<button type="button" class="tb-btn" data-banner-pause="${x.id}">⏸ ${t("timerPause")}</button>`}<button type="button" class="tb-btn" data-banner-reset="${x.id}">↺ ${t("timerReset")}</button><button type="button" class="tb-btn" data-banner-stop="${x.id}">⏹ ${t("timerStop")}</button><span class="tb-state">${paused ? t("timerPausedWord") : t("timerLeftWord")}</span></div>
   </div>`;
 }
 function bannerPause(id) { const x = todayTasksCache.find(v => v.id === id); if (!x) return; if (isTimedTask(x)) pauseTimedTimer(id); else pausePracticeTimer(id); }
 function bannerResume(id) { const x = todayTasksCache.find(v => v.id === id); if (!x) return; if (isTimedTask(x)) resumeTimedTimer(id); else resumePracticeTimer(id); }
-/* 리셋은 바로 하지 않고 한 번 더 물어봅니다 (사용자 지시 2026-12-20). 5초 지나면 확인 상태가 풀립니다. */
+/* 리셋·스톱은 바로 하지 않고 한 번 더 물어봅니다 (사용자 지시 2026-12-20). 5초 지나면 확인 상태가 풀립니다. */
 let bannerConfirmTimer = null;
-function bannerReset(id) {
+let bannerConfirmMode = "reset"; // "reset" | "stop"
+function bannerAskConfirm(id, mode) {
   bannerConfirmId = id;
+  bannerConfirmMode = mode;
   renderAll();
   clearTimeout(bannerConfirmTimer);
   bannerConfirmTimer = setTimeout(() => { if (bannerConfirmId === id) { bannerConfirmId = null; renderAll(); } }, 5000);
 }
+function bannerReset(id) { bannerAskConfirm(id, "reset"); }
+function bannerStop(id) { bannerAskConfirm(id, "stop"); }
+/* 리셋(2026-12-28 사용자 확정): 상태는 그대로 두고 타이머만 처음부터 다시 시작합니다. 끄는 건 Stop이 담당. */
+async function restartTimedTimer(id) {
+  const task = todayTasksCache.find(x => x.id === id);
+  if (!task || !isTimedTask(task) || task.status !== "todo") return;
+  const iso = new Date().toISOString();
+  task.started_at = iso;
+  ttPause.clear(id);
+  timerElapsedNotified.delete(id); timerWarned.delete(id);
+  paintTimerArea(task);
+  paintTaskRow(task, false);
+  try { await store.setTaskTimerState(id, { started_at: iso }); } catch { /* 무시 */ }
+  renderAll();
+}
+function restartPracticeTimer(id) {
+  const task = todayTasksCache.find(x => x.id === id);
+  if (!task || !(task.minutes > 0)) return;
+  practiceTimers.set(id, { endAt: Date.now() + task.minutes * 60000, finished: false, pausedLeft: null });
+  timerWarned.delete(id);
+  paintTimerArea(task);
+  renderAll();
+}
 function bannerResetYes(id) {
+  bannerConfirmId = null;
+  clearTimeout(bannerConfirmTimer);
+  const x = todayTasksCache.find(v => v.id === id);
+  if (!x) return;
+  if (isTimedTask(x)) restartTimedTimer(id); else restartPracticeTimer(id);
+}
+/* 스톱(2026-12-28 사용자 확정): 확인 후 타이머를 끕니다 (시작 기록 제거, 처음 상태로). */
+function bannerStopYes(id) {
   bannerConfirmId = null;
   clearTimeout(bannerConfirmTimer);
   const x = todayTasksCache.find(v => v.id === id);
@@ -3041,7 +3089,9 @@ function bindBannerButtons(scope) {
   scope.querySelectorAll("[data-banner-pause]").forEach(el => el.addEventListener("click", () => bannerPause(Number(el.dataset.bannerPause))));
   scope.querySelectorAll("[data-banner-resume]").forEach(el => el.addEventListener("click", () => bannerResume(Number(el.dataset.bannerResume))));
   scope.querySelectorAll("[data-banner-reset]").forEach(el => el.addEventListener("click", () => bannerReset(Number(el.dataset.bannerReset))));
+  scope.querySelectorAll("[data-banner-stop]").forEach(el => el.addEventListener("click", () => bannerStop(Number(el.dataset.bannerStop))));
   scope.querySelectorAll("[data-banner-reset-yes]").forEach(el => el.addEventListener("click", () => bannerResetYes(Number(el.dataset.bannerResetYes))));
+  scope.querySelectorAll("[data-banner-stop-yes]").forEach(el => el.addEventListener("click", () => bannerStopYes(Number(el.dataset.bannerStopYes))));
   scope.querySelectorAll("[data-banner-reset-no]").forEach(el => el.addEventListener("click", () => bannerResetNo()));
   scope.querySelectorAll("[data-banner-done]").forEach(el => el.addEventListener("click", () => onTaskTap(Number(el.dataset.bannerDone))));
 }
@@ -3283,6 +3333,13 @@ function stopPracticeTimer(id) {
 }
 // 250ms 간격: 남은 시간을 갱신하고, 끝나면 알림 상태로 바꿉니다. 항목이 오늘 목록에서 사라지면 정리합니다.
 function tickPracticeTimers() {
+  // 끝난 타이머 배너: "다 했어요"를 누를 때까지 총 분수를 계속 셉니다 (2026-12-28 사용자 지시)
+  for (const task of todayTasksCache) {
+    const totalEl = document.querySelector(`[data-banner-total="${task.id}"]`);
+    if (totalEl && timerFinishedState(task)) {
+      totalEl.textContent = "⏰ " + t("timerFinished") + " · " + t("timerTotalRunning").replace("{min}", Math.max(task.minutes, Math.floor(timerTotalElapsedMs(task) / 60000)));
+    }
+  }
   // 집중 배너의 남은 시간·진행 막대 갱신 (일시정지 중에는 그대로 둡니다)
   for (const task of todayTasksCache) {
     const b = document.querySelector(`[data-banner-left="${task.id}"]`);
@@ -3412,6 +3469,9 @@ async function onTaskTap(id) {
     if (!task.started_at) { if (tm) flash(tm, t("timerNeedStart")); return; }
     if (!timerElapsed(task)) { if (tm) flash(tm, t("timerNotYet")); return; }
   }
+  // 끝난 타이머를 체크하는 순간, 총 걸린 분수를 보여줍니다 (2026-12-28 사용자 지시)
+  const finishedTotalMin = prev === "todo" && timerFinishedState(task)
+    ? Math.max(task.minutes, Math.floor(timerTotalElapsedMs(task) / 60000)) : null;
   // 공부: todo → 승인 대기 / 루틴: todo → 완료 / 승인 대기 → 취소(todo) / 0점 완료 → 취소(todo).
   // 포인트는 승인 때만 적립되므로 어떤 취소도 상태만 되돌립니다.
   const next = prev === "todo" ? (task.points > 0 ? "pending" : "done") : "todo";
@@ -3420,6 +3480,7 @@ async function onTaskTap(id) {
   task.status = next;         // 로컬 상태 먼저 반영
   paintTaskRow(task, true);   // 화면(버튼·문구) 즉시 반영 + 처리 중 표시
   renderSummary(todayTasksCache, todayMenuCount);
+  if (finishedTotalMin !== null) { const m = $("#task-msg"); if (m) flash(m, t("timerTotalDone").replace("{title}", task.title).replace("{min}", finishedTotalMin)); }
   try {
     // 시간 확인 항목: 체크하는 순간 마침 시각을 기록하고, 취소로 돌아오면 마침 기록을 지웁니다 (시작 기록은 유지).
     if (isTimedTask(task) && task.started_at) {
@@ -3664,7 +3725,7 @@ function bindUI() {
 
   $("#input-form").addEventListener("submit", async e => {
     e.preventDefault();
-    if (!writeAllowed()) { lockedNotice(); return; }
+    // 토큰 검사 제거 (2026-12-28 사용자 지시 "부모 폼 토큰검사 아예 빼"): 태블릿에서 토큰이 날아가 메뉴 입력이 막히던 문제.
     const text = $("#input-text").value.trim();
     if (!text) return;
     const { dateStr } = todayInfo();
