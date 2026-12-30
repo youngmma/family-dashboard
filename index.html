@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/style.css?v=57">
+<link rel="stylesheet" href="css/style.css?v=58">
 <script>
 /* 저녁 모드(18:00~07:00): 첫 화면부터 어두운 테마가 보이게 클래스를 미리 겁니다.
    요일별 색상(day-1=월 … day-7=일)도 첫 화면부터 맞게 겁니다.
@@ -32,6 +32,7 @@
       <button id="music-playpause" class="btn btn-ghost music-ctl" type="button" aria-label="재생 또는 일시정지">▶</button>
       <button id="music-next" class="btn btn-ghost music-ctl" type="button" aria-label="다음 곡">⏭</button>
     </div>
+    <button id="board-mic-btn" class="btn btn-ghost" type="button" aria-label="말로 추가">🎤</button>
     <button id="parent-btn" class="btn btn-ghost" type="button">🔒 <span data-i18n="parentMode">부모 모드</span></button>
   </div>
 </header>
@@ -116,6 +117,24 @@
   </form>
   <p id="pin-msg" class="input-msg" role="status"></p>
 </section>
+
+<!-- 말로 추가 확인 창: 보드 상단 🎤로 말하면 종류를 판별해 보여주고, "이대로 추가"를 눌러야 저장됩니다 -->
+<div class="confirm-backdrop" id="voice-cmd-backdrop" hidden>
+  <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="voice-cmd-q">
+    <h2 id="voice-cmd-q">🎤 <span data-i18n="voiceCmdTitle">말로 추가</span></h2>
+    <p class="voice-heard"><span data-i18n="voiceHeard">들은 말</span>: <span id="voice-cmd-heard"></span></p>
+    <p class="confirm-name" id="voice-cmd-parsed"></p>
+    <div class="chips" id="voice-cmd-child-chips" role="group" aria-label="child" hidden>
+      <button type="button" class="chip" data-vchild="yerin">예린</button>
+      <button type="button" class="chip" data-vchild="ian">예준</button>
+    </div>
+    <p id="voice-cmd-msg" class="input-msg" role="status"></p>
+    <div class="confirm-btns">
+      <button class="btn btn-primary" type="button" id="voice-cmd-save"><span data-i18n="voiceSave">이대로 추가</span></button>
+      <button class="btn" type="button" id="voice-cmd-cancel"><span data-i18n="cancel">취소</span></button>
+    </div>
+  </section>
+</div>
 
 <!-- 삭제 확인 창: X를 눌러도 바로 지우지 않고, Yes를 눌렀을 때만 지웁니다. 배경 탭·No는 취소 -->
 <div class="confirm-backdrop" id="confirm-backdrop" hidden>
@@ -369,7 +388,7 @@
 
 <script src="js/config.js?v=55"></script>
 <script src="js/photos.js?v=55"></script>
-<script src="js/app.js?v=75"></script>
+<script src="js/app.js?v=76"></script>
 <script>
 if ("serviceWorker" in navigator) {
   // 새 버전이 활성화되면 app.js의 주기 점검이 (타이머가 안 돌 때) 페이지를 새로고침해 반영합니다.
