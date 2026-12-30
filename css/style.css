@@ -391,6 +391,8 @@ html.evening .wallet-ian .week-inline { color: #8fe3d4; }
 .timer-banner.is-done { background: #15803d; }
 #kids .kid-col:nth-child(2) .timer-banner.is-done { background: #15803d; }
 .timer-banner.is-done .tb-bar span { background: #bbf7d0; }
+/* 종료 배너의 "시간 끝 · 총 N분째"는 문장이라 카운트다운 숫자 크기를 물려받지 않게 따로 잡습니다 (2026-12-29) */
+.timer-banner.is-done .tb-left { font-size: clamp(1.3rem, 2vw, 1.6rem); white-space: nowrap; }
 .tb-done-btn { font-size: 1.15rem; padding: 10px 26px; background: #fff; color: #15803d; border-color: #fff; }
 .timer-banner.is-confirm { background: #991b1b; }
 #kids .kid-col:nth-child(2) .timer-banner.is-confirm { background: #991b1b; }
