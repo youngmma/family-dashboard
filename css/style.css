@@ -280,9 +280,6 @@ html.evening .kid-write-btn { background: rgba(244, 114, 182, .16); border-color
 .mood-trail-flow { font-weight: 600; }
 
 /* 음성 일정 추가 확인 상자 */
-.voice-confirm { border: 2px solid var(--accent2); background: var(--surface); border-radius: 14px; padding: 12px 14px; margin: 8px 0 14px; }
-#voice-cmd-child-chips { margin: 10px 0 2px; }
-#voice-cmd-parsed { white-space: normal; }
 .voice-heard { font-size: 0.85rem; color: var(--muted); margin: 0 0 4px; }
 .voice-parsed { font-size: 1.05rem; font-weight: 800; margin: 0 0 10px; }
 .voice-actions { display: flex; gap: 8px; }
