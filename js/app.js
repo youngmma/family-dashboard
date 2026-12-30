@@ -463,6 +463,7 @@ const I18N = {
     kidMsgPh: "부모님께 하고 싶은 말을 적어주세요", kidMsgSave: "올리기",
     kidMsgNeedText: "내용을 입력하세요.", kidMsgSaved: "올렸어요!", kidMsgLeft: "{n}자 남음",
     krBookNeedNote: "읽은 책 내용을 벽 화이트보드에 한 줄로 써주세요", krBookWithDad: "아빠랑 같이 읽은 책만 체크해요",
+    choreQ: "책상 정리하고 엄마 일 도왔어요?", choreYes: "했어요", choreNo: "아직 안 했어요",
     kidMsgEmpty: "아직 아이들 한마디가 없어요.", kidMsgLoadFail: "아이들 한마디를 불러오지 못했어요. (테이블 준비 중)",
     checkAriaUndo: "완료 취소", doneCanceled: "완료를 취소했어요",
     allDay: "종일",
@@ -578,6 +579,7 @@ const I18N = {
     kidMsgPh: "Write a message for Mom and Dad", kidMsgSave: "Post",
     kidMsgNeedText: "Please write something first.", kidMsgSaved: "Posted!", kidMsgLeft: "{n} left",
     krBookNeedNote: "Write a one-line note about the book on the whiteboard", krBookWithDad: "Only check this after reading with Dad",
+    choreQ: "Did you tidy your desk and help Mom?", choreYes: "I did it", choreNo: "Not yet",
     kidMsgEmpty: "No kids' messages yet.", kidMsgLoadFail: "Could not load kids' messages. (Table not ready)",
     checkAriaUndo: "Undo done", doneCanceled: "Marked as not done",
     allDay: "All day",
@@ -3482,6 +3484,12 @@ async function onTaskTap(id) {
     const tm = $("#task-msg");
     if (tm) flash(tm, t(task.child === "yerin" ? "krBookNeedNote" : "krBookWithDad"));
   }
+  // 정리·돕기 할 일 (2026-12-30 사용자 지시): 체크하면 "정말 했어요?" 확인 창을 먼저 띄우고,
+  // "했어요"를 눌렀을 때만 아래 체크 흐름(승인 대기)으로 넘어갑니다.
+  if (prev === "todo" && task.title === CHORE_TASK_TITLE && !choreOkIds.delete(id)) {
+    openChoreConfirm(id);
+    return;
+  }
   // 시간 확인 항목: 타이머를 시작하지 않았거나 시간이 안 됐으면 체크할 수 없습니다 (버튼 잠금의 이중 방어).
   if (prev === "todo" && isTimedTask(task)) {
     const tm = $("#task-msg");
@@ -3667,6 +3675,23 @@ function settleDeleteConfirm(ok) {
   if (deleteConfirmResolve) { const r = deleteConfirmResolve; deleteConfirmResolve = null; r(ok); }
 }
 
+/* 정리·돕기 확인 창 (2026-12-30 사용자 지시): "책상 정리하고 엄마 돕기"는 체크를 눌러도 바로 넘어가지 않고
+   "정말 했어요?"를 먼저 묻습니다. "했어요"를 눌렀을 때만 승인 대기로 넘어갑니다. */
+const CHORE_TASK_TITLE = "책상 정리하고 엄마 돕기";
+const choreOkIds = new Set();
+let choreGateId = null;
+function openChoreConfirm(id) {
+  const bd = $("#chore-backdrop");
+  if (!bd) { choreOkIds.add(id); onTaskTap(id); return; } // 창이 없으면 기존 동작 유지 (방어)
+  choreGateId = id;
+  bd.hidden = false;
+}
+function closeChoreConfirm() {
+  const bd = $("#chore-backdrop");
+  if (bd) bd.hidden = true;
+  choreGateId = null;
+}
+
 function lockParent() {
   parentUnlocked = false;
   editingTaskId = null;
@@ -3727,6 +3752,16 @@ function bindUI() {
   if (cYes) cYes.addEventListener("click", () => settleDeleteConfirm(true));
   if (cNo) cNo.addEventListener("click", () => settleDeleteConfirm(false));
   if (cBd) cBd.addEventListener("click", e => { if (e.target === cBd) settleDeleteConfirm(false); });
+
+  // 정리·돕기 확인 창: "했어요"를 눌렀을 때만 그 항목의 체크를 마저 진행합니다.
+  const chYes = $("#chore-yes"), chNo = $("#chore-no"), chBd = $("#chore-backdrop");
+  if (chYes) chYes.addEventListener("click", () => {
+    const id = choreGateId;
+    closeChoreConfirm();
+    if (id != null) { choreOkIds.add(id); onTaskTap(id); }
+  });
+  if (chNo) chNo.addEventListener("click", closeChoreConfirm);
+  if (chBd) chBd.addEventListener("click", e => { if (e.target === chBd) closeChoreConfirm(); });
 
   document.querySelectorAll("#cat-chips .chip").forEach(ch => ch.addEventListener("click", () => {
     document.querySelectorAll("#cat-chips .chip").forEach(x => x.classList.remove("is-on"));

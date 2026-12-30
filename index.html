@@ -128,6 +128,17 @@
   </section>
 </div>
 
+<!-- 정리·돕기 확인 창: 체크를 눌러도 바로 넘어가지 않고, "했어요"를 눌렀을 때만 승인 대기로 넘어갑니다 -->
+<div class="confirm-backdrop" id="chore-backdrop" hidden>
+  <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="chore-q">
+    <h2 id="chore-q">🧹 <span data-i18n="choreQ">책상 정리하고 엄마 일 도왔어요?</span></h2>
+    <div class="confirm-btns">
+      <button class="btn btn-primary" type="button" id="chore-yes"><span data-i18n="choreYes">했어요</span></button>
+      <button class="btn" type="button" id="chore-no"><span data-i18n="choreNo">아직 안 했어요</span></button>
+    </div>
+  </section>
+</div>
+
 <!-- 아이들 한마디 입력 창: 보드에서 PIN 없이 열립니다. 작성자 선택 + 최대 50자 (남은 글자 수 표시) -->
 <div class="confirm-backdrop kidmsg-backdrop" id="kidmsg-backdrop" hidden>
   <section class="confirm-dialog kidmsg-dialog" role="dialog" aria-modal="true" aria-labelledby="kidmsg-title">
@@ -368,7 +379,7 @@
 
 <script src="js/config.js?v=55"></script>
 <script src="js/photos.js?v=55"></script>
-<script src="js/app.js?v=77"></script>
+<script src="js/app.js?v=78"></script>
 <script>
 if ("serviceWorker" in navigator) {
   // 새 버전이 활성화되면 app.js의 주기 점검이 (타이머가 안 돌 때) 페이지를 새로고침해 반영합니다.
