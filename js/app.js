@@ -462,6 +462,7 @@ const I18N = {
     kidMsgTitle: "아이들 한마디", kidMsgWrite: "한마디 쓰기",
     kidMsgPh: "부모님께 하고 싶은 말을 적어주세요", kidMsgSave: "올리기",
     kidMsgNeedText: "내용을 입력하세요.", kidMsgSaved: "올렸어요!", kidMsgLeft: "{n}자 남음",
+    krBookNeedNote: "읽은 책 내용을 벽 화이트보드에 한 줄로 써주세요", krBookWithDad: "아빠랑 같이 읽은 책만 체크해요",
     kidMsgEmpty: "아직 아이들 한마디가 없어요.", kidMsgLoadFail: "아이들 한마디를 불러오지 못했어요. (테이블 준비 중)",
     checkAriaUndo: "완료 취소", doneCanceled: "완료를 취소했어요",
     allDay: "종일",
@@ -576,6 +577,7 @@ const I18N = {
     kidMsgTitle: "Kids' Messages", kidMsgWrite: "Write a message",
     kidMsgPh: "Write a message for Mom and Dad", kidMsgSave: "Post",
     kidMsgNeedText: "Please write something first.", kidMsgSaved: "Posted!", kidMsgLeft: "{n} left",
+    krBookNeedNote: "Write a one-line note about the book on the whiteboard", krBookWithDad: "Only check this after reading with Dad",
     kidMsgEmpty: "No kids' messages yet.", kidMsgLoadFail: "Could not load kids' messages. (Table not ready)",
     checkAriaUndo: "Undo done", doneCanceled: "Marked as not done",
     allDay: "All day",
@@ -1377,14 +1379,24 @@ function writeAllowed() {
 async function ensureTodayTasks() {
   const { dateStr, weekday } = todayInfo();
   let tasks = await store.getTasks(dateStr);
-  if (!tasks.length) {
-    const rows = [];
-    for (const c of CHILDREN) {
-      const sched = (await store.getSchedules(weekday)).filter(s => s.child === c.key);
-      for (const s of sched) rows.push({ child: c.key, date: dateStr, title: s.title, points: s.points, minutes: s.minutes || 0, time_required: !!s.time_required, time_label: s.time_label, source: "schedule" });
+  // 그날 생성이 끝났다는 표시가 있으면 그대로 둡니다. 부모가 오늘 항목을 지운 경우,
+  // 다시 채우면 지운 게 되살아나기 때문입니다.
+  let seeded = null;
+  try { seeded = await store.getSetting("tasks_seeded_" + dateStr); } catch { seeded = null; }
+  if (seeded) return tasks;
+  // 없는 항목만 채웁니다 (2026-12-29 사고 수정): 특새처럼 미리 넣어둔 항목이 있어도
+  // 정규 일과표 항목이 통째로 빠지지 않게, 기존 항목과 제목이 겹치면 건너뜁니다.
+  const have = new Set(tasks.map(x => x.child + "|" + x.title));
+  const rows = [];
+  for (const c of CHILDREN) {
+    const sched = (await store.getSchedules(weekday)).filter(s => s.child === c.key);
+    for (const s of sched) {
+      if (have.has(c.key + "|" + s.title)) continue;
+      rows.push({ child: c.key, date: dateStr, title: s.title, points: s.points, minutes: s.minutes || 0, time_required: !!s.time_required, time_label: s.time_label, source: "schedule" });
     }
-    if (rows.length) { await store.insertTasks(rows); tasks = await store.getTasks(dateStr); }
   }
+  if (rows.length) { await store.insertTasks(rows); tasks = await store.getTasks(dateStr); }
+  try { await store.setSetting("tasks_seeded_" + dateStr, "1"); } catch { /* 표시 저장에 실패하면 다음 로드에서 다시 채웁니다 (중복은 제목으로 방지) */ }
   return tasks;
 }
 
@@ -3463,6 +3475,13 @@ async function onTaskTap(id) {
   if (!task) return;
   if (task.status === "done" && task.points > 0) return; // 승인 완료된 유점 항목은 되돌릴 수 없음
   const prev = task.status;
+  // 한국어 책 읽기 (2026-12-29 사용자 지시): 예린은 읽은 책 내용을 집 벽의 실제 화이트보드에 한 줄로 쓰는 게 조건이고,
+  // 예준은 아빠와 같이 읽는 것이 전제입니다. 앱이 확인할 수 없는 조건이라 체크를 막지 않고 안내만 띄우고,
+  // 실제 확인은 부모 승인이 맡습니다.
+  if (prev === "todo" && task.title === "한국어 책 읽기") {
+    const tm = $("#task-msg");
+    if (tm) flash(tm, t(task.child === "yerin" ? "krBookNeedNote" : "krBookWithDad"));
+  }
   // 시간 확인 항목: 타이머를 시작하지 않았거나 시간이 안 됐으면 체크할 수 없습니다 (버튼 잠금의 이중 방어).
   if (prev === "todo" && isTimedTask(task)) {
     const tm = $("#task-msg");
