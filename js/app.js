@@ -3327,34 +3327,6 @@ function parseVoiceEvent(text) {
   return { dateStr: target, title: rest.replace(/\s+/g, " ").trim(), timeLabel };
 }
 
-/* 보드 상단 🎤 말로 추가: 말 한 문장을 메뉴·일정·할 일 중 하나로 판별합니다.
-   저장은 하지 않고, 확인 창에서 "이대로 추가"를 눌러야 저장됩니다. */
-function parseVoiceCommand(text) {
-  const raw = String(text || "").replace(/\s+/g, " ").trim();
-  if (/메뉴/.test(raw)) {
-    const body = raw
-      .replace(/오늘/g, " ").replace(/저녁/g, " ").replace(/메뉴(는|은|에|로)?/g, " ")
-      .replace(/(넣어|추가해|올려)\s*줘/g, " ").replace(/\s+/g, " ").trim();
-    const dishes = body.split(/,|이랑|하고|랑/).map(s => s.trim()).filter(Boolean);
-    return { kind: "menu", dishes: dishes.length ? dishes : [body || raw] };
-  }
-  if (/일정/.test(raw)) {
-    const p = parseVoiceEvent(raw.replace(/일정/g, " "));
-    return { kind: "event", dateStr: p.dateStr, title: p.title || raw, timeLabel: p.timeLabel };
-  }
-  const p = parseVoiceEvent(raw);
-  let rest = " " + (p.title || raw) + " ";
-  let child = null;
-  if (/예린/.test(rest)) child = "yerin";
-  else if (/예준/.test(rest)) child = "ian";
-  rest = rest.replace(/예린이|예준이|예린|예준/g, " ");
-  let points = 2; // 한 줄 입력의 기본(보통 2점)과 같습니다
-  const pm = rest.match(/(\d+)\s*(점|포인트)/);
-  if (pm) { points = Math.min(20, Math.max(0, Number(pm[1]))); rest = rest.replace(pm[0], " "); }
-  rest = rest.replace(/할\s*일/g, " ").replace(/(넣어|추가해|올려)\s*줘/g, " ").replace(/\s+/g, " ").trim();
-  return { kind: "task", child, dateStr: p.dateStr, title: rest || raw, points, timeLabel: p.timeLabel };
-}
-
 function startPracticeTimer(id) {
   const task = todayTasksCache.find(x => x.id === id);
   if (!task || !(task.minutes > 0) || task.status !== "todo" || isTimedTask(task)) return;
@@ -3900,79 +3872,6 @@ function bindUI() {
     flash($("#dayevent-msg"), t("dayEventAdded"));
   });
   if (voiceCancel) voiceCancel.addEventListener("click", () => { voiceParsed = null; $("#voice-confirm").hidden = true; });
-
-  /* 보드 상단 🎤 말로 추가: 부모 모드 없이 쓰고, 확인 창에서 "이대로 추가"를 눌러야 저장됩니다 */
-  let voiceCmd = null, voiceCmdChild = null;
-  const vcBackdrop = $("#voice-cmd-backdrop");
-  function voiceCmdLine() {
-    if (!voiceCmd) return "";
-    if (voiceCmd.kind === "menu") return `🍲 ${t("voiceCmdMenu")} · ${voiceCmd.dishes.join(", ")}`;
-    if (voiceCmd.kind === "event") {
-      const d = new Date(voiceCmd.dateStr + "T12:00:00");
-      return `📅 ${t("voiceCmdEvent")} · ${fmtMDY(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getDay())} · 🕒 ${voiceCmd.timeLabel || t("voiceAllDay")} · ${voiceCmd.title}`;
-    }
-    const who = voiceCmdChild === "yerin" ? "예린" : voiceCmdChild === "ian" ? "예준" : "?";
-    let datePart = "";
-    if (voiceCmd.dateStr !== todayInfo().dateStr) {
-      const d = new Date(voiceCmd.dateStr + "T12:00:00");
-      datePart = ` · ${fmtMDY(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getDay())}`;
-    }
-    return `📝 ${t("voiceCmdTask")} · ${who}${datePart}${voiceCmd.timeLabel ? ` · 🕒 ${voiceCmd.timeLabel}` : ""} · ${voiceCmd.title} · ${voiceCmd.points}${t("pts")}`;
-  }
-  function closeVoiceCmd() { voiceCmd = null; voiceCmdChild = null; if (vcBackdrop) vcBackdrop.hidden = true; }
-  function showVoiceCmd(text, parsed) {
-    voiceCmd = parsed;
-    voiceCmdChild = parsed.kind === "task" ? parsed.child : null;
-    $("#voice-cmd-heard").textContent = text;
-    const chips = $("#voice-cmd-child-chips");
-    chips.hidden = parsed.kind !== "task";
-    chips.querySelectorAll(".chip").forEach(ch => ch.classList.toggle("is-on", ch.dataset.vchild === voiceCmdChild));
-    $("#voice-cmd-parsed").textContent = voiceCmdLine();
-    $("#voice-cmd-msg").textContent = "";
-    vcBackdrop.hidden = false;
-  }
-  const boardMicBtn = $("#board-mic-btn");
-  if (boardMicBtn) boardMicBtn.addEventListener("click", () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { boardToast(t("voiceUnsupported")); return; }
-    const rec = new SR();
-    rec.lang = lang === "ko" ? "ko-KR" : "en-US";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    boardToast(t("voiceListening"));
-    rec.onresult = e => {
-      const text = (e.results[0][0].transcript || "").trim();
-      if (!text) { boardToast(t("voiceFailed")); return; }
-      showVoiceCmd(text, parseVoiceCommand(text));
-    };
-    rec.onerror = () => boardToast(t("voiceFailed"));
-    try { rec.start(); } catch { boardToast(t("voiceFailed")); }
-  });
-  document.querySelectorAll("#voice-cmd-child-chips .chip").forEach(ch => ch.addEventListener("click", () => {
-    voiceCmdChild = ch.dataset.vchild;
-    document.querySelectorAll("#voice-cmd-child-chips .chip").forEach(c => c.classList.toggle("is-on", c === ch));
-    $("#voice-cmd-parsed").textContent = voiceCmdLine();
-  }));
-  const vcSave = $("#voice-cmd-save"), vcCancel = $("#voice-cmd-cancel");
-  if (vcSave) vcSave.addEventListener("click", async () => {
-    if (!voiceCmd) return;
-    try {
-      if (voiceCmd.kind === "menu") {
-        const { dateStr } = todayInfo();
-        for (const dish of voiceCmd.dishes) await store.addMenu(dateStr, dish);
-      } else if (voiceCmd.kind === "event") {
-        await store.addDayEvent(voiceCmd.dateStr, voiceCmd.title, voiceCmd.timeLabel);
-      } else {
-        if (!voiceCmdChild) { flash($("#voice-cmd-msg"), t("voiceCmdPickChild")); return; }
-        await store.addTask({ child: voiceCmdChild, date: voiceCmd.dateStr, title: voiceCmd.title, points: voiceCmd.points, time_label: voiceCmd.timeLabel || "" });
-      }
-    } catch { flash($("#voice-cmd-msg"), t("saveFailed")); return; }
-    closeVoiceCmd();
-    await renderAll();
-    boardToast(t("voiceCmdAdded"), "ok");
-  });
-  if (vcCancel) vcCancel.addEventListener("click", closeVoiceCmd);
-  if (vcBackdrop) vcBackdrop.addEventListener("click", e => { if (e.target === vcBackdrop) closeVoiceCmd(); });
 
   const dayEventForm = $("#dayevent-form");
   if (dayEventForm) dayEventForm.addEventListener("submit", async e => {
