@@ -640,7 +640,7 @@ const I18N = {
 
 /* ---------- 순수 함수 ---------- */
 
-// 10점=$1, 100점=$12 (100점마다 +$2 보너스)
+// 10점=$1, 100점=$12 (100점마다 +$2 보너스). 2026-12-30에 10점=$1.50 인상을 검토했으나 같은 날 사용자 결정으로 원래 환율 유지 확정.
 function pointsToCash(points) {
   const p = Math.max(0, Math.floor(points || 0));
   const hundreds = Math.floor(p / 100);
@@ -4067,7 +4067,19 @@ async function boot() {
    내장 플레이어 안에는 로그인 화면이 없어서, 플레이어 창의 로그인 버튼이 유튜브를 새 탭으로 열어
    그 브라우저에서 로그인하게 돕습니다. 로그인 적용 여부는 태블릿 브라우저 설정에 따라 달라집니다. */
 const MUSIC_DEFAULT_VIDEOS = ["JqIyOAgg2Ps", "tLxz2hRmFFY", "_1VV0ZiNwQ4"];
-let ytPlayer = null, ytApiLoading = false, musicCustomList = null;
+let ytPlayer = null, ytApiLoading = false, musicCustomList = null, musicRotationDay = null;
+
+/* 매일 로테이션: music_playlist에 쉼표로 이은 영상 ID 목록(풀)이 저장돼 있으면 로테이션 모드입니다.
+   날짜 순번으로 시작 곡을 정해 풀을 그 순서로 돌리고, 자정이 지나면 다음 날 곡으로 다시 맞춥니다. */
+function musicPoolIds() {
+  if (!musicCustomList || musicCustomList.indexOf(",") < 0) return null;
+  const ids = musicCustomList.split(",").map(s => s.trim()).filter(s => /^[A-Za-z0-9_-]{11}$/.test(s));
+  return ids.length > 1 ? ids : null;
+}
+function rotationOrder(ids) {
+  const idx = daySerial(new Date()) % ids.length;
+  return ids.slice(idx).concat(ids.slice(0, idx));
+}
 
 function parsePlaylistId(text) {
   const s = String(text || "").trim();
@@ -4106,6 +4118,8 @@ function cueMusic() {
   try {
     ytPlayer.setLoop(true);
     if (!musicCustomList) { ytPlayer.loadPlaylist(shuffleArr(MUSIC_DEFAULT_VIDEOS)); return; }
+    const pool = musicPoolIds();
+    if (pool) { musicRotationDay = daySerial(new Date()); ytPlayer.loadPlaylist(rotationOrder(pool)); return; }
     if (/^[A-Za-z0-9_-]{11}$/.test(musicCustomList)) { ytPlayer.loadPlaylist([musicCustomList]); ytPlayer.setLoop(true); return; }
     // 유튜브 자체 셔플은 약해서, 목록의 영상 ID를 받아 직접 섞은 순서로 재생합니다.
     if (ytPlayer.cuePlaylist) ytPlayer.cuePlaylist({ list: musicCustomList, listType: "playlist" });
@@ -4215,6 +4229,11 @@ async function onMusicPlayPause() {
 async function initMusic() {
   initMusicDrag();
   try { musicCustomList = await store.getSetting("music_playlist"); } catch { musicCustomList = null; }
+  // 로테이션 모드에서 자정이 지나면 다음 날 시작 곡으로 다시 맞춥니다.
+  setInterval(() => {
+    if (!ytPlayer || !musicPoolIds()) return;
+    if (musicRotationDay !== null && musicRotationDay !== daySerial(new Date())) cueMusic();
+  }, 60000);
   const pp = $("#music-playpause");
   if (pp) pp.addEventListener("click", () => onMusicPlayPause());
   const nx = $("#music-next");
@@ -4263,7 +4282,7 @@ async function initMusic() {
 
 function fillMusicSettings() {
   const input = $("#music-playlist-input");
-  if (input) input.value = musicCustomList ? `https://www.youtube.com/playlist?list=${musicCustomList}` : "";
+  if (input) input.value = (musicCustomList && musicCustomList.indexOf(",") < 0) ? `https://www.youtube.com/playlist?list=${musicCustomList}` : "";
 }
 
 /* 플레이어 창 끌어서 옮기기: 머리줄을 잡고 끌면 이동하고, 마지막 위치는 이 기기에 기억합니다. */
